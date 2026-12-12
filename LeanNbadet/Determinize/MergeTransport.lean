@@ -1,0 +1,640 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import Cslib.Init
+public import LeanNbadet.Determinize.Pipeline
+public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.Normalize
+public import LeanNbadet.Determinize.RankShift
+public import LeanNbadet.Determinize.Data.RankTuple
+public import LeanNbadet.Determinize.Correctness.RankTreeCore
+
+/-!
+# Merge/normalize transport
+
+Generic append, restriction, relabel, and normalization facts for pre-slices and
+merged slices, shared by the base and modular constructions.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+
+variable {Q Symbol : Type*}
+
+/-- Appending a non-empty entry to the right prepends it to the pruned
+    `sliceRev` (it is walked last and emitted last).  This is the non-empty
+    analogue of `prune_snoc_empty_slice_green`, needed for the relocated `Snew`
+    set in the terminal regime. -/
+lemma pruneWalk_append_nonempty_sliceRev (ps : PreSlice Q) (e : PreEntry Q)
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (hne : e.s.Nonempty) :
+    ∀ (held : Option (PreEntry Q)) (trailing : List ℕ) (acc : PruneWalkResult Q),
+      (pruneWalk (ps ++ [e]) held trailing acc).sliceRev
+        = e :: (pruneWalk ps held trailing acc).sliceRev := by
+  induction ps with
+  | nil =>
+    intro held trailing acc
+    cases held with
+    | none => simp [pruneWalk, hne, List.minD]
+    | some h => simp [pruneWalk, hne, List.minD]
+  | cons a rest ih =>
+    intro held trailing acc
+    by_cases ha : a.s.Nonempty
+    · simp only [List.cons_append, pruneWalk, ite_eq_left ha]
+      cases held with
+      | none => exact ih (some a) [] _
+      | some h => exact ih (some a) [] _
+    · simp only [List.cons_append, pruneWalk, ite_eq_right ha]
+      exact ih held (a.r :: trailing) _
+
+/-- Appending a non-empty entry to the right adds it at the end of the pruned
+    slice (no rank consolidation, since it is walked last). -/
+lemma prune_snoc_nonempty_slice (ps : PreSlice Q) (e : PreEntry Q) [Fintype Q]
+    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (hne : e.s.Nonempty) :
+    (prune (ps ++ [e])).slice = (prune ps).slice ++ [e] := by
+  rw [prune_slice, prune_slice,
+    pruneWalk_append_nonempty_sliceRev ps e hne none [] ⟨[], [], []⟩,
+    List.reverse_cons]
+
+/-- Appending a rank above `v` does not change `rankShift` at `v` (so the
+    local-dense rank of an existing position is unchanged by a fresh max-rank
+    `Snew` entry). -/
+lemma rankShift_append_of_lt {l : List ℕ} {r v : ℕ} (hvr : v < r) :
+    rankShift (l ++ [r]) v = rankShift l v := by
+  simp only [rankShift, List.filter_append, List.length_append]
+  have hnil : List.filter (fun x => decide (x < v)) [r] = [] := by
+    simp [show ¬ r < v by omega]
+  rw [hnil, List.length_nil, Nat.add_zero]
+
+/-- Extensionality for `PreEntry` (no global `@[ext]`). -/
+private lemma preEntry_ext {a b : PreEntry Q} (hs : a.s = b.s) (hr : a.r = b.r) : a = b := by
+  cases a; cases b; simp_all
+
+/-- `normalize` appends a fresh above-all entry at the end, keeping all earlier
+    positions' dense ranks. -/
+lemma normalize_append_of_lt (ps : PreSlice Q) (e : PreEntry Q)
+    (hnodup : (ps.map (·.r)).Nodup)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    normalize (ps ++ [e]) = normalize ps ++ [⟨e.s, ps.length⟩] := by
+  have hps_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r := ranks_injective_of_map_nodup hnodup
+  have hext_nodup : ((ps ++ [e]).map (·.r)).Nodup := by
+    rw [List.map_append, List.map_cons, List.map_nil, List.nodup_append]
+    refine ⟨hnodup, by simp, ?_⟩
+    intro a ha b hb
+    simp only [List.mem_singleton] at hb
+    subst hb
+    obtain ⟨e', he', rfl⟩ := List.mem_map.mp ha
+    have := hbig e' he'
+    omega
+  have hext_inj : ∀ (a b : ℕ) (ha : a < (ps ++ [e]).length) (hb : b < (ps ++ [e]).length),
+      a ≠ b → ((ps ++ [e])[a]'ha).r ≠ ((ps ++ [e])[b]'hb).r :=
+    ranks_injective_of_map_nodup hext_nodup
+  have hget : (ps ++ [e])[ps.length]'(by simp [List.length_append]) = e := by
+    rw [List.getElem_append_right (le_refl ps.length)]
+    simp
+  apply List.ext_getElem
+  · rw [List.length_append, normalize_length, normalize_length]; simp
+  · intro i h1 h2
+    by_cases hi : i < ps.length
+    · have hright : (normalize ps ++ [⟨e.s, ps.length⟩])[i]'
+          (by simp [List.length_append, normalize_length]; omega) =
+            (normalize ps)[i]'(by rw [normalize_length]; exact hi) :=
+        List.getElem_append_left (by rw [normalize_length]; exact hi)
+      have hleft : (ps ++ [e])[i]'(by simp [List.length_append]; omega) = ps[i]'hi :=
+        List.getElem_append_left hi
+      rw [hright]
+      refine preEntry_ext ?_ ?_
+      · rw [normalize_get_s (ps ++ [e]) i (by simp [List.length_append]; omega),
+          normalize_get_s ps i hi]
+        exact congrArg PreEntry.s hleft
+      · rw [normalize_dense_rank_eq_count (ps ++ [e]) hext_inj i
+            (by simp [List.length_append]; omega),
+          normalize_dense_rank_eq_count ps hps_inj i hi]
+        rw [hleft, List.filter_append]
+        have hnot : List.filter (fun x => x.r < (ps[i]'hi).r) [e] = [] := by
+          simp [show ¬ e.r < (ps[i]'hi).r by
+            have := hbig _ (List.getElem_mem hi); omega]
+        rw [hnot, List.append_nil]
+    · have hip : i = ps.length := by
+        simp only [normalize_length, List.length_append, List.length_cons,
+          List.length_nil] at h1
+        omega
+      subst hip
+      have hR : (normalize ps ++ [⟨e.s, ps.length⟩])[ps.length]'
+          (by simp [List.length_append, normalize_length]) = ⟨e.s, ps.length⟩ := by
+        rw [List.getElem_append_right (by rw [normalize_length])]
+        simp
+      rw [hR]
+      refine preEntry_ext ?_ ?_
+      · rw [normalize_get_s (ps ++ [e]) ps.length (by simp [List.length_append]), hget]
+      · rw [normalize_dense_rank_eq_count (ps ++ [e]) hext_inj ps.length
+          (by simp [List.length_append]), hget, List.filter_append]
+        have hfil : List.filter (fun x => x.r < e.r) ps = ps :=
+          List.filter_eq_self.mpr (fun a ha => decide_eq_true (hbig a ha))
+        have hnil : List.filter (fun x => x.r < e.r) [e] = [] := by simp
+        rw [hfil, hnil, List.append_nil]
+
+namespace RankTuple
+
+/-- Extend a rank tuple by a new last position of maximal rank. -/
+noncomputable def snoc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) : RankTuple Q (poolSize + 1) where
+  arity := T.arity + 1
+  sets := Fin.lastCases s T.sets
+  rank := Fin.lastCases r (fun i => Fin.castLE (Nat.le_succ poolSize) (T.rank i))
+  rank_injective := by
+    intro j k h
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => rfl
+      | cast k' =>
+        exfalso
+        have hv : r.val = (T.rank k').val := by simpa using congrArg Fin.val h
+        have := hmax k'
+        omega
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        exfalso
+        have hv : (T.rank j').val = r.val := by simpa using congrArg Fin.val h
+        have := hmax j'
+        omega
+      | cast k' =>
+        have hv : (T.rank j').val = (T.rank k').val := by simpa using congrArg Fin.val h
+        rw [T.rank_injective (Fin.ext hv)]
+  disjoint := by
+    intro j k hjk
+    cases j using Fin.lastCases with
+    | last =>
+      cases k using Fin.lastCases with
+      | last => exact absurd rfl hjk
+      | cast k' =>
+        simp only [Fin.lastCases_castSucc, Fin.lastCases_last]
+        exact hdisj.mono_right (Set.subset_iUnion (fun i => T.sets i) k')
+    | cast j' =>
+      cases k using Fin.lastCases with
+      | last =>
+        simp only [Fin.lastCases_castSucc, Fin.lastCases_last]
+        exact (hdisj.mono_right (Set.subset_iUnion (fun i => T.sets i) j')).symm
+      | cast k' =>
+        simp only [Fin.lastCases_castSucc]
+        exact T.disjoint j' k' (fun hh => hjk (by rw [hh]))
+
+@[simp] lemma snoc_sets_castSucc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).sets (Fin.castSucc i) = T.sets i := by
+  simp [snoc]
+
+@[simp] lemma snoc_rank_castSucc {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).rank (Fin.castSucc i)
+      = Fin.castLE (Nat.le_succ poolSize) (T.rank i) := by
+  simp [snoc]
+
+@[simp] lemma snoc_sets_last {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) :
+    (T.snoc s r hdisj hmax).sets (Fin.last T.arity) = s := by
+  simp [snoc]
+
+@[simp] lemma snoc_rank_last {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) :
+    (T.snoc s r hdisj hmax).rank (Fin.last T.arity) = r := by
+  simp [snoc]
+
+/-- **`RankTuple` equality with `snoc` from field data:** if `T'` has one more
+    position than `T`, with the same prefix `sets`/`rank`s and the fresh last
+    position, then `T' = T.snoc …`.  Stated with `Fin.cast` so it applies to
+    arities that agree only propositionally. -/
+lemma eq_snoc_of_fields {poolSize : ℕ} (T : RankTuple Q poolSize)
+    (T' : RankTuple Q (poolSize + 1)) (s : Set Q)
+    (r : Fin (poolSize + 1)) (harity : T'.arity = T.arity + 1)
+    (hsets : ∀ i : Fin T.arity, T'.sets (Fin.cast harity.symm (Fin.castSucc i)) = T.sets i)
+    (hsets_last : T'.sets (Fin.cast harity.symm (Fin.last T.arity)) = s)
+    (hrank : ∀ i : Fin T.arity,
+      T'.rank (Fin.cast harity.symm (Fin.castSucc i))
+        = Fin.castLE (Nat.le_succ poolSize) (T.rank i))
+    (hrank_last : T'.rank (Fin.cast harity.symm (Fin.last T.arity)) = r)
+    (hdisj : Disjoint s T.Qt) (hmax : ∀ i, (T.rank i).val < r.val) :
+    T' = T.snoc s r hdisj hmax := by
+  have harity' : T'.arity = (T.snoc s r hdisj hmax).arity := harity
+  refine RankTuple.ext harity ?_ ?_
+  · rw [Fin.heq_fun_iff harity']
+    intro i
+    by_cases hip : (i : ℕ) < T.arity
+    · have hi : i = Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity)) :=
+        Fin.ext (by simp)
+      rw [hi, hsets]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by
+          omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp),
+              snoc_sets_castSucc]
+    · have hival : (i : ℕ) = T.arity := by have := i.isLt; omega
+      have hi : i = Fin.cast harity.symm (Fin.last T.arity) := Fin.ext (by simp [hival])
+      rw [hi, hsets_last]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.last T.arity)), by omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.last T.arity from Fin.ext (by simp), snoc_sets_last]
+  · rw [Fin.heq_fun_iff harity']
+    intro i
+    by_cases hip : (i : ℕ) < T.arity
+    · have hi : i = Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity)) :=
+        Fin.ext (by simp)
+      rw [hi, hrank]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity))), by
+          omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.castSucc (⟨(i : ℕ), hip⟩ : Fin T.arity) from Fin.ext (by simp),
+              snoc_rank_castSucc]
+    · have hival : (i : ℕ) = T.arity := by have := i.isLt; omega
+      have hi : i = Fin.cast harity.symm (Fin.last T.arity) := Fin.ext (by simp [hival])
+      rw [hi, hrank_last]
+      rw [show (⟨↑(Fin.cast harity.symm (Fin.last T.arity)), by omega⟩ :
+          Fin (T.snoc s r hdisj hmax).arity)
+          = Fin.last T.arity from Fin.ext (by simp), snoc_rank_last]
+
+/-- Appending a max-rank position does not change `parent` of earlier positions. -/
+lemma snoc_parent {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).parent (Fin.castSucc i)
+      = Option.map Fin.castSucc (T.parent i) := by
+  cases h2 : T.parent i with
+  | none =>
+    rw [Option.map_none]
+    by_contra hne
+    obtain ⟨j', hj'⟩ := Option.ne_none_iff_exists.mp hne
+    have hlt : (Fin.castSucc i : Fin (T.arity + 1)) < j' := parent_right_of _ hj'.symm
+    have hr : (T.snoc s r hdisj hmax).rank j'
+        < (T.snoc s r hdisj hmax).rank (Fin.castSucc i) :=
+      parent_rank_lt (T.snoc s r hdisj hmax) hj'.symm
+    rw [snoc_rank_castSucc] at hr
+    cases j' using Fin.lastCases with
+    | last =>
+      have := hmax i
+      simp only [snoc, Fin.lastCases_last] at hr
+      rw [Fin.lt_def] at hr
+      simp only [Fin.val_castLE] at hr
+      omega
+    | cast j =>
+      have hlt2 : (i : ℕ) < (j : ℕ) := by simpa using hlt
+      have := parent_none_no_smaller T h2 hlt2
+      simp only [snoc, Fin.lastCases_castSucc] at hr
+      rw [Fin.lt_def] at hr
+      simp only [Fin.val_castLE] at hr
+      omega
+  | some p =>
+    rw [Option.map_some]
+    apply parent_eq_some
+    · simp only [Fin.val_castSucc]; exact parent_right_of T h2
+    · rw [snoc_rank_castSucc, snoc_rank_castSucc]; exact parent_rank_lt T h2
+    · intro k' hk1 hk2
+      rw [snoc_rank_castSucc]
+      cases k' using Fin.lastCases with
+      | last =>
+        simp only [Fin.val_castSucc, Fin.val_last] at hk2
+        have := p.isLt
+        omega
+      | cast k =>
+        simp only [snoc, Fin.lastCases_castSucc]
+        exact parent_interval T h2 (by simpa using hk1) (by simpa using hk2)
+
+/-- Appending a max-rank position leaves `walkUp` of earlier positions unchanged. -/
+lemma snoc_walkUp {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) :
+    ∀ (fuel : ℕ) (i : Fin T.arity),
+      (T.snoc s r hdisj hmax).walkUp fuel (Fin.castSucc i) = T.walkUp fuel i := by
+  intro fuel
+  induction fuel with
+  | zero => intro i; rfl
+  | succ n ih =>
+    intro i
+    rw [RankTuple.walkUp_succ (T.snoc s r hdisj hmax) n (Fin.castSucc i),
+      RankTuple.walkUp_succ T n i]
+    congr 1
+    · rw [snoc_rank_castSucc]
+      rfl
+    · rw [snoc_parent]
+      cases h : T.parent i with
+      | none => rfl
+      | some p =>
+        simp only [Option.map_some]
+        by_cases hlt : (i : ℕ) < (p : ℕ)
+        · rw [ite_eq_left hlt, ite_eq_left (by simpa using hlt)]
+          exact ih p
+        · rw [ite_eq_right hlt, ite_eq_right (by simpa using hlt)]
+
+/-- Appending a max-rank position leaves `rankProfile` of earlier positions
+    unchanged. -/
+lemma snoc_rankProfile {poolSize : ℕ} (T : RankTuple Q poolSize) (s : Set Q)
+    (r : Fin (poolSize + 1)) (hdisj : Disjoint s T.Qt)
+    (hmax : ∀ i, (T.rank i).val < r.val) (i : Fin T.arity) :
+    (T.snoc s r hdisj hmax).rankProfile (Fin.castSucc i) = T.rankProfile i := by
+  unfold RankTuple.rankProfile
+  change ((T.snoc s r hdisj hmax).walkUp (T.arity + 1) (Fin.castSucc i)).reverse
+    = (T.walkUp T.arity i).reverse
+  rw [snoc_walkUp]
+  rw [← walkUp_stable_ge T (j := i) (d := T.arity) (by have := i.isLt; omega) 1]
+
+end RankTuple
+
+namespace MergeSpec
+
+/-- Restrict a merge spec to a prefix of its pre-slice (the appended entry `e`
+    lies beyond the prefix). -/
+def restrictPrefix {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length) : MergeSpec ps K where
+  ps_ne := hne
+  grp := fun i => σ.grp (Fin.castLE (by simp) i)
+  mono := by
+    intro i j hij
+    exact σ.mono (Fin.castLE (by simp) i) (Fin.castLE (by simp) j) (by simpa using hij)
+  start0 := by
+    have h := σ.start0
+    simpa using h
+  noSkip := by
+    intro i h
+    exact σ.noSkip (Fin.castLE (by simp) i) (by
+      simp only [Fin.val_castLE]
+      have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+      omega)
+  lt_k_single := by
+    intro l hl i hi
+    have hl' : ((ps ++ [e])[Fin.castLE (by simp) l]'(Fin.castLE (by simp) l).isLt).r < K := by
+      simpa using hl
+    have h := σ.lt_k_single (Fin.castLE (by simp) l) hl' (Fin.castLE (by simp) i)
+      (by simpa using hi)
+    simpa using h
+  eq_k_right := by
+    intro l hl i hli hgrp
+    have hl' : ((ps ++ [e])[Fin.castLE (by simp) l]'(Fin.castLE (by simp) l).isLt).r = K := by
+      simpa using hl
+    have hli' : (Fin.castLE (by simp) l : Fin (ps ++ [e]).length) < Fin.castLE (by simp) i := by
+      simpa using hli
+    exact σ.eq_k_right (Fin.castLE (by simp) l) hl' (Fin.castLE (by simp) i) hli'
+      (by simpa using hgrp)
+
+end MergeSpec
+
+/-- Union over `Fin (n+1)` splits into the `castSucc` prefix and the last. -/
+lemma iUnion_fin_succ {α : Type*} {n : ℕ} {f : Fin (n + 1) → Set α} :
+    (⋃ i, f i) = (⋃ i : Fin n, f (Fin.castSucc i)) ∪ f (Fin.last n) := by
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_union]
+  constructor
+  · rintro ⟨i, hi⟩
+    cases i using Fin.lastCases with
+    | last => exact Or.inr hi
+    | cast i => exact Or.inl ⟨i, hi⟩
+  · rintro (⟨i, hi⟩ | hi)
+    · exact ⟨Fin.castSucc i, hi⟩
+    · exact ⟨Fin.last n, hi⟩
+
+/-- **Merged entry of a prefix group** (strictly below the last position's group):
+    the appended entry does not belong to it, so the merged entry is unchanged.
+    `je` is the extended spec's group index with `je.val = j.val`; `hlt` places
+    `j` below the last position's group label. -/
+lemma mergedEntry_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (j : Fin ((σ.restrictPrefix hne).grpMax + 1)) (je : Fin (σ.grpMax + 1))
+    (hjeval : (je : ℕ) = (j : ℕ))
+    (hlt : (j : ℕ) < (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    mergedEntry (ps ++ [e]) σ je = mergedEntry ps (σ.restrictPrefix hne) j := by
+  have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+  have hlast_ne : (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) ≠ (je : ℕ) := by
+    omega
+  have hgrp : ∀ i : Fin ps.length,
+      σ.grp (⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length)
+        = (σ.restrictPrefix hne).grp i := fun i => rfl
+  have hgetS : ∀ i : Fin ps.length,
+      ((ps ++ [e])[(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length)]).s = (ps[i]).s := by
+    intro i
+    exact congrArg PreEntry.s (List.getElem_append_left i.isLt)
+  have hgetR : ∀ i : Fin ps.length,
+      ((ps ++ [e])[(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length)]).r = (ps[i]).r := by
+    intro i
+    exact congrArg PreEntry.r (List.getElem_append_left i.isLt)
+  refine preEntry_ext ?_ ?_
+  · simp only [mergedEntry]
+    ext q
+    simp only [Set.mem_iUnion, Set.mem_ite_empty_right]
+    constructor
+    · rintro ⟨i, hi, hq⟩
+      by_cases hip : (i : ℕ) < ps.length
+      · refine ⟨⟨(i : ℕ), hip⟩, ?_, ?_⟩
+        · have hcast : (⟨((⟨(i : ℕ), hip⟩ : Fin ps.length) : ℕ), by omega⟩ :
+              Fin (ps ++ [e]).length) = i := Fin.ext rfl
+          rw [← hgrp, hcast, hi, hjeval]
+        · rw [← hgetS]; exact hq
+      · have hival : (i : ℕ) = ps.length := by have := i.isLt; omega
+        have hieq : i = (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) := Fin.ext hival
+        rw [hieq] at hi
+        exact absurd hi hlast_ne
+    · rintro ⟨i, hi, hq⟩
+      refine ⟨(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length), ?_, ?_⟩
+      · rw [hgrp, hjeval]; exact hi
+      · rw [hgetS]; exact hq
+  · simp only [mergedEntry]
+    congr 1
+    ext x
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨i, hi, hx⟩
+      by_cases hip : (i : ℕ) < ps.length
+      · refine ⟨⟨(i : ℕ), hip⟩, ?_, ?_⟩
+        · have hcast : (⟨((⟨(i : ℕ), hip⟩ : Fin ps.length) : ℕ), by omega⟩ :
+              Fin (ps ++ [e]).length) = i := Fin.ext rfl
+          rw [← hgrp, hcast, hi, hjeval]
+        · rw [← hgetR]; exact hx
+      · have hival : (i : ℕ) = ps.length := by have := i.isLt; omega
+        have hieq : i = (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) := Fin.ext hival
+        rw [hieq] at hi
+        exact absurd hi hlast_ne
+    · rintro ⟨i, hi, hx⟩
+      refine ⟨(⟨(i : ℕ), by omega⟩ : Fin (ps ++ [e]).length), ?_, ?_⟩
+      · rw [hgrp, hjeval]; exact hi
+      · rw [hgetR]; exact hx
+
+/-- **Merge slice decomposition:** if the appended entry forms the last, new group
+    (`hsep`), then the merge of `ps ++ [e]` is the merge of `ps` followed by that
+    last group's entry. -/
+lemma mergeSlice_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    ∃ lastEntry : PreEntry Q,
+      mergeSlice (ps ++ [e]) σ = mergeSlice ps (σ.restrictPrefix hne) ++ [lastEntry] ∧
+      lastEntry = mergedEntry (ps ++ [e]) σ
+        (⟨(σ.restrictPrefix hne).grpMax + 1, by
+          have hgm : σ.grpMax
+              = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+            simp only [MergeSpec.grpMax]
+            congr 1
+            exact Fin.ext (by simp)
+          omega⟩ : Fin (σ.grpMax + 1)) := by
+  have hgm : σ.grpMax
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+            simp only [MergeSpec.grpMax]
+            congr 1
+            exact Fin.ext (by simp)
+  have hgrpMax : σ.grpMax = (σ.restrictPrefix hne).grpMax + 1 := by omega
+  let lastEntry := mergedEntry (ps ++ [e]) σ
+    (⟨(σ.restrictPrefix hne).grpMax + 1, by omega⟩ : Fin (σ.grpMax + 1))
+  have hlen : (mergeSlice (ps ++ [e]) σ).length
+      = (mergeSlice ps (σ.restrictPrefix hne) ++ [lastEntry]).length := by
+    rw [mergeSlice_length, List.length_append, mergeSlice_length, List.length_singleton]
+    omega
+  refine ⟨lastEntry, ?_, rfl⟩
+  apply List.ext_getElem
+  · exact hlen
+  · intro i hi1 hi2
+    have hi1g : i < σ.grpMax + 1 := by simpa [mergeSlice_length] using hi1
+    have hi2g : i < (σ.restrictPrefix hne).grpMax + 1 + 1 := by
+      simpa [mergeSlice_length, List.length_append, List.length_singleton] using hi2
+    by_cases hip : i < (σ.restrictPrefix hne).grpMax + 1
+    · rw [mergeSlice_getElem σ ⟨i, hi1g⟩ hi1]
+      rw [List.getElem_append_left (by rw [mergeSlice_length]; omega)]
+      rw [mergeSlice_getElem (σ.restrictPrefix hne) ⟨i, hip⟩
+        (by rw [mergeSlice_length]; exact hip)]
+      exact mergedEntry_restrict σ hne ⟨i, hip⟩ ⟨i, hi1g⟩ rfl (by omega)
+    · have hieq : i = (σ.restrictPrefix hne).grpMax + 1 := by omega
+      rw [mergeSlice_getElem σ ⟨i, hi1g⟩ hi1]
+      rw [List.getElem_append_right (by rw [mergeSlice_length]; omega)]
+      have hz : i - List.length (mergeSlice ps (σ.restrictPrefix hne)) = 0 := by
+        rw [mergeSlice_length]; omega
+      rw [List.getElem_singleton (by omega)]
+      change mergedEntry (ps ++ [e]) σ ⟨i, hi1g⟩ = lastEntry
+      simp only [lastEntry]
+      congr 1
+      exact Fin.ext (by omega)
+
+/-- **Singleton-group merged entry:** if `last` is the only position of its group,
+    the merged entry of that group is `last` itself. -/
+lemma mergedEntry_eq_of_single_group {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    (last : Fin ps.length) (j : Fin (σ.grpMax + 1))
+    (hj : (j : ℕ) = σ.grp last)
+    (hsingle : ∀ i : Fin ps.length, σ.grp i = σ.grp last → i = last) :
+    mergedEntry ps σ j = ps[last] := by
+  refine preEntry_ext ?_ ?_
+  · simp only [mergedEntry]
+    rw [hj]
+    ext q
+    simp only [Set.mem_iUnion, Set.mem_ite_empty_right]
+    constructor
+    · rintro ⟨i, hi, hq⟩
+      rw [hsingle i hi] at hq
+      exact hq
+    · intro hq
+      exact ⟨last, rfl, hq⟩
+  · simp only [mergedEntry]
+    rw [hj]
+    have hset : {x | ∃ i : Fin ps.length, σ.grp i = σ.grp last ∧ (ps[i]'i.isLt).r = x}
+        = {(ps[last]'last.isLt).r} := by
+      ext x
+      constructor
+      · rintro ⟨i, hi, rfl⟩
+        simp [hsingle i hi]
+      · rintro rfl
+        exact ⟨last, rfl, rfl⟩
+    rw [hset, csInf_singleton]
+
+/-- **The appended entry is its own (last) group:** under `hsep` the last group
+    contains only the appended entry, so its merged entry is `e`. -/
+lemma mergedEntry_last_eq_e {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ))
+    (j : Fin (σ.grpMax + 1))
+    (hj : (j : ℕ) = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ)) :
+    mergedEntry (ps ++ [e]) σ j = e := by
+  have hsingle : ∀ i : Fin (ps ++ [e]).length,
+      σ.grp i = σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) →
+        i = ⟨ps.length, by simp⟩ := by
+    intro i hi
+    have hlen : (ps ++ [e]).length = ps.length + 1 := by simp
+    by_cases hip : (i : ℕ) < ps.length
+    · exfalso
+      have hle : σ.grp i ≤ (σ.restrictPrefix hne).grpMax := by
+        have h : (σ.restrictPrefix hne).grp ⟨(i : ℕ), hip⟩ = σ.grp i := rfl
+        rw [← h]
+        exact (σ.restrictPrefix hne).grp_le_grpMax ⟨(i : ℕ), hip⟩
+      omega
+    · have hge : ps.length ≤ (i : ℕ) := Nat.le_of_not_lt hip
+      have hlt : (i : ℕ) ≤ ps.length := by have := i.isLt; omega
+      exact Fin.ext (Nat.le_antisymm hlt hge)
+  have heq := mergedEntry_eq_of_single_group σ
+    (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) j hj hsingle
+  rw [heq]
+  change (ps ++ [e])[ps.length]'(by simp) = e
+  rw [List.getElem_append_right (Nat.le_refl ps.length)]
+  simp
+
+/-- **Merged ranks stay below `e.r`:** if every position of `ps` has rank `< e.r`,
+    then so does every merged entry of `ps`. -/
+lemma mergeSlice_ranks_lt_of_big {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {e : PreEntry Q} (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    ∀ e' ∈ mergeSlice ps σ, e'.r < e.r := by
+  intro e' he'
+  rw [mergeSlice_eq, List.mem_ofFn] at he'
+  obtain ⟨j, hj⟩ := he'
+  obtain ⟨i, hi⟩ := σ.grp_surj (j : ℕ) (by have := j.isLt; omega)
+  rw [← hj]
+  exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi)
+    (hbig (ps[i]) (List.getElem_mem i.isLt))
+
+/-- **Normalized merge with an appended fresh-rank entry:** if the appended entry
+    forms a new last group (`hsep`) and every prefix rank is below `e.r`, then the
+    normalized merge is the prefix merge with `e` appended at a fresh last rank. -/
+lemma normalize_mergeSlice_restrict {ps : PreSlice Q} {e : PreEntry Q} {K : ℕ}
+    (σ : MergeSpec (ps ++ [e]) K) (hne : 0 < ps.length)
+    (hsep : (σ.restrictPrefix hne).grpMax + 1
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ))
+    (hinj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
+      (ps[a]'ha).r ≠ (ps[b]'hb).r)
+    (hbig : ∀ e' ∈ ps, e'.r < e.r) :
+    normalize (mergeSlice (ps ++ [e]) σ)
+      = normalize (mergeSlice ps (σ.restrictPrefix hne)) ++
+          [⟨e.s, (mergeSlice ps (σ.restrictPrefix hne)).length⟩] := by
+  have hgm : σ.grpMax
+      = (σ.grp (⟨ps.length, by simp⟩ : Fin (ps ++ [e]).length) : ℕ) := by
+    simp only [MergeSpec.grpMax]
+    congr 1
+    exact Fin.ext (by simp)
+  obtain ⟨lastEntry, hmerge, hlastEntry⟩ := mergeSlice_restrict σ hne hsep
+  have hlast : lastEntry = e := by
+    rw [hlastEntry]
+    exact mergedEntry_last_eq_e σ hne hsep _ hsep
+  rw [hmerge, hlast]
+  exact normalize_append_of_lt (mergeSlice ps (σ.restrictPrefix hne)) e
+    (mergeSlice_ranks_nodup (σ.restrictPrefix hne) hinj)
+    (mergeSlice_ranks_lt_of_big (σ.restrictPrefix hne) hbig)
+
+/-- **`rankShift` of an appended maximum:** if every value of `l` is below `r`,
+    appending `r` shifts `r` to `l.length` (the fresh last rank). -/
+lemma rankShift_append_of_big {l : List ℕ} {r : ℕ} (hbig : ∀ x ∈ l, x < r) :
+    rankShift (l ++ [r]) r = l.length := by
+  unfold rankShift
+  rw [List.filter_append]
+  have hfil : l.filter (fun x => decide (x < r)) = l := by
+    apply List.filter_eq_self.mpr
+    intro x hx
+    exact decide_eq_true (hbig x hx)
+  rw [hfil]
+  simp
+
+end LeanNbadet.Determinize

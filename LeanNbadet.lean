@@ -42,6 +42,7 @@ public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Exec.Core
 public import LeanNbadet.Determinize.Exec.Strategies
 public import LeanNbadet.Determinize.MergeTheory
+public import LeanNbadet.Determinize.MergeTransport
 public import LeanNbadet.Determinize.Modular
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
