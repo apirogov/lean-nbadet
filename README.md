@@ -201,6 +201,7 @@ lean-nbadet/
         │   ├── Ambient.lean           # canonical ambient decidability
         │   ├── Setup.lean             # ModularSetup parameters
         │   ├── RegimeDefs.lean        # shared regime conditions
+        │   ├── Relocate.lean          # relocation sets + StepState
         │   ├── State.lean             # MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
         │   ├── Transport.lean          # merge/normalize/relabel transport

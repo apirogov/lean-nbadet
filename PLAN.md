@@ -19,7 +19,7 @@ counterexamples, not an API that must be preserved.
 
 ## Baseline diagnosis
 
-Current baseline: **99,366 library lines, 144 modules, 3,272 declarations**.
+Current baseline: **99,398 library lines, 145 modules, 3,272 declarations**.
 The build and quality gate are green, but the architecture still carries several
 parallel versions of the same mathematics:
 
