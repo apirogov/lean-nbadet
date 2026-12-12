@@ -447,22 +447,6 @@ lemma breakpointRelocateStore_rank_old_or_fresh (c : MComponent Q poolSize)
     left
     exact MComponent.removeWrong_rank_old_or_fresh c hle wrong j
 
-/-- The accepting-SCC breakpoint component rule. -/
-noncomputable def breakpointComponentRule : ComponentRule Q Symbol where
-  step := fun nba {poolSize} c x off poolSize' h =>
-    MComponent.step (poolSize := poolSize) nba c x off poolSize' h
-  signals := fun _nba pr =>
-    ({r : ℕ | ∃ e ∈ pr.slice, e.r = r}, pr.red)
-  relocate := fun {_poolSize} c wrong incoming freshRank poolSize' hfresh hle hpoolFresh _hin =>
-    standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh _hin
-  relocateStore := breakpointRelocateStore
-  step_rank_old_or_fresh := fun nba {_poolSize} c x off poolSize' h j =>
-    MComponent.step_rank_old_or_fresh nba c x off poolSize' h j
-  relocateStore_rank_old_or_fresh := fun {_poolSize} c wrong incoming store freshRank poolSize'
-      hfresh hle hpoolFresh hin j =>
-    breakpointRelocateStore_rank_old_or_fresh c wrong incoming store freshRank poolSize'
-      hfresh hle hpoolFresh hin j
-
 /-- The deterministic-SCC plugin: no-split managed tuples and an empty store. -/
 def deterministicPlugin : Plugin Q Symbol where
   component := deterministicComponentRule
@@ -471,9 +455,7 @@ def deterministicPlugin : Plugin Q Symbol where
 
 /-- Corrected accepting-SCC breakpoint rule: acceptance-aware green signal and
     stepped store release (the global core passes the stepped store to
-    `relocateStore`).  The legacy `breakpointComponentRule` is kept for
-    regression counterexamples and is excluded from the final admissible
-    dispatch. -/
+    `relocateStore`). -/
 noncomputable def soundBreakpointComponentRule : ComponentRule Q Symbol where
   step := fun nba {poolSize} c x off poolSize' h =>
     MComponent.step (poolSize := poolSize) nba c x off poolSize' h

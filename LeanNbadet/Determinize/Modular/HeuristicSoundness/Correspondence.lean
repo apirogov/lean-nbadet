@@ -1001,30 +1001,6 @@ lemma relocStateFamStoreOfEmptyStore {Q Symbol : Type*} {σ : ModularSetup Q}
   rw [hstore]
   simp [emptyStoreRule]
 
-/-- **Abstract breakpoint release.**  If tuple `i` uses the breakpoint rule and
-    its stepped component is empty, its relocated tracked set is exactly
-    `Snew ∪ s.store`, where `s.store` is the current (unstepped) store. -/
-lemma breakpointFamRelocCompQtOfStepEmpty {Q Symbol : Type*}
-    {σ : ModularSetup Q} (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
-    (hrule : p.component.ruleOf i
-      = breakpointComponentRule (Q := Q) (Symbol := Symbol))
-    (hQt : (s.stepCompFam p nba x i).Qt = ∅) :
-    (s.relocCompFam p nba x i).Qt = s.SnewFam p nba x i ∪ s.stepStoreFam p nba x := by
-  classical
-  unfold RawState.relocCompFam RawState.relocCompOf RawState.relocCompStoreOf
-  rw [hrule]
-  exact breakpointRelocateStoreQtOfEmpty (s.stepCompFam p nba x i)
-    (s.WiFam p nba x i) (s.SnewFam p nba x i) (s.stepStoreFam p nba x)
-    (s.stepPool + i.val) (s.stepPool + σ.m)
-    (by have := i.isLt; omega) (by omega) (by omega)
-    (by
-      rw [RawState.SnewFam, RawState.SnewOf]
-      refine Set.disjoint_left.mpr ?_
-      intro q hq hq'
-      exact hq.2 hq')
-    hQt
-
 /-! ## Status of the deterministic rule
 
 No counterexample to `deterministicComponentRule` on deterministic SCCs was

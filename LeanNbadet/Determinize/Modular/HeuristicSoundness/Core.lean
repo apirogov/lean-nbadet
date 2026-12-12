@@ -747,22 +747,6 @@ lemma greenSet_std_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset 
     prune_green_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind breakpoint (all-surviving) green set correspondence. -/
-lemma greenSet_breakpoint_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
-    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
-    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
-    (hrule : p.component.ruleOf i = breakpointComponentRule) :
-    {r : ℕ | r ∈ (s.prune kinds δ F i x).slice.map (·.r)} =
-      ((p.component.ruleOf i).signals nba
-        (sAbs.pruneCompFam p nba x dec i)).1 := by
-  rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
-    breakpointComponentRule] using
-    prune_allGreen_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
-
-/-- Per-kind deterministic green set correspondence. -/
 lemma greenSet_det_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
     (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)
@@ -832,22 +816,6 @@ lemma redSet_det_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
 
 /-- Per-kind breakpoint red set correspondence. -/
-lemma redSet_breakpoint_corr {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
-    (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
-    (F : Finset Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hreloc : SliceCorr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x))
-    (hrule : p.component.ruleOf i = breakpointComponentRule) :
-    {r : ℕ | r ∈ (s.prune kinds δ F i x).red} =
-      ((p.component.ruleOf i).signals nba
-        (sAbs.pruneCompFam p nba x dec i)).2 := by
-  rw [hrule]
-  simpa [FamStateE.prune, RawState.pruneCompFam, RawState.pruneCompOf,
-    breakpointComponentRule] using
-    prune_red_corr (sAbs.relocCompFam p nba x i) (s.reloc kinds δ F i x) hreloc dec
-
-/-- Per-kind accepting-breakpoint red set correspondence. -/
 lemma redSet_acc_corr {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (s : FamStateE Q σ) (sAbs : RawState Q σ.toSetup)
     (p : PluginFamily Q Symbol σ.toSetup) (F : Finset Q)

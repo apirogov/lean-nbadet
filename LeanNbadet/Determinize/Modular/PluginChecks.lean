@@ -55,13 +55,6 @@ variable {Q Symbol : Type*}
     (((deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba c x
         off poolSize' h).rank i).val = (c.rank i).val := rfl
 
-/-- The breakpoint rule keeps the standard step. -/
-@[simp] lemma breakpointComponentRule_step (nba : NA.Buchi Q Symbol)
-    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
-    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
-    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off poolSize' h
-      = MComponent.step nba c x off poolSize' h := rfl
-
 /-- The rejecting store keeps its carrier unchanged. -/
 @[simp] lemma rejectingStoreRule_absorb (st W : Set Q) :
     (rejectingStoreRule (Q := Q) (Symbol := Symbol)).absorb st W = st ∪ W := rfl
@@ -231,15 +224,6 @@ theorem accepting_run_eventually_accept (nba : NA.Buchi Q Symbol)
   obtain ⟨N, hN⟩ := eventually_atTop.1 hevent
   rw [eventually_atTop]
   exact ⟨N, fun n hn => hN (n + 1) (by omega) (u (n + 1)) rfl⟩
-
-
-/-- The breakpoint rule keeps the standard successor coverage. -/
-lemma breakpointComponentRule_step_Qt (nba : NA.Buchi Q Symbol)
-    {poolSize : ℕ} (c : MComponent Q poolSize) (x : Symbol)
-    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
-    ((breakpointComponentRule (Q := Q) (Symbol := Symbol)).step nba c x off
-        poolSize' h).Qt = nba.setImage c.Qt x := by
-  rw [breakpointComponentRule_step, MComponent.step_Qt]
 
 
 /-- The standard rule never defers or releases store states. -/

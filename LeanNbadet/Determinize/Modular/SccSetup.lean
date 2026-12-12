@@ -168,13 +168,6 @@ lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
 
 
 /-- The breakpoint rule marks every surviving pruned rank green. -/
-@[simp] lemma breakpointComponentRule_signals (nba : NA.Buchi Q Symbol)
-    (pr : PruneResult Q) :
-    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).signals nba pr
-      = ({r : ℕ | ∃ e ∈ pr.slice, e.r = r}, pr.red) := rfl
-
-
-/-- The deterministic rule relocates exactly like the standard rule. -/
 @[simp] lemma deterministicComponentRule_relocate {poolSize : ℕ}
     (c : MComponent Q poolSize) (wrong incoming : Set Q)
     (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
@@ -186,17 +179,6 @@ lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
 
 
 /-- The breakpoint rule uses the standard relocation on the managed tuple. -/
-@[simp] lemma breakpointComponentRule_relocate {poolSize : ℕ}
-    (c : MComponent Q poolSize) (wrong incoming : Set Q)
-    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
-    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
-    (hin : Disjoint incoming c.Qt) :
-    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).relocate c wrong incoming
-        freshRank poolSize' hfresh hle hpoolFresh hin
-      = standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin := rfl
-
-
-/-- The deterministic rule neither defers nor releases store states. -/
 @[simp] lemma deterministicComponentRule_relocateStore {poolSize : ℕ}
     (c : MComponent Q poolSize) (wrong incoming store : Set Q)
     (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
@@ -208,20 +190,7 @@ lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
           ∅, ∅) := rfl
 
 
-/-- The breakpoint rule's store-aware relocation is `breakpointRelocateStore`. -/
-@[simp] lemma breakpointComponentRule_relocateStore {poolSize : ℕ}
-    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
-    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
-    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
-    (hin : Disjoint incoming c.Qt) :
-    (breakpointComponentRule (Q := Q) (Symbol := Symbol)).relocateStore c wrong
-        incoming store freshRank poolSize' hfresh hle hpoolFresh hin
-      = breakpointRelocateStore c wrong incoming store freshRank poolSize'
-          hfresh hle hpoolFresh hin := rfl
-
-
-/-- The rejecting states together with the active responsibilities cover all
-    states. -/
+-- The rejecting states together with the active responsibilities cover all states.
 lemma rejectingStates_union_activeSCCSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
     rejectingStates nba ∪ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i
       = univ := by
