@@ -30,13 +30,6 @@ open LeanNbadet.Determinize.Soundness MacroState
 
 attribute [local instance] Classical.propDecidable
 
-/-- `profileLEk` is invariant under replacing the left profile by an equal list
-    (stated over variables so the rewrite does not unfold `kcut` on large terms). -/
-lemma profileLEk_congr_left {k : ℕ} {a a' b : List ℕ} (h : a = a')
-    (hle : profileLEk k a b) : profileLEk k a' b := by
-  rw [h] at hle
-  exact hle
-
 /-- The modular `reducedSucc` of an `MComponent` is the base `reducedSucc` of its
     local-dense `Component` view (same sets and order). -/
 lemma reducedSucc_toComponentLocal (nba : NA.Buchi Q Symbol) {poolSize : ℕ}

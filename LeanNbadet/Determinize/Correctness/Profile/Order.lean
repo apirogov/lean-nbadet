@@ -108,4 +108,11 @@ lemma kcut_ne_nil_of_ne_nil {k : ℕ} {A : List ℕ} (hA : A ≠ []) : kcut k A 
   | cons a t => exact List.cons_ne_nil a t
 
 
+
+/-- `profileLEk` is invariant under replacing the left profile by an equal list. -/
+lemma profileLEk_congr_left {k : ℕ} {a a' b : List ℕ} (h : a = a')
+    (hle : profileLEk k a b) : profileLEk k a' b := by
+  rw [h] at hle
+  exact hle
+
 end LeanNbadet.Determinize.Soundness
