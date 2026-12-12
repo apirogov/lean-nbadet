@@ -196,6 +196,7 @@ lean-nbadet/
         ├── Data.lean                  # shared data aggregator
         ├── Data/RankTuple.lean        # shared tuple + leftUnion/reducedSucc core
         ├── Data/Component.lean        # ranked slices (det:194-211)
+        ├── RankShift.lean             # dense rank shift + list-filter primitives
         ├── Data/MComponent.lean       # empty-tolerant modular component
         ├── Modular/                   # optimizing construction (opt:145-252)
         │   ├── Ambient.lean           # canonical ambient decidability
