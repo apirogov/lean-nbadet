@@ -6,6 +6,7 @@ Authors: Anton Pirogov
 
 module
 
+public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Automata.Dpa
@@ -152,6 +153,11 @@ noncomputable def mRun (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) :
     mRun nba σs dec s0 w (n + 1)
       = mTransition nba (mRun nba σs dec s0 w n) (w n) dec σs := rfl
+
+/-- The modular run's state after `n` steps from the modular initial state. -/
+noncomputable abbrev mState (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) : MacroState Q σ :=
+  mRun nba σs (ambientDec Q) (mInit nba σ) w n
 
 /-- **The modular run is time-shift invariant:** after `N` steps, the remaining
     run is the run from the current macro-state on the dropped word. -/

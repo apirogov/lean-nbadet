@@ -3588,11 +3588,6 @@ lemma profileAt_succ_eq_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
   unfold profileAt
   rfl
 
-/-- The modular run's state after `n` steps from the modular initial state. -/
-noncomputable abbrev mState (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) : MacroState Q σ :=
-  mRun nba σs (ambientDec Q) (mInit nba σ) w n
-
 lemma hstep_mono_general (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))

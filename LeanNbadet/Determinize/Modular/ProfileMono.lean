@@ -179,12 +179,6 @@ open LeanNbadet.Determinize.Soundness MacroState
 
 attribute [local instance] Classical.propDecidable
 
-/-- The ambient decidability instance used throughout the base pipeline (equal to
-    `Classical.propDecidable`; named so the modular definitions can be stated over
-    the same instance as `hcomp`/`step_profile_mono_spec`). -/
-noncomputable def ambientDec (Q : Type*) : ∀ t : Set Q, Decidable t.Nonempty :=
-  fun t => Classical.propDecidable t.Nonempty
-
 /-- **`mergeNormSlice` is invariant under a set-preserving rank relabel** (the
     spec is transported along the slice equality). -/
 lemma mergeNormSlice_map_relabel (nba : NA.Buchi Q Symbol) [Fintype Q] {poolSize : ℕ}

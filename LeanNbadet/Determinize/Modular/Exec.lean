@@ -6,6 +6,7 @@ Authors: Anton Pirogov
 
 module
 
+public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Modular.Transition

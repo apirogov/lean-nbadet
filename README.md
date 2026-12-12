@@ -198,6 +198,7 @@ lean-nbadet/
         ├── Data/Component.lean        # ranked slices (det:194-211)
         ├── Data/MComponent.lean       # empty-tolerant modular component
         ├── Modular/                   # optimizing construction (opt:145-252)
+        │   ├── Ambient.lean           # canonical ambient decidability
         │   ├── State.lean             # MacroState/relocate/step
         │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
         │   ├── ProfileTransport.lean  # generic profile/transport plumbing

@@ -45,6 +45,7 @@ public import LeanNbadet.Determinize.MergeTheory
 public import LeanNbadet.Determinize.Modular
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
+public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
