@@ -121,6 +121,7 @@ public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.SccSetup
+public import LeanNbadet.Determinize.Modular.Setup
 public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime

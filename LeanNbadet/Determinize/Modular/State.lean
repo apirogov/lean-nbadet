@@ -11,6 +11,7 @@ public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import LeanNbadet.Determinize.Data.Component
 public import LeanNbadet.Determinize.Data.MComponent
+public import LeanNbadet.Determinize.Modular.Setup
 
 /-!
 # Macro-state data structures (thesis det:194–211, opt:160–168)
@@ -119,28 +120,6 @@ managed by any tuple.  The basic construction is the `m = 1`,
 `prt 0 = univ`, empty-buffer instance. -/
 
 
-/-- **Fixed construction parameters** (opt:146–158): `m` determinization
-    tuples, tuple `i` responsible for the states `prt i`.  Responsibilities
-    are pairwise disjoint.  (SCC-preservation and coverage of the
-    non-rejecting SCCs are hypotheses of the correctness theorem, not
-    type-level constraints.) -/
-structure ModularSetup (Q : Type*) where
-  /-- Number of determinization tuples. -/
-  m : ℕ
-  /-- Responsibility map `prt`. -/
-  prt : Fin m → Set Q
-  /-- Responsibilities are pairwise disjoint. -/
-  prt_disjoint : ∀ i j : Fin m, i ≠ j → Disjoint (prt i) (prt j)
-
-namespace ModularSetup
-
-/-- The single-tuple setup: everything is assigned to tuple `0`. -/
-def single : ModularSetup Q where
-  m := 1
-  prt := fun _ => Set.univ
-  prt_disjoint := by intro i j hij; exact absurd (Subsingleton.elim i j) hij
-
-end ModularSetup
 
 /-- A **modular macro-state** `((α_i, t_i)_{i=1}^m, B)` (opt:160–168).
 
