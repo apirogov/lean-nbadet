@@ -139,6 +139,9 @@ Move the following to a low module (`Modular/Dpa.lean` or a new
 
 Progress: `Modular/StoreFacts.lean` now provides `initFam_tracked_of_init`
 and the background / rejecting / empty initial-tracking instances.
+`Modular/RejectingTracking.lean` provides `rejecting_tracked_step`,
+`rejecting_reach`, and the rejecting step-state correspondence, so the
+rejecting instance's four core facts are already available.
 
 Add a small structure in `Modular/RuleDefs.lean` or `Modular/Admissibility.lean`:
 
@@ -178,20 +181,21 @@ For each of the seven lemmas above:
 
 ### A4 — rejecting-store instance (modular construction)
 
-- [ ] Show `PluginFamily.ofPlugin rejectingPlugin` has store
+- [x] Show `PluginFamily.ofPlugin rejectingPlugin` has store
       `rejectingStoreRule` and all rules standard.
-- [ ] Discharge `StoreFacts nba σ rejectingStoreRule` using
-      `mRun_tracks_from`, `mReachFromStart_of_Qs`, and
-      `RawState.ofMacroState` / `rejecting_run_eq_ofMacroState`.
+- [x] Discharge the rejecting tracking/reachability facts using
+      `StepState.relocate_tracks`, `mReachFromStart_of_Qs_mem`, and
+      `rejecting_run_eq_ofMacroState`.
 - [ ] Prove `AdmissibleFamily nba σ (PluginFamily.ofPlugin rejectingPlugin)`
-      for any `SCCPreserving nba σ`.
+      for any `SCCPreserving nba σ` (pending the interface refactor).
 - [ ] `lake build`; commit `Instantiate the framework at the rejecting store`.
 
 ### A5 — derive the modular capstone from the framework
 
-- [ ] Prove `pluginDPAFamFaithful (PluginFamily.ofPlugin rejectingPlugin)`
+- [x] Prove `pluginDPAFamFaithful (PluginFamily.ofPlugin rejectingPlugin)`
       has the same priority sequence as `MacroState.mDPA nba σ dec σs` using
-      `rejecting_prio_eq` and `rejecting_run_eq_ofMacroState`.
+      `rejecting_prio_eq` and `rejecting_run_eq_ofMacroState`
+      (`RejectingBridge.lean`, conditional derivation already compiled).
 - [ ] Use `heuristicDPAFam_language_of_admissible` plus
       `dpa_accepts_congr_prioSeq` to obtain
       `ωAcceptor.Accepts (MacroState.mDPA …) w ↔ ωAcceptor.Accepts nba w`.

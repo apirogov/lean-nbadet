@@ -8,6 +8,8 @@ module
 
 public import LeanNbadet.Determinize.Modular.StoreFacts
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
+public import LeanNbadet.Determinize.Modular.PluginFinal
+public import LeanNbadet.Determinize.Modular.BufferDag
 
 /-!
 # Rejecting-store tracking
@@ -49,6 +51,43 @@ lemma rejecting_Snew_eq_raw {σ : ModularSetup Q} (s : RawState Q σ)
           (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x j)
           (s.stepStore (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x) i := by
   simp only [RawState.Snew, RawState.SnewOf, Relocate.Snew, rejecting_Wall_eq_raw]
+
+/-- The rejecting plugin's initial raw state is the abstract initial
+    macro-state. -/
+lemma rejecting_init_eq_ofMacroState {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) :
+    RawState.init (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba σ
+      = RawState.ofMacroState (MacroState.mInit nba σ) := by
+  apply eq_of_data
+  · rfl
+  · change (RawState.init rejectingPlugin nba σ).store = (MacroState.mInit nba σ).buffer
+    rfl
+  · change σ.m + σ.m = (MacroState.mInit nba σ).stepPool
+    rw [show (MacroState.mInit nba σ).stepPool
+        = σ.m + (MacroState.mInit nba σ).totalArity from rfl, mInit_totalArity nba]
+  · intro i
+    rfl
+
+/-- **Rejecting-store run reachability:** every tracked state of the rejecting
+    family run is reachable by an NBA run prefix. -/
+lemma rejecting_reach [Fintype Q] {σ : ModularSetup Q}
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) {q : Q}
+    (hq : q ∈ (RawState.runFam (PluginFamily.ofPlugin (σ := σ)
+      (rejectingPlugin (Q := Q) (Symbol := Symbol))) nba dec σs
+      (RawState.initFam (rejectingStoreRule (Q := Q) (Symbol := Symbol))
+        nba σ) w n).Tracked) :
+    ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
+      (∀ k < n, nba.Tr (u k) (w k) (u (k + 1))) ∧ u n = q := by
+  rw [RawState.runFam_ofPlugin] at hq
+  change q ∈ (RawState.run rejectingPlugin nba dec σs
+    (RawState.init rejectingPlugin nba σ) w n).Tracked at hq
+  rw [rejecting_init_eq_ofMacroState] at hq
+  rw [rejecting_run_eq_ofMacroState] at hq
+  change q ∈ (MacroState.mRun nba σs dec (MacroState.mInit nba σ) w n).Qs at hq
+  obtain ⟨p, hp, qs, h0, hqn, hstep⟩ :=
+    mReachFromStart_of_Qs_mem nba σ σs dec w n hq
+  exact ⟨qs, h0 ▸ hp, hstep, hqn⟩
 
 /-- The step state associated with the rejecting plugin at a raw state. -/
 noncomputable def rejectingStepState {σ : ModularSetup Q} (s : RawState Q σ)

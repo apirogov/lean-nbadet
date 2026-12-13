@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 public import LeanNbadet.Determinize.Modular.PluginFinal
+public import LeanNbadet.Determinize.Modular.RejectingTracking
 public import LeanNbadet.Automata.Acceptance
 
 /-!
@@ -38,22 +39,6 @@ lemma pluginDPAFamFaithful_ofPlugin_prioSeq [Fintype Q] (p : Plugin Q Symbol)
   rw [pluginDPAFamFaithful_prioSeq, pluginDPA_prioSeq]
   simp only [PluginFamily.ofPlugin_store, RawState.initFam_ofPlugin,
     RawState.runFam_ofPlugin, RawState.prioFam_ofPlugin]
-
-/-- The rejecting plugin's initial raw state is the abstract initial
-    macro-state. -/
-lemma rejecting_init_eq_ofMacroState {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) :
-    RawState.init (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba σ
-      = RawState.ofMacroState (MacroState.mInit nba σ) := by
-  apply eq_of_data
-  · rfl
-  · change (RawState.init rejectingPlugin nba σ).store = (MacroState.mInit nba σ).buffer
-    rfl
-  · change σ.m + σ.m = (MacroState.mInit nba σ).stepPool
-    rw [show (MacroState.mInit nba σ).stepPool
-        = σ.m + (MacroState.mInit nba σ).totalArity from rfl, mInit_totalArity nba]
-  · intro i
-    rfl
 
 /-- The rejecting family's faithful priority sequence is the modular one. -/
 lemma pluginDPAFamFaithful_rejecting_prioSeq_eq_mDPA [Fintype Q]
