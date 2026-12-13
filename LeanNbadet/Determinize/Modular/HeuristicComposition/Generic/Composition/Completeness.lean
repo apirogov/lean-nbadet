@@ -235,8 +235,7 @@ lemma heuristicRunTrackedNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   | zero =>
     obtain ⟨q, hq⟩ := hne
     refine ⟨q, ?_⟩
-    rw [heuristicRun_zero, admissibleStore,
-      RawState.initFam_tracked nba (extSetup nba) (Set.univ : Set Q)]
+    rw [heuristicRun_zero, (hfacts nba).init_tracked]
     exact hq
   | succ n ih =>
     obtain ⟨q, hq⟩ := ih

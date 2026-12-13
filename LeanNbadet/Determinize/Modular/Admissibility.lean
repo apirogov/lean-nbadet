@@ -145,9 +145,9 @@ lemma acceptingBreakpointComponentRule_ne_deterministic {Q Symbol : Type*}
 
 /-- A tuple using the deterministic rule in an admissible family is responsible
 for a deterministic region. -/
-lemma AdmissibleFamily.detOnIn {Q Symbol : Type*}
+lemma AdmissibleRuleCases.detOnIn {Q Symbol : Type*}
     {nba : NA.Buchi Q Symbol} {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p) (x : Symbol)
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleRuleCases nba σ p) (x : Symbol)
     {i : Fin σ.m}
     (hrule : p.component.ruleOf i = deterministicComponentRule) :
     DeterministicOnIn nba (σ.prt i) := by

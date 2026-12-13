@@ -552,6 +552,8 @@ theorem executableHeuristic_language_generic [Fintype Q] [DecidableEq Q]
     kinds hAdm σsE σsAbs hσ w ?_
   exact heuristicDPAFam_language_of_admissible nba σ.toSetup (kindFamily σ kinds)
     dec σsAbs w hne htotal hAdm.1 (kindFamily_admissible nba σ kinds hAdm.2)
+    (backgroundFamilyFacts nba σ.toSetup (kindFamily σ kinds) hAdm.1
+      (kindFamily_admissible nba σ kinds hAdm.2))
 
 /-- **Unconditional setup-generic executable heuristic language theorem.**
 Every NBA, including empty starts and non-total transitions, is handled by

@@ -53,7 +53,7 @@ theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
       hgreen).mono ?_
     rintro d ⟨q, hq, hqacc⟩
     exact ⟨q, hsubset d hq, hqacc⟩
-  have hD := (hadm nba).detOnIn (w 0) hdet
+  have hD := AdmissibleRuleCases.detOnIn (hrules nba) (w 0) hdet
   obtain ⟨u, hu0, -, hurun, huacc⟩ := existsAcceptingRunOfIterImageSeq nba hD hS
     (fun d => w (t0 + 1 + d)) hfreq
   obtain ⟨j, -, huj⟩ := hu0

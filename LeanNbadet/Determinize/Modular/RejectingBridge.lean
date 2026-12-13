@@ -81,21 +81,19 @@ lemma rejectingFamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
   · intro st
     rfl
 
-/-- Conditional modular language theorem from the rejecting-store hypothesis. -/
+/-- Modular language theorem obtained from the generic rejecting-store engine. -/
 theorem modular_language_of_admissible_rejecting [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ)
-    (hadm : AdmissibleFamily nba σ
-      (PluginFamily.ofPlugin (σ := σ)
-        (rejectingPlugin (Q := Q) (Symbol := Symbol)))) :
+    (hSCC : SCCPreserving nba σ) :
     ωAcceptor.Accepts (MacroState.mDPA nba σ dec σs) w ↔
       ωAcceptor.Accepts nba w := by
   have hfam := heuristicDPAFam_language_of_admissible nba σ
     (PluginFamily.ofPlugin (σ := σ)
-      (rejectingPlugin (Q := Q) (Symbol := Symbol))) dec σs w hne htotal hSCC hadm
+      (rejectingPlugin (Q := Q) (Symbol := Symbol))) dec σs w hne htotal hSCC
+    (rejectingFamilyRules nba σ) (rejectingFamilyFacts nba σ)
   have hprio : (pluginDPAFamFaithful
       (PluginFamily.ofPlugin (σ := σ)
         (rejectingPlugin (Q := Q) (Symbol := Symbol))) nba dec σs).prioSeq w

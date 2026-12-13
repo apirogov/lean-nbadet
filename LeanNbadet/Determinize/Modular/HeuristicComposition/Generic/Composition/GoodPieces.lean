@@ -780,7 +780,7 @@ lemma heuristicReachFromStartOfQs [Fintype Q] (nba : NA.Buchi Q Symbol)
   have htracked : q ∈ (heuristicRun nba dec σs w n).Tracked := by
     rw [RawState.mem_tracked]
     exact Or.inr ⟨i, Set.mem_iUnion.mpr ⟨j, hq⟩⟩
-  obtain ⟨u, hu0, hustep, hun⟩ := heuristicTrackedRunReach nba dec σs w n htracked
+  obtain ⟨u, hu0, hustep, hun⟩ := (hfacts nba).reach dec σs w n htracked
   exact ⟨u 0, hu0, u, rfl, hun, hustep⟩
 
 
