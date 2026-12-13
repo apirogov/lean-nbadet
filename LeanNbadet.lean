@@ -138,6 +138,7 @@ public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.StoreFacts
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime
+public import LeanNbadet.Determinize.Modular.TotalizeStart
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Transport

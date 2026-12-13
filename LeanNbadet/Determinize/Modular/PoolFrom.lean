@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.EventFrom
+public import LeanNbadet.Determinize.Modular.RejectingBridge
 public import Cslib.Foundations.Semantics.LTS.Total
 
 /-!
@@ -668,19 +669,8 @@ theorem modular_language_of_nonempty_total [Fintype Q] (nba : NA.Buchi Q Symbol)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (hSCC : SCCPreserving nba σ) :
     ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) σs) w ↔
-      ωAcceptor.Accepts nba w := by
-  refine modular_complete nba σ (ambientDec Q) σs w ?_ ?_ ?_ ?_
-  · intro hacc
-    obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
-    exact tailSound_of_event nba σ σs (ambientDec Q) w hSCC hacc
-      (mRun_hEvent_of_mK nba σ σs w hSCC hacc k hklt hdom hhits)
-  · intro i N hT
-    exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
-  · intro hacc
-    exact tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
-      (mRun_hzero_red_auto nba σ σs w hne htotal hSCC)
-  · intro i j r hT
-    exact tailComplete_transfer nba σ σs w hne i j r hT
+      ωAcceptor.Accepts nba w :=
+  modular_language_of_admissible_rejecting nba σ (ambientDec Q) σs w hne htotal hSCC
 
 /-- **The canonical SCC-partition instance:** for every finite total NBA, the
     modular DPA built from the one-tuple-per-SCC setup accepts exactly the NBA's
