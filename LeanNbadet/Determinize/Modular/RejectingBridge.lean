@@ -54,6 +54,33 @@ lemma pluginDPAFamFaithful_rejecting_prioSeq_eq_mDPA [Fintype Q]
   rw [rejecting_run_eq_ofMacroState]
   exact rejecting_prio_eq nba _ (w n) dec
 
+/-- The constant rejecting family uses the standard rule at every tuple. -/
+lemma rejectingFamilyRules (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
+    AdmissibleRuleCases nba σ (PluginFamily.ofPlugin (σ := σ)
+      (rejectingPlugin (Q := Q) (Symbol := Symbol))) := by
+  constructor
+  intro i
+  exact Or.inl rfl
+
+/-- Store, tracking, and reachability facts for the rejecting family. -/
+lemma rejectingFamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
+    FamilyFacts nba σ (PluginFamily.ofPlugin (σ := σ)
+      (rejectingPlugin (Q := Q) (Symbol := Symbol))) := by
+  refine
+    { init_tracked := initFam_tracked_rejecting nba
+      tracked_step := ?_
+      reach := ?_
+      step_eq_image := ?_
+      carrier_eq := ?_ }
+  · intro _ s x dec σs q q' hq htr
+    exact rejecting_tracked_step nba dec σs s x hq htr
+  · intro _ dec σs w n q hq
+    exact rejecting_reach nba dec σs w n hq
+  · intro s x
+    exact rejectingStoreRule_step_eq_image nba s x
+  · intro st
+    rfl
+
 /-- Conditional modular language theorem from the rejecting-store hypothesis. -/
 theorem modular_language_of_admissible_rejecting [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)

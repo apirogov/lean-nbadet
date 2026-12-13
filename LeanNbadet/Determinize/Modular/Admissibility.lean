@@ -88,17 +88,17 @@ end AdmissibleFamily
 
 /-- Store- and rule-specific facts consumed by the generic heuristic analysis.
     Each concrete family (background, rejecting, empty) supplies these. -/
-structure FamilyFacts (nba : NA.Buchi Q Symbol) [Fintype Q] (σ : ModularSetup Q)
+structure FamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) : Prop where
   /-- The initial family state tracks exactly the NBA start states. -/
   init_tracked : (RawState.initFam p.store nba σ).Tracked = nba.start
   /-- The final step preserves the tracked set. -/
-  tracked_step : ∀ (s : RawState Q σ) (x : Symbol)
+  tracked_step : ∀ [Fintype Q] (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {q q' : Q},
     q ∈ s.Tracked → nba.Tr q x q' →
       q' ∈ (s.finalStepFam p nba x dec σs).Tracked
   /-- Every tracked run state is reachable from an NBA start state. -/
-  reach : ∀ (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+  reach : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) {q : Q},
     q ∈ (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n).Tracked →
       ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
