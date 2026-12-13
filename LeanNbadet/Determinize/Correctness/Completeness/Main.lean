@@ -11,6 +11,7 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E3
 public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.StateCount
+public import LeanNbadet.Determinize.Modular.SingleBridge
 
 /-!
 # completeness — main theorems (`lem:dpa_to_nba`, det:1536–1953)
@@ -118,21 +119,8 @@ theorem determinizeG_complete [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol)
     (hacc : ωAcceptor.Accepts (determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)) w) :
-    ωAcceptor.Accepts nba w := by
-  obtain ⟨e, heven, hio, hno⟩ := hacc
-  have hprio := prioSeq_eq_pipeline_G nba σs σsAbs hσ htotal hne w
-  have hprioP : ∀ n, (pipePruneσ nba σsAbs hne htotal w n).priority
-      = (determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n :=
-    fun n => by simpa only [pipePruneσ, pipeSeqσ] using (hprio n).symm
-  have haccP : ∃ e : ℕ, Even e
-      ∧ (∃ᶠ n in atTop, (pipePruneσ nba σsAbs hne htotal w n).priority = e)
-      ∧ ∀ p < e, ¬ ∃ᶠ n in atTop, (pipePruneσ nba σsAbs hne htotal w n).priority = p :=
-    ⟨e, heven,
-      hio.mono (fun n hn => by rw [hprioP n]; exact hn),
-      fun p hp hf => hno p hp (hf.mono (fun n hn => by rw [← hprioP n]; exact hn))⟩
-  obtain ⟨k, h1, h2, h3, h4⟩ := exists_rank_witnessσ nba σsAbs hne htotal w haccP
-  obtain ⟨i₀, R⟩ := regime_of_witnessσ nba σsAbs hne htotal w h1 h2 h3 h4
-  exact exists_accepting_runσ nba σsAbs hne htotal w R
+    ωAcceptor.Accepts nba w :=
+  (determinizeG_accepts_iff_any nba σs σsAbs hσ w hne htotal).mp hacc
 
 /-- **`lem:dpa_to_nba`** (det:1916): every word accepted by the determinized
     DPA is accepted by the NBA.  This is the identity-strategy instance of
@@ -217,8 +205,7 @@ theorem determinizeG_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
     ωAcceptor.language (determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba))
       = ωAcceptor.language nba := by
   ext w
-  exact ⟨determinizeG_complete nba σs σsAbs hσ hne htotal w,
-    fun h => determinizeG_accepts nba σs σsAbs hσ htotal w h⟩
+  exact determinizeG_accepts_iff_any nba σs σsAbs hσ w hne htotal
 
 /-- **Language equality for the executable Safra determinization**
     (`prp:emulate-safra`, det:1289–1294). -/

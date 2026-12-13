@@ -521,4 +521,67 @@ lemma mergeSlice_ranks_lt_of_big {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps 
   exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi)
     (hbig (ps[i]) (List.getElem_mem i.isLt))
 
+/-- If every rank is below the merge key, condition C1 forces every group to be
+a singleton, so merging does not change the slice. -/
+lemma mergeSlice_eq_self_of_forall_lt {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    (hlt : ∀ i : Fin ps.length, (ps[i]'i.isLt).r < K) :
+    mergeSlice ps σ = ps := by
+  have hinj : ∀ i j : Fin ps.length, σ.grp i = σ.grp j → i = j := by
+    intro i j hij
+    apply Fin.ext
+    exact (σ.lt_k_single i (hlt i) j hij.symm).symm
+  have hstrict : ∀ i j : Fin ps.length, i < j → σ.grp i < σ.grp j := by
+    intro i j hij
+    have hle := σ.mono i j (Nat.le_of_lt hij)
+    have hne : σ.grp i ≠ σ.grp j := by
+      intro heq
+      have := hinj i j heq
+      exact (Fin.ne_of_lt hij) this
+    omega
+  have hlower : ∀ n (hn : n < ps.length), n ≤ σ.grp ⟨n, hn⟩ := by
+    intro n
+    induction n with
+    | zero => intro hn; exact Nat.zero_le _
+    | succ n ih =>
+      intro hn
+      have hn' : n < ps.length := by omega
+      have hstep : σ.grp ⟨n, hn'⟩ < σ.grp ⟨n + 1, hn⟩ :=
+        hstrict ⟨n, hn'⟩ ⟨n + 1, hn⟩ (by simp)
+      have hprev := ih hn'
+      have hidx : σ.grp ⟨(⟨n, hn'⟩ : Fin ps.length).val + 1, hn⟩
+          = σ.grp ⟨n + 1, hn⟩ := congrArg σ.grp (Fin.ext rfl)
+      rw [hidx] at hstep
+      omega
+  have hupper : ∀ n (hn : n < ps.length), σ.grp ⟨n, hn⟩ ≤ n := by
+    intro n
+    induction n with
+    | zero =>
+      intro hn
+      have h0 := σ.start0
+      simpa using h0
+    | succ n ih =>
+      intro hn
+      have hn' : n < ps.length := by omega
+      have hskip := σ.noSkip ⟨n, hn'⟩ hn
+      have hprev := ih hn'
+      have hidx : σ.grp ⟨(⟨n, hn'⟩ : Fin ps.length).val + 1, hn⟩
+          = σ.grp ⟨n + 1, hn⟩ := congrArg σ.grp (Fin.ext rfl)
+      rw [hidx] at hskip
+      omega
+  have hgrp : ∀ i : Fin ps.length, σ.grp i = (i : ℕ) := by
+    intro i
+    exact le_antisymm (hupper i i.isLt) (hlower i i.isLt)
+  apply List.ext_getElem
+  · rw [mergeSlice_length, σ.grpMax_eq_of_injective hinj]
+  · intro n hn1 hn2
+    have hn1' : n < σ.grpMax + 1 := by
+      rwa [σ.grpMax_eq_of_injective hinj]
+    let j : Fin (σ.grpMax + 1) := ⟨n, hn1'⟩
+    let i : Fin ps.length := ⟨n, hn2⟩
+    rw [mergeSlice_getElem σ j hn1]
+    have hme := mergedEntry_eq_of_single_group σ i j (by simp [j, i, hgrp]) (by
+      intro l hl
+      exact hinj l i (by simpa [hgrp] using hl))
+    simpa [i] using hme
+
 end LeanNbadet.Determinize
