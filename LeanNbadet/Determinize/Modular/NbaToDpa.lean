@@ -46,6 +46,31 @@ noncomputable def nbaToDpa [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   MacroStateE.mDPAE (totalizedStartE nba) (totalizedSucc nba) (totalizedAcceptE nba)
     σsE (extSetupE (totalizeStart nba))
 
+/-- The canonical entry point is exactly the executable modular DPA on the
+totalized extended setup. -/
+theorem nbaToDpa_eq_mDPAE [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    (σsE : EMergeStrategy (Option Q)) :
+    nbaToDpa nba σsE =
+      MacroStateE.mDPAE (totalizedStartE nba) (totalizedSucc nba)
+        (totalizedAcceptE nba) σsE (extSetupE (totalizeStart nba)) := rfl
+
+/-- Pointwise priority-sequence refinement: the canonical executable DPA emits
+the same priorities as the abstract modular DPA on the totalized setup. -/
+theorem nbaToDpa_prioSeq_eq_mDPA [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σsE : EMergeStrategy (Option Q))
+    (σsAbs : MergeStrategy (Option Q)) (hσ : Packaging.StrategyCorr σsE σsAbs)
+    (w : ωSequence Symbol) :
+    (nbaToDpa nba σsE).prioSeq w =
+      (MacroState.mDPA (totalizeStart nba) (extSetupE (totalizeStart nba)).toSetup
+        (ambientDec (Option Q)) σsAbs).prioSeq w := by
+  rw [nbaToDpa_eq_mDPAE]
+  exact mDPAE_prioSeq_eq (Q := Option Q)
+    (σ := extSetupE (totalizeStart nba))
+    (nba := totalizeStart nba) (startE := totalizedStartE nba)
+    (totalizedStartE_coe nba) (totalizedSucc nba) (totalizedSucc_mem nba)
+    (totalizedAcceptE nba) (totalizedAcceptE_coe nba) (ambientDec (Option Q))
+    σsE σsAbs hσ w
+
 /-- **NBA → DPA language equivalence.**  For every finite NBA, the canonical
 `nbaToDpa` construction accepts exactly the NBA's words, for any compatible
 merge strategy.  No start-nonempty or totality hypothesis is required. -/
