@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
-public import LeanNbadet.Determinize.Modular.GlobalProfileMono
+public import LeanNbadet.Determinize.Modular.Transition
 
 /-!
 # Correctness of the deterministic-SCC heuristic

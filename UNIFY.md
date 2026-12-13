@@ -1,8 +1,31 @@
 # Unify base, modular, and heuristic constructions
 
-Status: **investigation complete, implementation not started**.
+Status: **implemented; the full quality gate is green**.
 Branch: do the work on `unify/store-parametric`, merge to `main` only when the
 whole gate is green.
+
+## Implementation result
+
+- `HeuristicData` now carries `AdmissibleRuleCases` and `FamilyFacts`; it no
+  longer assumes the background store.  The store-sensitive predecessor chain
+  takes explicit family/store equations, and `backgroundFamilyFacts` packages
+  the resulting background reachability proof.  `rejectingFamilyRules` and
+  `rejectingFamilyFacts` package the rejecting instance.
+- `heuristicDPAFam_language_of_admissible` accepts rule/fact parameters.
+  `modular_language_of_nonempty_total` is the rejecting-plugin instantiation,
+  via the priority bridge to `mDPA`.  The canonical, kind-family, executable,
+  and single-tuple language theorems are preserved.
+- The duplicated arbitrary-start/language chain (`EngineFrom`, `EventFrom`,
+  `Language`, `ProfileFrom`), `GlobalProfileMono`, and the old tail-transfer
+  modules (`Regime`, `Transfer`, `TailTransfer`) are deleted.  The old pool
+  engine, the `mRun` Step-3/4 tail, and the general capstone in `Correctness`
+  are removed as well.
+- `PoolFrom` is now a small compatibility interface.  `ProfileMonoReloc` and
+  `TerminalRegime` remain only as shared profile infrastructure actually used
+  by the generic engine; they no longer contain the old modular language proof.
+  `Correctness` retains the shared event facts and single-tuple priority
+  bridge.  `TotalizeStart` and `TimeShift` are leaf modules introduced to break
+  import cycles without retaining the old engine.
 
 ## Goal
 

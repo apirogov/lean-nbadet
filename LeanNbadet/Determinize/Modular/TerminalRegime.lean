@@ -449,4 +449,25 @@ lemma profileAtGlobal_hbounded (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [
       Nat.le_max_right _ _
     omega
 
+/-- **Global-dense `profileAtGlobal` stabilizes:** given per-step `profileLEk k`
+    monotonicity of the global profile from `M` on, its `k`-cut is eventually
+    constant (generic `profile_stabilizes` + `profileAtGlobal_hbounded`).  This
+    is the global Step 2; it consumes the global Step 1 conclusion. -/
+lemma profileAtGlobal_stabilizes (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
+    (hstep : ∀ n, M ≤ n →
+      profileLEk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)) :
+    ∃ i₀, ∀ n ≥ i₀,
+      profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
+        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
+  obtain ⟨bound, hbounded⟩ :=
+    profileAtGlobal_hbounded nba σ σs dec w u i hstart hrun hprt k
+  exact profile_stabilizes_of_eventually
+    (fun n => profileAtGlobal nba σ σs dec w u i hstart hrun hprt n) k M bound
+    (fun n hn => hstep n hn) hbounded
+
 end LeanNbadet.Determinize

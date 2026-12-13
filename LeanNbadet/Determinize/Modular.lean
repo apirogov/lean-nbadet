@@ -37,7 +37,6 @@ public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.TerminalRegime
-public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.GoodSet
@@ -46,9 +45,6 @@ public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
-public import LeanNbadet.Determinize.Modular.Regime
-public import LeanNbadet.Determinize.Modular.Transfer
-public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.PoolFrom
 
 /-!
@@ -68,17 +64,10 @@ plugin/heuristic layer, and the executable modular refinement.  Contents:
   its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (M4, opt:205–207).
-- `Modular/ProfileFrom`: the arbitrary-start global profile helpers
-  (`profileAtGlobalFrom`, stabilization, Step-3/4 and density bridges).
-- `Modular/EngineFrom`: the primary arbitrary-start never-red engine; the
-  `mInit` instances are derived in `Language`.
-- `Modular/ProfileMonoKNeverRed`: the shared `mStep`/`mReloc`/`mPruneOf`
-  pruning utilities used by the engine.
-- `Modular/Language`: language equivalence from a tracked accepting run,
-  instantiating the engine at `mInit`.
-- `Modular/PoolFrom`: the faithful thesis Steps 1–4 on the accepting run's
-  terminal-tuple profile, the derived eventual pool bound, and the
-  unconditional general-`m` language theorem
+- `Modular/ProfileMonoReloc` and `Modular/TerminalRegime`: shared profile
+  infrastructure used by the generic heuristic engine.
+- `Modular/PoolFrom`: the compatibility language capstones, derived from the
+  store-parametric heuristic engine at the rejecting store
   (`modular_language_of_nonempty_total`, `modular_language_scc`).
 -/
 

@@ -66,7 +66,6 @@ public import LeanNbadet.Determinize.Modular.ExecState
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.FamilyRegime
-public import LeanNbadet.Determinize.Modular.GlobalProfileMono
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
@@ -117,7 +116,6 @@ public import LeanNbadet.Determinize.Modular.ProfileTransport
 public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
-public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.RegimeDefs
 public import LeanNbadet.Determinize.Modular.RejectingBridge
 public import LeanNbadet.Determinize.Modular.RejectingTracking
@@ -132,11 +130,9 @@ public import LeanNbadet.Determinize.Modular.Setup
 public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.StoreFacts
-public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart
-public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Transport
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
