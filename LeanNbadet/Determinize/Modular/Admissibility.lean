@@ -71,6 +71,29 @@ lemma ruleCases (h : AdmissibleFamily nba σ p) (i : Fin σ.m) :
 
 end AdmissibleFamily
 
+/-- Store- and rule-specific facts consumed by the generic heuristic analysis.
+    Each concrete family (background, rejecting, empty) supplies these. -/
+structure FamilyFacts (nba : NA.Buchi Q Symbol) [Fintype Q] (σ : ModularSetup Q)
+    (p : PluginFamily Q Symbol σ) : Prop where
+  /-- The initial family state tracks exactly the NBA start states. -/
+  init_tracked : (RawState.initFam p.store nba σ).Tracked = nba.start
+  /-- The final step preserves the tracked set. -/
+  tracked_step : ∀ (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {q q' : Q},
+    q ∈ s.Tracked → nba.Tr q x q' →
+      q' ∈ (s.finalStepFam p nba x dec σs).Tracked
+  /-- Every tracked run state is reachable from an NBA start state. -/
+  reach : ∀ (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) {q : Q},
+    q ∈ (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n).Tracked →
+      ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
+        (∀ k < n, nba.Tr (u k) (w k) (u (k + 1))) ∧ u n = q
+  /-- The store step is the successor image. -/
+  step_eq_image : ∀ (s : RawState Q σ) (x : Symbol),
+    s.stepStoreFam p nba x = nba.setImage s.store x
+  /-- The store carrier is the store itself. -/
+  carrier_eq : ∀ st : Set Q, p.store.carrier st = st
+
 /-- The standard and deterministic component rules are distinct. -/
 lemma standardComponentRule_ne_deterministic {Q Symbol : Type*}
     (nba : NA.Buchi Q Symbol) (x : Symbol) :
@@ -274,6 +297,52 @@ lemma runFamCompsQtSubsetPrtOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact Set.Subset.trans
       (RawState.finalCompCFam_Qt_subset_relocCompFam p nba _ (w n) dec σs j)
       (relocCompFamQtSubsetPrtOfAdmissible nba h _ (w n) j)
+
+/-- Every state of every NBA run is tracked by a family with the supplied
+    store facts. -/
+lemma runFamTrackedOfFacts [Fintype Q] (nba : NA.Buchi Q Symbol)
+    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
+    (hfacts : FamilyFacts nba σ p)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
+    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
+    ∀ n, u n ∈ (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).Tracked := by
+  intro n
+  induction n with
+  | zero =>
+    rw [RawState.runFam_zero, hfacts.init_tracked]
+    exact hstart
+  | succ n ih =>
+    rw [RawState.runFam_succ]
+    exact hfacts.tracked_step _ (w n) dec σs ih (hrun n)
+
+/-- An accepting run settling in one responsibility is either tracked by that
+    tuple or stored in the background, from the supplied facts. -/
+lemma runFamMemCompOrStoreOfFacts [Fintype Q]
+    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    (hfacts : FamilyFacts nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
+    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
+    (i : Fin σ.m) (N : ℕ) (hprt : ∀ n ≥ N, u n ∈ σ.prt i) :
+    ∀ n ≥ N,
+      u n ∈ ((RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).comps i).Qt ∨
+      u n ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).store := by
+  intro n hn
+  have htr := runFamTrackedOfFacts nba hfacts dec σs w hstart hrun n
+  rw [RawState.mem_tracked] at htr
+  rcases htr with hst | ⟨j, hj⟩
+  · exact Or.inr hst
+  · left
+    have hjprt := runFamCompsQtSubsetPrtOfAdmissible nba h dec σs w j n hj
+    have hji : j = i := by
+      by_contra hne
+      exact (Set.disjoint_left.mp (σ.prt_disjoint j i hne) hjprt) (hprt n hn)
+    subst hji
+    exact hj
 
 /-- A successor of a tracked tuple state stays in the stepped tuple for any
 admissible rule. -/
