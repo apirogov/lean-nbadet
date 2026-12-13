@@ -9,16 +9,14 @@ module
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
 public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
-public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
-public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
 
 /-!
 # Soundness (aggregator)
 
 This module is an aggregator: the content lives in `Soundness/Basic`,
-`Soundness/ProfileMono`, `Soundness/RoomBound`, `Soundness/KNeverRedPieces`,
-`Soundness/KNeverRed` and `Soundness/Main`.  The module name is kept stable
-for the importers (`Packaging`, `Completeness`).
+`Soundness/ProfileMono` and `Soundness/RoomBound` (the base soundness engine
+itself is derived from the modular single-tuple construction).  The module name
+is kept stable for importers.
 
 Thesis: soundness, `lem:nba_to_dpa` (det:1424); the seam steps are det:1454–1536.
 -/

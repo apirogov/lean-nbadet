@@ -10,9 +10,7 @@ public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.MergeTransport
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
-public import LeanNbadet.Determinize.Correctness.Soundness.Engine
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
-public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Prelim.Konig

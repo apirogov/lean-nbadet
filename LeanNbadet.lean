@@ -22,9 +22,6 @@ public import LeanNbadet.Determinize.Correctness.RankTree
 public import LeanNbadet.Determinize.Correctness.RankTreeCore
 public import LeanNbadet.Determinize.Correctness.Soundness
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
-public import LeanNbadet.Determinize.Correctness.Soundness.Engine
-public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
-public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
 public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 public import LeanNbadet.Determinize.Correctness.StepCtx
