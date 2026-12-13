@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
-public import LeanNbadet.Determinize.Modular.Language
+public import LeanNbadet.Determinize.Modular.TimeShift
 
 /-!
 # Generic deterministic-tuple transfer

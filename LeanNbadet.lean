@@ -60,8 +60,6 @@ public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.EngineFrom
-public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.Exec
 public import LeanNbadet.Determinize.Modular.ExecGate
 public import LeanNbadet.Determinize.Modular.ExecState
@@ -103,7 +101,6 @@ public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Core
 public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Correspondence
-public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.LineageStep
@@ -113,7 +110,6 @@ public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.PoolFrom
-public import LeanNbadet.Determinize.Modular.ProfileFrom
 public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
@@ -138,6 +134,7 @@ public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.StoreFacts
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime
+public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.Transition

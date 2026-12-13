@@ -49,9 +49,6 @@ public import LeanNbadet.Determinize.Modular.UnmarkedBound
 public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.TailTransfer
-public import LeanNbadet.Determinize.Modular.Language
-public import LeanNbadet.Determinize.Modular.EngineFrom
-public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.PoolFrom
 
 /-!
