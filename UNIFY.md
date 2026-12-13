@@ -110,153 +110,93 @@ HeuristicComposition/Generic -- ONE language engine
 `mDPA` and `determinizeG` remain as compatibility/executable views; their
 language theorems must be derived from the framework, not from a second engine.
 
-## Work items
+## Revised execution plan (after the store-hook investigation)
 
-### A0 — branch and baseline
+The per-tuple hook and tail-sound engine already exist.  The blocker is the
+store policy: `AdmissibleFamily` hardcodes `backgroundStoreRule`, and the
+background reachability/soundness lemmas are written against it.  The correct
+order is to make those lemmas store-fact-parametric **first**, then change the
+data bundle, then delete the modular engine.
 
-- [x] `git checkout -b unify/store-parametric`
-- [x] Record `lake build` and `scripts/check-quality.sh` green at the current
-      `main` commit.
-- [ ] Write down the current capstone statements that must survive:
-  `modular_language_of_nonempty_total`, `modular_language_scc`,
-  `determinizeG_language`, `determinizeG_complete`,
-  `heuristicDPAFam_language_of_admissible`,
-  `executableHeuristic_language_generic_total_any`, and the three strategy
-  instances.
+### 1. Generalize the background reachability lemmas to store-fact parameters
 
-### A1 — extract the modular tracking lemmas
+Replace the `[HeuristicData]`/`admissibleStore` coupling in
+`HeuristicComposition/Generic/Soundness/Analysis.lean` with explicit parameters
+`(p : PluginFamily Q Symbol σ)` and `(hstoreBg : p.store = backgroundStoreRule univ)`.
 
-Move the following to a low module (`Modular/Dpa.lean` or a new
-`Modular/Tracking.lean`) so they survive later deletions:
+Named lemmas to generalize, in dependency order:
 
-- [x] `mRun_tracks_from`, `mRun_tracks`; (already below the deletion set)
-- [x] `mReachFromStart_of_Qs`, `exists_predecessor_mRun_of_mem_Qs_next`;
-      (already below the deletion set)
-- [x] any `mInit_Qs` / initial-tracking helper they need.
-- [x] `lake build`; tracking already extracted in effect.
+1. `heuristicRelocQtOfMemStoreOfPrt`
+2. `heuristicExistsPredOfMemStepStore`
+3. `heuristicExistsPredOfMemWall`
+4. `heuristicExistsPredOfMemReloc`
+5. `heuristicExistsPredOfMemFinalStep`
+6. `heuristicTrackedRunReach`
+7. `heuristicStoreSuccMemRelocOfBreakpoint`
+8. `heuristicBreakpointTrackedFromBreakpoint`
+9. `heuristicBreakpointTailSoundFamOfSettlesAcc`
+10. `heuristicGreenFam_reach`
+11. `heuristicDPAFam_sound_of_all_accept`
+12. `heuristicBreakpointTrackedRunOfNoBreakpoints`
 
-### A2 — introduce the store-facts interface
+These are the lemmas that actually use the store equation.  Their proofs keep
+their mathematical content; only the store/fact parameters change.  Build after
+each lemma and commit when green.
 
-Progress: `Modular/StoreFacts.lean` now provides `initFam_tracked_of_init`
-and the background / rejecting / empty initial-tracking instances.
-`Modular/RejectingTracking.lean` provides `rejecting_tracked_step`,
-`rejecting_reach`, and the rejecting step-state correspondence, so the
-rejecting instance's four core facts are already available.
+### 2. Change the generic data bundle
 
-Add a small structure in `Modular/RuleDefs.lean` or `Modular/Admissibility.lean`:
+In `Generic/Soundness/Core.lean` replace `HeuristicData.adm` by
+`rules : AdmissibleRuleCases` and `facts : FamilyFacts`.  The class must no
+longer carry the background-store equation.
 
-```lean
-structure StoreFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (st : StoreRule Q Symbol) : Prop where
-  init_tracked : (RawState.initFam st nba σ).Tracked = nba.start
-  step_tracked : ...   -- final-step tracking for a standard-rule family
-  reach : ...          -- tracked states are reachable from nba.start
-```
+Replace the chain's uses:
 
-The exact statements must match the current proofs of
-`initFam_tracked_of_admissible`, `trackedStepOfAdmissible`, and
-`heuristicTrackedRunReach`; do not strengthen them unnecessarily.
+- `heuristicTrackedStep` → `facts.tracked_step`
+- `heuristicRunMemCompOrStoreOfMemPrt` → `runFamMemCompOrStoreOfFacts`
+- the three `heuristicTrackedRunReach` call sites → `facts.reach`
+- `admissibleStore` → the explicit store-fact parameter from step 1
 
-- [ ] Define `StoreFacts`.
-- [ ] Change `AdmissibleFamily` to carry `StoreFacts nba σ p.store` instead of
-      `p.store = backgroundStoreRule univ`.
-- [ ] Keep `AdmissibleFamily.ruleCases` unchanged.
-- [ ] Prove the `backgroundStoreRule univ` instance from the current lemmas.
-- [ ] `lake build`; fix all downstream uses of `AdmissibleFamily.store`.
-- [ ] Commit `Parameterize admissibility by store facts`.
+The rule-case-only lemmas already accept `AdmissibleRuleCases`.
 
-### A3 — generalize the store-sensitive lemmas
+### 3. Build the rejecting instance
 
-For each of the seven lemmas above:
+`RejectingTracking.lean` already proves `rejecting_tracked_step` and
+`rejecting_reach`; `StoreFacts.lean` supplies `initFam_tracked_rejecting` and
+the step/carrier facts.  Package them as `FamilyFacts` for
+`PluginFamily.ofPlugin rejectingPlugin`.
 
-- [ ] Replace `h.store`/`admissibleStore` rewrites by the corresponding
-      `StoreFacts` field or by a case split on the store rule.
-- [ ] `heuristicRelocQtOfMemStoreOfPrt`,
-      `heuristicExistsPredOfMemStepStore`, and
-      `heuristicStoreSuccMemRelocOfBreakpoint` need only `step = setImage`;
-      prove a shared helper for that case.
-- [ ] `initFam_tracked_of_admissible`, `trackedStepOfAdmissible`, and
-      `heuristicTrackedRunReach` use the three interface fields.
-- [ ] `lake build`; commit `Generalize store-sensitive analysis lemmas`.
+Build `FamilyFacts` for the background family generically with the generalized
+lemmas from step 1, and for the canonical/kind families by instantiation.
 
-### A4 — rejecting-store instance (modular construction)
+### 4. Derive the modular capstone from the framework
 
-- [x] Show `PluginFamily.ofPlugin rejectingPlugin` has store
-      `rejectingStoreRule` and all rules standard.
-- [x] Discharge the rejecting tracking/reachability facts using
-      `StepState.relocate_tracks`, `mReachFromStart_of_Qs_mem`, and
-      `rejecting_run_eq_ofMacroState`.
-- [ ] Prove `AdmissibleFamily nba σ (PluginFamily.ofPlugin rejectingPlugin)`
-      for any `SCCPreserving nba σ` (pending the interface refactor).
-- [ ] `lake build`; commit `Instantiate the framework at the rejecting store`.
+`RejectingBridge.lean` already proves
+`pluginDPAFamFaithful_rejecting_prioSeq_eq_mDPA` and a conditional
+`modular_language_of_admissible_rejecting`.  Replace the `hadm` hypothesis by
+the rejecting rules/facts from step 3, then replace the body of
+`modular_language_of_nonempty_total` by the framework instantiation.
 
-### A5 — derive the modular capstone from the framework
+The public `mDPA` capstone must remain available with the same statement.
 
-- [x] Prove `pluginDPAFamFaithful (PluginFamily.ofPlugin rejectingPlugin)`
-      has the same priority sequence as `MacroState.mDPA nba σ dec σs` using
-      `rejecting_prio_eq` and `rejecting_run_eq_ofMacroState`
-      (`RejectingBridge.lean`, conditional derivation already compiled).
-- [ ] Use `heuristicDPAFam_language_of_admissible` plus
-      `dpa_accepts_congr_prioSeq` to obtain
-      `ωAcceptor.Accepts (MacroState.mDPA …) w ↔ ωAcceptor.Accepts nba w`.
-- [ ] Replace the body of `modular_language_of_nonempty_total` by this
-      derivation, keeping its statement unchanged.
-- [ ] `lake build` and `scripts/check-quality.sh`; commit
-      `Derive modular language from the shared framework`.
+### 5. Delete the duplicated modular engine
 
-### A6 — delete the duplicated modular engine
-
-Only after A5 is green, delete the generic modular analysis that is no longer
-used by the capstone:
-
-- [ ] `Modular/EngineFrom.lean` (1653 lines)
-- [ ] `Modular/ProfileFrom.lean` (835)
-- [ ] `Modular/PoolFrom.lean` (698)
-- [ ] `Modular/GlobalProfileMono.lean` (226)
-- [ ] `Modular/ProfileMonoReloc.lean` (5364)
-- [ ] `Modular/TerminalRegime.lean` (452)
-- [ ] `Modular/Language.lean` (292)
-- [ ] the generic parts of `Modular/Correctness.lean` that only served the old
-      capstone.
-
-Keep `mDPA`, `mRun_tracks_from`, `mReachFromStart_of_Qs`, the `ofMacroState`
-bridges, and all store-specific tracking lemmas.
-
-- [ ] Remove the deleted modules from `LeanNbadet.lean` via
-      `lake exe mk_all --lib LeanNbadet`.
-- [ ] `lake build`, `scripts/check-quality.sh`.
-- [ ] Commit `Delete the duplicated modular standard engine`.
+Only after step 4 is green, remove `EngineFrom`, `ProfileFrom`, `PoolFrom`,
+`GlobalProfileMono`, `ProfileMonoReloc`, `TerminalRegime`, `Language`, and the
+generic parts of `Correctness` that only served the old capstone.  Keep `mDPA`,
+`mRun_tracks_from`, `mReachFromStart_of_Qs_mem`, and the store-specific
+tracking lemmas.
 
 Expected deletion: **roughly 10–13k lines**.
 
-### A7 — empty-store instance (base construction)
+### 6. Unify base and modular (separate phase)
 
-- [ ] Prove `StoreFacts nba σ emptyStoreRule` under `Relocate.U σ = univ`.
-- [ ] Show `PluginFamily.ofPlugin basePlugin` is admissible for
-      `SCCPreserving nba σ` with `Relocate.U σ = univ`.
-- [ ] Derive the base-plugin language theorem from the framework and
-      `pluginDPA_base_accepts_iff`.
-- [ ] `lake build`, `scripts/check-quality.sh`; commit
-      `Instantiate the framework at the empty store`.
+After step 5, handle `determinizeG` vs modular single-tuple.  The remaining
+obstacle is the `A = ∅` merge key (`domRank = 2|Q|+1` vs `poolSize + arity + 2`).
+Either align that key and reprove the arbitrary-strategy single-run equality, or
+prove acceptance equivalence without pointwise priority equality.  This is a
+separate semantic/proof task and must not block steps 1–5.
 
-### A8 — executable base `determinizeG`
-
-This is **not** solved by the store interface.  `determinizeG` is the
-`RankTuple` executable construction, and for arbitrary merge strategies it
-differs from modular at `A = ∅` (`domRank = 2|Q|+1` vs `poolSize + arity`).
-
-Choose one:
-
-- [ ] **Preferred:** align the base A-empty merge key with modular and reprove
-      `mDPA_single_prioSeq_eq_determinizeG` for arbitrary strategies; or
-- [ ] prove acceptance equivalence without pointwise run equality; or
-- [ ] keep the base correctness engine if the semantic change is not acceptable.
-
-Only then consider deleting `Correctness/Soundness/*` and
-`Correctness/Completeness/*`.  Preserve `determinizeG_language`,
-`determinizeG_complete`, the three strategy theorems, and the finite-DPA size
-bound.
-
+## Checkpoints and rollback
 ## Checkpoints and rollback
 
 - Run `lake build 2>&1 | tee /tmp/build_check.log` after **every** `.lean`
