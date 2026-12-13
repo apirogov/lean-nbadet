@@ -63,6 +63,9 @@ The audit itself was taken at `b5a96e7`.  Since then:
   correctness wrappers; `3b80130` removed the remaining dead settledness pool
   helpers in `GlobalProfileMono`.  The library is now **155 modules** after
   `820678d` extracted the light `Modular/SccSetup.lean`.
+- The dead-lemma sweep removed 299 unreferenced, attribute-free helper lemmas
+  (7,828 lines) across the proof modules, including chained cascades.  The
+  library is now **91,204 lines, 3,058 declarations**.
 - Findings below are therefore a mix of open items and historical evidence;
   each item that has been fixed carries a short status note.
 

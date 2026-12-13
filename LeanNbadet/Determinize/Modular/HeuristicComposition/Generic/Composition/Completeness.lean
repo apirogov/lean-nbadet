@@ -80,15 +80,6 @@ lemma heuristicPrioFamLeOfMemEvents [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [ite_eq_right hg]
     omega
 
-/-- Same-tuple green/red disjointness (family). -/
-lemma heuristicPruneNotMemGreenOfMemRed [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m) {r : ℕ}
-    (h : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
-    r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green :=
-  not_mem_green_of_mem_red (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice h
-
 end LeanNbadet.Determinize.GenericHeuristic
 
 namespace LeanNbadet.Determinize.GenericHeuristic
@@ -108,39 +99,6 @@ lemma heuristicPruneRedRankOf [Fintype Q] (c : MComponent Q ps)
   rw [MComponent.toPreSlice] at he
   obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
   exact ⟨k, by rw [← her, ← hk]⟩
-
-/-- A green rank of a component's prune is the rank of one of its positions. -/
-lemma heuristicPruneGreenRankOf [Fintype Q] (c : MComponent Q ps)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
-    (hr : r ∈ (MComponent.mPrune c).green) : ∃ k : Fin c.arity, (c.rank k).val = r := by
-  have hmem : r ∈ c.toPreSlice.map (·.r) := by
-    rw [MComponent.mPrune, prune_green, Set.mem_ofPred_eq] at hr
-    exact prune_slice_ranks_subset c.toPreSlice r (List.mem_filter.mp hr).1
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hmem
-  rw [MComponent.toPreSlice] at he
-  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
-  exact ⟨k, by rw [← her, ← hk]⟩
-
-/-- Cross-tuple green/red disjointness (family). -/
-lemma heuristicPruneNotGreenOfRedOfNe [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) {i j : Fin (extSetup nba).m}
-    (hij : i ≠ j) {r : ℕ}
-    (hred : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red) :
-    r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec j).green := by
-  intro hgreen
-  obtain ⟨a, ha⟩ := heuristicPruneRedRankOf (s.relocCompFam (heuristicFamily nba) nba x i) hred
-  obtain ⟨b, hb⟩ := heuristicPruneGreenRankOf (s.relocCompFam (heuristicFamily nba) nba x j) hgreen
-  have heq : (s.relocCompFam (heuristicFamily nba) nba x i).rank a
-      = (s.relocCompFam (heuristicFamily nba) nba x j).rank b := by
-    apply Fin.ext
-    omega
-  exact (Set.disjoint_left.mp
-    (RawState.relocCompFam_rank_disjoint (heuristicFamily nba) nba s x
-      (RawState.stepCompFam_rank_disjoint (heuristicFamily nba) nba s x
-        (fun i j hij => s.rank_disjoint i j hij)) i j hij))
-    (Set.mem_range.mpr ⟨a, heq⟩) (Set.mem_range.mpr ⟨b, rfl⟩)
 
 end LeanNbadet.Determinize.GenericHeuristic
 
@@ -287,29 +245,6 @@ lemma heuristicRunTrackedNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 
-
-/-- Frequent existence over a finite index set yields a frequently-occurring
-index (pigeonhole). -/
-lemma heuristicExistsFrequentlyOfFinset {ι : Type*} (s : Finset ι)
-    {p : ι → ℕ → Prop}
-    (h : ∃ᶠ n in atTop, ∃ i ∈ s, p i n) :
-    ∃ i ∈ s, ∃ᶠ n in atTop, p i n := by
-  classical
-  induction s using Finset.induction with
-  | empty =>
-    obtain ⟨n, hn⟩ := h.exists
-    simp at hn
-  | insert a t ha ih =>
-    have h' : ∃ᶠ n in atTop, p a n ∨ (∃ i ∈ t, p i n) :=
-      h.mono fun n hn => by
-        obtain ⟨i, hi, hpi⟩ := hn
-        rcases Finset.mem_insert.mp hi with rfl | hit
-        · exact Or.inl hpi
-        · exact Or.inr ⟨i, hit, hpi⟩
-    rcases Filter.frequently_or_distrib.mp h' with ha' | ht
-    · exact ⟨a, Finset.mem_insert_self a t, ha'⟩
-    · obtain ⟨i, hi, hf⟩ := ih ht
-      exact ⟨i, Finset.mem_insert_of_mem hi, hf⟩
 
 /-- **Completeness analysis, positive green rank (family):** if the dominating
 rank `k > 0` is green infinitely often and no smaller priority is infinitely

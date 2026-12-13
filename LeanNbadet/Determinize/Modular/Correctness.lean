@@ -162,40 +162,6 @@ lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroStat
     r ∉ (mPruneOf nba s x dec i).green :=
   not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
 
-/-- **Rank `0` green forces `mK = 0`** (there is no smaller rank). -/
-lemma mK_eq_zero_of_zero_mem_mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h : 0 ∈ mGreen nba s x dec) : mK nba s x dec = 0 := by
-  have hmem : 0 ∈ mEvents nba s x dec := Or.inl h
-  unfold mK
-  rw [dite_eq_left ⟨0, hmem⟩]
-  exact le_antisymm (Nat.sInf_le hmem) (Nat.zero_le _)
-
-/-- **Global green/red disjointness:** no rank is both a global green and a
-    global red signal (`mGreen ∩ mRed = ∅`).  Same-tuple collisions are killed
-    by `mPruneOf_not_mem_green_of_mem_red`, cross-tuple ones by
-    `mPruneOf_not_green_of_red_of_ne` (the relocated tuples' rank sets are
-    disjoint). -/
-lemma mGreen_disjoint_mRed (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    Disjoint (mGreen nba s x dec) (mRed nba s x dec) := by
-  refine Set.disjoint_left.mpr ?_
-  intro r hg hr
-  rw [mGreen, Set.mem_iUnion] at hg
-  rw [mRed, Set.mem_iUnion] at hr
-  obtain ⟨i, hgi⟩ := hg
-  obtain ⟨j, hrj⟩ := hr
-  by_cases hij : i = j
-  · subst hij
-    exact mPruneOf_not_mem_green_of_mem_red nba s x dec i hrj hgi
-  · exact mPruneOf_not_green_of_red_of_ne nba s x dec (Ne.symm hij) hrj hgi
-
-/-- **A green rank is never red** (corollary of `mGreen_disjoint_mRed`). -/
-lemma not_mem_mRed_of_mem_mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
-    (h : r ∈ mGreen nba s x dec) : r ∉ mRed nba s x dec :=
-  (Set.disjoint_left.mp (mGreen_disjoint_mRed nba s x dec)) h
-
 /-- **Green/red disjointness for the single setup**: the fresh rank left in red
     by `relocate` is not a base green rank (green ranks are ranks of the base
     step, all below `ps + arity`). -/
@@ -301,15 +267,6 @@ lemma mRun_poolSize_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (mRun nba σs dec (mInit nba σ) w n).poolSize ≤ Fintype.card Q :=
   mRun_poolSize_le_card_from nba σ σs dec (mInit nba σ) w (n := n) (by omega)
 
-/-- Along the modular run (from step 1 on), the total arity is at most `m|Q|`. -/
-lemma mRun_totalArity_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {n : ℕ} (hn : 1 ≤ n) :
-    (mRun nba σs dec (mInit nba σ) w n).totalArity ≤ σ.m * Fintype.card Q := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  rw [MacroState.mRun_succ]
-  exact mTransition_totalArity_le nba _ (w k) dec σs
-
 /-- **A uniform bound on the dominating rank along the run** (the finite
     priority range used by the soundness transfer). -/
 theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -396,58 +353,6 @@ theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     rw [MacroState.mRun_succ]
     exact mTransition_Qs_nonempty nba _ (w n) dec σs ih htotal
 
-/-- **Converse of `ranksAtEmpty_mem_of_empty`**: every rank recorded in
-    `ranksAtEmpty` is the rank of an empty entry of the pre-slice. -/
-lemma ranksAtEmpty_exists_empty (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
-    (hr : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).ranksAtEmpty) :
-    ∃ e ∈ ps, e.r = r ∧ ¬ e.s.Nonempty := by
-  have key : ∀ (l : PreSlice Q) (held : Option (PreEntry Q)) (tr : List ℕ)
-      (ac : PruneWalkResult Q),
-      r ∈ (pruneWalk l held tr ac).ranksAtEmpty →
-      r ∈ ac.ranksAtEmpty ∨ r ∈ tr ∨ ∃ e ∈ l, e.r = r ∧ ¬ e.s.Nonempty := by
-    intro l held tr ac
-    induction l generalizing held tr ac with
-    | nil =>
-      intro h
-      cases held with
-      | none => exact Or.inl (by simpa only [pruneWalk] using h)
-      | some e => exact Or.inl (by simpa only [pruneWalk] using h)
-    | cons hd tl ih =>
-      simp only [pruneWalk]
-      by_cases hhd : hd.s.Nonempty
-      · rw [ite_eq_left hhd]
-        cases held with
-        | none =>
-          intro h
-          rcases ih (some hd) [] _ h with a | b | c
-          · exact Or.inl a
-          · exact absurd b (by simp)
-          · obtain ⟨e, he, her, hne⟩ := c
-            exact Or.inr (Or.inr ⟨e, List.mem_cons_of_mem hd he, her, hne⟩)
-        | some hh =>
-          intro h
-          rcases ih (some hd) [] _ h with a | b | c
-          · exact Or.inl a
-          · exact absurd b (by simp)
-          · obtain ⟨e, he, her, hne⟩ := c
-            exact Or.inr (Or.inr ⟨e, List.mem_cons_of_mem hd he, her, hne⟩)
-      · rw [ite_eq_right hhd]
-        intro h
-        rcases ih held (hd.r :: tr) _ h with a | b | c
-        · rcases List.mem_cons.mp a with rfl | a'
-          · exact Or.inr (Or.inr ⟨hd, List.mem_cons_self, rfl, hhd⟩)
-          · exact Or.inl a'
-        · rcases List.mem_cons.mp b with rfl | b'
-          · exact Or.inr (Or.inr ⟨hd, List.mem_cons_self, rfl, hhd⟩)
-          · exact Or.inr (Or.inl b')
-        · obtain ⟨e, he, her, hne⟩ := c
-          exact Or.inr (Or.inr ⟨e, List.mem_cons_of_mem hd he, her, hne⟩)
-  rcases key ps none [] _ hr with a | b | c
-  · exact absurd a (by simp)
-  · exact absurd b (by simp)
-  · exact c
-
 /-- A uniform bound on the modular dominating rank along a run: it exceeds the
     sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
@@ -515,26 +420,6 @@ lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
 
 
-/-- Global eventual event activity implies event activity at the `k`-hits. -/
-lemma mRun_hev_hits_of_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {k : ℕ}
-    (h : ∀ᶠ n in atTop,
-      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
-    ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty :=
-  h.mono fun _ hn _ => hn
-
-/-- Global event activity at hits, from an arbitrary start macro-state. -/
-lemma mRun_hev_hits_of_global_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (s0 : MacroState Q σ) {k : ℕ}
-    (h : ∀ᶠ n in atTop,
-      (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty) :
-    ∀ᶠ n in atTop, mK nba (mRun nba σs dec s0 w n) (w n) dec = k →
-      (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty :=
-  h.mono fun _ hn _ => hn
-
 /-- **Event conjunct from eventual non-redness.**  Given that the minimum event
     `mK` is eventually not red and the event set is nonempty at its `k`-hits,
     the whole event conjunct follows from `exists_mK_event` and
@@ -591,20 +476,6 @@ lemma mK_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype
   have hg := (mPrio_even_iff nba s x dec).mp heven
   have h2 := mPrio_eq_of_green nba s x dec hg
   exact ⟨by omega, hg⟩
-
-/-- A dominating rank `k` below the sentinel is an event (green or red) when
-    `mK = k`: the event set is nonempty, so `mK` is its infimum. -/
-lemma mem_events_of_mK_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
-    (hk : k < s.stepPool + σ.m + 1) (h : mK nba s x dec = k) :
-    k ∈ mEvents nba s x dec := by
-  by_contra hne
-  unfold mK at h
-  by_cases hev : (mEvents nba s x dec).Nonempty
-  · rw [dite_eq_left hev] at h
-    exact hne (h ▸ Nat.sInf_mem hev)
-  · rw [dite_eq_right hev] at h
-    omega
 
 /-- **Completeness analysis, parity part**: if the modular DPA accepts `w`,
     then the even min-i.o. priority is `2r+2` where the dominating rank `r`
@@ -685,35 +556,6 @@ lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup
       exact ⟨i, Finset.mem_univ i, hi⟩
   obtain ⟨i, _, hfreq⟩ := exists_frequently_of_frequently_exists_finset _ h'
   exact ⟨i, hfreq⟩
-
-/-- A green rank at time `n` yields a nonempty successor component at time
-    `n + 1`: the nonempty pruned entry's states survive prune/merge into the
-    successor tuple. -/
-lemma exists_nonempty_succComp_of_green (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol) {n : ℕ}
-    {i : Fin σ.m} {r : ℕ}
-    (h : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) :
-    ((mRun nba σs dec (mInit nba σ) w (n + 1)).comps i).Qt.Nonempty := by
-  obtain ⟨e, he, _, hne⟩ := exists_slice_entry_of_green nba _ (w n) dec i h
-  obtain ⟨q, hq⟩ := hne
-  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
-  have hj' : j < (prune (((mReloc nba (mRun nba σs dec (mInit nba σ) w n)
-      (w n)).comps i).toPreSlice) (dec := dec)).slice.length := by
-    simpa only [MacroState.mPruneOf, MComponent.mPrune] using hj
-  have hq_in : q ∈ ((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Qt := by
-    have hsub := prune_slice_entry_s_subset
-      (((mReloc nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).toPreSlice)
-      (dec := dec) ⟨j, hj'⟩
-    rw [← hje] at hq
-    have := hsub hq
-    rwa [toPreSlice_Qt] at this
-  have hq_final := mReloc_Qt_subset_finalComp nba
-    (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i hq_in
-  refine ⟨q, ?_⟩
-  rw [MacroState.mRun_succ]
-  exact hq_final
-
 
 /-- `TailComplete`'s greenness makes the tracked set nonempty at every level of
     its tail. -/

@@ -52,19 +52,6 @@ lemma kcut_singleton (k x : ℕ) : kcut k [x] = [x] := by
     simp [hxk, List.nil_append]
 
 
-/-- `profileLT [a] [b] ↔ a < b` (lex order on singletons is just `<`). -/
-lemma profileLT_singleton {a b : ℕ} : profileLT [a] [b] ↔ a < b := by
-  unfold profileLT
-  simp only [List.length_singleton, Nat.min_self]
-  constructor
-  · rintro (hlt | ⟨heq, hlen⟩)
-    · exact (List.lex_singleton_iff _ _).mp hlt
-    · omega
-  · intro hlt
-    left
-    exact (List.lex_singleton_iff _ _).mpr hlt
-
-
 /-- The k-cut of a cons-list: the head either extends the `takeWhile` block
     (when `< k`) or IS the inclusive boundary (when `≥ k`). -/
 lemma kcut_cons (k : ℕ) (x : ℕ) (p : List ℕ) :

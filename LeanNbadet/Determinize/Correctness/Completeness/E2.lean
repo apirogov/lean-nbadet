@@ -355,29 +355,6 @@ lemma leftBound_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dite_eq_right h] at hj
     simp at hj
 
-lemma leftBound_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
-    (hj : (pipeSeq nba hne htotal w i).comp.leftBound
-      (rankIdx nba hne htotal w k i hi hklt) = some j) :
-    ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) < k := by
-  obtain ⟨hjlt, hjrle, -⟩ := leftBound_spec nba hne htotal w hi hklt hj
-  have hle : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ)
-      ≤ ((pipeSeq nba hne htotal w i).comp.rank
-          (rankIdx nba hne htotal w k i hi hklt) : ℕ) :=
-    Fin.le_def.mp hjrle
-  rw [rankIdx_spec nba hne htotal w k i hi hklt] at hle
-  by_contra hcon
-  push Not at hcon
-  have hval : (((pipeSeq nba hne htotal w i).comp.rank j : Fin _) : ℕ) = k :=
-    le_antisymm hle hcon
-  have hjeq : j = rankIdx nba hne htotal w k i hi hklt :=
-    ((pipeSeq nba hne htotal w i).comp).rank_injective
-      (Fin.ext (hval.trans (rankIdx_spec nba hne htotal w k i hi hklt).symm))
-  exact absurd hjeq (ne_of_lt hjlt)
 /-- **Slice set-uniqueness:** two positions in the pruned slice whose
     (nonempty) sets agree are the same position (disjointness). -/
 lemma prune_slice_pos_eq_of_set_eq (ps : PreSlice Q)

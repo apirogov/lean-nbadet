@@ -518,88 +518,6 @@ private lemma profileLT_cons_iff (x : ℕ) (la lb : List ℕ) :
     `cutLE (kcut k a) (kcut k b)`). -/
 private def cutLE (a b : List ℕ) : Prop := profileLT a b ∨ a = b
 
-/-- A cons-list compares below `[]` (longer is better at the empty take). -/
-private lemma cutLE_cons_nil (x : ℕ) (A : List ℕ) : cutLE (x :: A) [] := by
-  refine Or.inl ?_
-  unfold profileLT
-  simp
-
-/-- `profileLT` against the empty list is impossible (the empty take is
-    equal, and the longer side is the other one). -/
-private lemma not_profileLT_nil (T : List ℕ) : ¬ profileLT [] T := by
-  unfold profileLT
-  simp
-
-/-- A singleton compares below a cons-list iff its head is smaller: forwards
-    by asymmetry against `profileLT_cons_singleton` (and the equal-head case
-    reducing to the impossible `profileLT [] T`), backwards by
-    `profileLT_of_head_lt`. -/
-private lemma profileLT_singleton_cons_iff (x w : ℕ) (T : List ℕ) :
-    profileLT [x] (w :: T) ↔ x < w := by
-  constructor
-  · intro h
-    by_cases hlt : x < w
-    · exact hlt
-    · exfalso
-      rcases Nat.lt_or_ge w x with hw | hge
-      · exact profileLT_asymm h (profileLT_cons_singleton T hw)
-      · have hx : x = w := by omega
-        subst hx
-        exact not_profileLT_nil T ((profileLT_cons_iff x [] T).mp h)
-  · intro h
-    exact profileLT_of_head_lt h [] T
-
-/-- Head case analysis: a comparison between two cons-lists either orders the
-    heads strictly, or (with equal heads) reduces to the tails. -/
-private lemma cutLE_cons_cons {x y : ℕ} {A B : List ℕ}
-    (h : cutLE (x :: A) (y :: B)) : x < y ∨ (x = y ∧ cutLE A B) := by
-  unfold cutLE at h
-  rcases h with hlt | heq
-  · by_cases hxy : x = y
-    · subst hxy
-      exact Or.inr ⟨rfl, Or.inl ((profileLT_cons_iff x A B).mp hlt)⟩
-    · rcases Nat.lt_or_ge x y with hlt' | hge
-      · exact Or.inl hlt'
-      · exfalso
-        have hylt : y < x := by omega
-        exact profileLT_asymm hlt (profileLT_of_head_lt hylt B A)
-  · injection heq with hxy hAB
-    exact Or.inr ⟨hxy, Or.inr hAB⟩
-
-/-- Equal heads cancel in the raw cut-comparison. -/
-private lemma cutLE_cons_iff_self (x : ℕ) (A B : List ℕ) :
-    cutLE (x :: A) (x :: B) ↔ cutLE A B := by
-  unfold cutLE
-  constructor
-  · rintro (hlt | heq)
-    · exact Or.inl ((profileLT_cons_iff x A B).mp hlt)
-    · injection heq with _ hAB
-      exact Or.inr hAB
-  · rintro (hlt | heq)
-    · exact Or.inl ((profileLT_cons_iff x A B).mpr hlt)
-    · exact Or.inr (by rw [heq])
-
-/-- A singleton comparison passes to prefixes: `cutLE [x] Z` and `W <+: Z`
-    imply `cutLE [x] W`. -/
-private lemma cutLE_singleton_prefix {x : ℕ} {W Z : List ℕ}
-    (hp : W <+: Z) (h : cutLE [x] Z) : cutLE [x] W := by
-  obtain ⟨t, rfl⟩ := hp
-  match W, t with
-  | [], _ => exact cutLE_cons_nil x []
-  | w :: ws, [] =>
-    rw [List.append_nil] at h
-    exact h
-  | w :: ws, u :: ts =>
-    rcases h with hlt | heq
-    · have hlt' : profileLT [x] (w :: (ws ++ u :: ts)) := hlt
-      have hxw : x < w := (profileLT_singleton_cons_iff x w (ws ++ u :: ts)).mp hlt'
-      exact Or.inl ((profileLT_singleton_cons_iff x w ws).mpr hxw)
-    · exfalso
-      have hlen : ([x] : List ℕ).length = ((w :: ws) ++ u :: ts).length := by rw [heq]
-      rw [List.length_singleton, List.length_append, List.length_cons,
-          List.length_cons] at hlen
-      omega
-
 /-- Helper: extract head relation from Lex on cons lists. -/
 private lemma lex_cons_heads (h₁ : ℕ) (t₁ : List ℕ) (h₂ : ℕ) (t₂ : List ℕ)
     (h : List.Lex (· < ·) (h₁ :: t₁) (h₂ :: t₂)) :
@@ -917,11 +835,6 @@ lemma kcut_append_ge_cons {k r : ℕ} (rest : List ℕ) {A : List ℕ}
   unfold kcut
   rw [htake, hdrop]
 
-/-- The `<k`-takeWhile of `A ++ [r]` is `A` when `A` is all-`<k` and `r ≥ k`. -/
-lemma takeWhile_append_ge {k r : ℕ} {A : List ℕ}
-    (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) :
-    (A ++ [r]).takeWhile (· < k) = A :=
-  takeWhile_append_ge_cons [] hA hr
 /-- `kcut k (A ++ [r]) = A ++ [r]` when `A` is all-`<k` and `r ≥ k`. -/
 lemma kcut_append_boundary {k r : ℕ} {A : List ℕ}
     (hA : ∀ x ∈ A, x < k) (hr : k ≤ r) : kcut k (A ++ [r]) = A ++ [r] :=
@@ -943,36 +856,6 @@ lemma kcut_cons_head {k h : ℕ} (t : List ℕ) :
 lemma kcut_cons_ge {k h : ℕ} (t : List ℕ) (hk : k ≤ h) :
     kcut k (h :: t) = [h] :=
   kcut_cons_ge_of_le k h t hk
-/-- Same length + Lex implies `profileLT`. -/
-lemma profileLT_of_lex_of_length_eq {a b : List ℕ}
-    (hlex : List.Lex (· < ·) a b) (hlen : a.length = b.length) : profileLT a b := by
-  have h1 : min a.length b.length = a.length := min_eq_left hlen.le
-  have h2 : List.take a.length a = a := List.take_length
-  have h3 : List.take a.length b = b := by rw [hlen]; exact List.take_length
-  unfold profileLT
-  simp only [h1, h2, h3]
-  exact Or.inl hlex
-
-/-- Divergent-prefix append: if `X` and `Y` have equal length and
-    `profileLT X Y`, then `profileLT (X ++ [r₁]) (Y ++ [r₂])` for ANY boundary
-    ranks `r₁ r₂` — the lex divergence lies strictly inside the common
-    prefix, so the appended elements never matter. Case B's `<k`-prefixes
-    diverge exactly here (the equal-boundary route is the other case). -/
-lemma profileLT_append_diff_suffix {X Y : List ℕ} {r₁ r₂ : ℕ}
-    (hlen : X.length = Y.length) (h : profileLT X Y) :
-    profileLT (X ++ [r₁]) (Y ++ [r₂]) := by
-  have hlex : List.Lex (· < ·) X Y := by
-    simp only [profileLT] at h
-    rcases h with h1 | ⟨_, h3⟩
-    · have hmin : min X.length Y.length = X.length := min_eq_left hlen.le
-      rw [hmin, List.take_length] at h1
-      have hYtake : Y.take X.length = Y := by rw [hlen]; exact List.take_length
-      rw [hYtake] at h1
-      exact (List.lt_iff_lex_lt X Y).mp h1
-    · omega
-  have hlen' : (X ++ [r₁]).length = (Y ++ [r₂]).length := by simp [List.length_append, hlen]
-  exact profileLT_of_lex_of_length_eq (List.Lex.append_both hlex hlen [r₁] [r₂]) hlen'
-
 /-- `l.take n = l` when `n ≥ |l|`. -/
 private lemma take_all_of_ge {l : List ℕ} {n : ℕ} (h : l.length ≤ n) : l.take n = l := by
   have h1 := List.take_append_drop n l

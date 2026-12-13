@@ -331,14 +331,6 @@ noncomputable def finalCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (i : Fin σ.m) : RawComp Q :=
   finalCompOf (s.mergedFam p nba x dec σs) (s.allRanksFam p nba x dec σs) i
 
-/-- The family final component unfolds to the generic constructor. -/
-lemma finalCompFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    s.finalCompFam p nba x dec σs i =
-      finalCompOf (s.mergedFam p nba x dec σs) (s.allRanksFam p nba x dec σs) i := rfl
-
 /-- The family-generic raw transition. -/
 noncomputable def transitionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
@@ -473,31 +465,6 @@ noncomputable def finalStepFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (finalCompCFam_rank_disjoint p nba s x dec σs
       (s.relocStateFam p nba x).rank_disjoint)
 
-/-- A family whose rules are standard or deterministic and whose store rule is
-    empty has an empty store after every transition. -/
-lemma storeEmptyFinalStepFamOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (hrule : ∀ i : Fin σ.m,
-      p.component.ruleOf i = standardComponentRule ∨
-        p.component.ruleOf i = deterministicComponentRule)
-    (hstore : p.store = emptyStoreRule) (s : RawState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    (s.finalStepFam p nba x dec σs).store = ∅ := by
-  have hdefer : ∀ i : Fin σ.m, (s.relocCompStoreFam p nba x i).2.1 = ∅ := by
-    intro i
-    rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf]
-    rcases hrule i with h | h
-    · simp [h, standardComponentRule]
-    · simp [h, deterministicComponentRule]
-  have hrel : ∀ i : Fin σ.m, (s.relocCompStoreFam p nba x i).2.2 = ∅ := by
-    intro i
-    rw [RawState.relocCompStoreFam, RawState.relocCompStoreOf]
-    rcases hrule i with h | h
-    · simp [h, standardComponentRule]
-    · simp [h, deterministicComponentRule]
-  simp only [RawState.finalStepFam, RawState.finalStepOf, RawState.relocStateFam,
-    RawState.relocStoreOf, hstore, emptyStoreRule]
-  simp [hdefer, hrel]
-
 /-- Iterated family transition. -/
 noncomputable def runFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -515,23 +482,6 @@ noncomputable def runFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Bu
     runFam p nba dec σs s0 w (n + 1)
       = (runFam p nba dec σs s0 w n).finalStepFam p nba (w n) dec σs := rfl
 
-
-/-- A standard/deterministic family with an empty store rule has an empty store
-    at every step of the run. -/
-lemma runFamStoreEmptyOfNoDeferral [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (hrule : ∀ i : Fin σ.m,
-      p.component.ruleOf i = standardComponentRule ∨
-        p.component.ruleOf i = deterministicComponentRule)
-    (hstore : p.store = emptyStoreRule) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) :
-    ∀ n, (runFam p nba dec σs (initFam p.store nba σ) w n).store = ∅ := by
-  intro n
-  induction n with
-  | zero =>
-    simp only [runFam_zero, initFam, hstore, emptyStoreRule]
-  | succ n ih =>
-    rw [runFam_succ]
-    exact storeEmptyFinalStepFamOfNoDeferral p nba hrule hstore _ (w n) dec σs
 
 end RawState
 

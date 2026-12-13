@@ -183,54 +183,6 @@ lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact mPruneOf_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
     (ambientDec Q) i j hqr hqprt
 
-/-- **A rank-`k` node starts no bad path in its tuple** (the faithful
-`not_badFrom`, on the fixed tuple).  Along a same-tuple bad path every
-successor set is in `prt i` (so the rank-`k` lineage step applies), forcing the
-rank to stay `k` and `k` to stay non-green forever — contradicting `k` green
-infinitely often. -/
-lemma not_mBadFromSame_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin σ.m)
-    (hreg : ∀ n ≥ t0,
-      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
-      ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
-    (hgreen : ∃ᶠ n in atTop,
-      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
-    (j0 : Fin ((mState nba σ σs w t0).comps i).arity)
-    (hj0 : (((mState nba σ σs w t0).comps i).rank j0).val = k) :
-    ¬ mBadFromSame nba σ σs (ambientDec Q) w t0 i j0 := by
-  classical
-  rintro ⟨j, hj0heq, hedge, hnm⟩
-  have hstep : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank (j s)).val = k →
-      (((mState nba σ σs w (t0 + s + 1)).comps i).rank (j (s + 1))).val = k
-      ∧ k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
-          (ambientDec Q) i).green := by
-    intro s ih
-    obtain ⟨q, hqred, hqfc, hqna⟩ :=
-      exists_nacc_spec nba σ σs (ambientDec Q) (mState nba σ σs w (t0 + s))
-        (w (t0 + s)) i (j s) i (j (s + 1)) (hedge s) (hnm s)
-    have hqr : q ∈ MComponent.rightChild nba
-        ((mState nba σ σs w (t0 + s)).comps i) (j s) (w (t0 + s)) := ⟨hqred, hqna⟩
-    obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
-    exact mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
-      hreg1 hfrozen hreg2 hreg3 i (j s) ih q hqr (j (s + 1)) hqfc
-  have hrank : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank (j s)).val = k := by
-    intro s
-    induction s with
-    | zero =>
-      have hjeq : j 0 = j0 := eq_of_heq hj0heq
-      rw [hjeq]
-      simpa using hj0
-    | succ s ih => exact (hstep s ih).1
-  have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
-      (ambientDec Q) i).green := fun s => (hstep s (hrank s)).2
-  obtain ⟨n, hgn, hnge⟩ :=
-    (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
-  exact hng (n - t0) (by rw [show t0 + (n - t0) = n from by omega]; exact hgn)
-
-
 /-- **Nat-indexed `not_badFrom`:** a rank-`k` node starts no Nat-indexed
 same-tuple bad path.  We substitute `v`/`x` by their canonical values
 (`funext` of `h0`/`hx` + `subst`), so `v s`/`x s` are definitionally

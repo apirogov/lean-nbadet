@@ -49,18 +49,6 @@ lemma grpMax_succ_le_length {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
 
 end MergeSpec
 
-/-- Pruning never increases the number of entries: empty entries are dropped
-    and adjacent blocks are consolidated. -/
-lemma prune_slice_length_le (ps : PreSlice Q) [Fintype Q]
-    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
-    (prune ps).slice.length ≤ ps.length := by
-  have hmap := prune_slice_map_s_eq_filter_nonempty ps
-  have hlen : (prune ps).slice.length = (ps.filter (·.s.Nonempty)).length := by
-    have := congrArg List.length hmap
-    simpa using this
-  rw [hlen]
-  exact List.length_filter_le _ _
-
 /-- In a list of even length whose odd positions are empty, at most half the
     entries are nonempty. -/
 lemma filter_nonempty_length_le_of_odd_empty (n : ℕ) :

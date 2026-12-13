@@ -562,26 +562,6 @@ def heuristicBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol)
           rw [hv s] at h
           exact h))
 
-/-- Definitional one-step tail of a family bad path. -/
-lemma heuristicBadFromSameN_tail [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin (extSetup nba).m) (j0 : ℕ)
-    (h : heuristicBadFromSameN nba dec σs w t0 i0 j0) :
-    ∃ j1, heuristicBadFromSameN nba dec σs w (t0 + 1) i0 j1 := by
-  obtain ⟨v, x, hv, h0, hx, j, hj, hj0, hedge, hnm⟩ := h
-  refine ⟨j 1, fun s => v (s + 1), fun s => x (s + 1), (fun n => hv (n + 1)),
-    ?_, ?_, fun s => j (s + 1), fun s => hj (s + 1), rfl, ?_, ?_⟩
-  · intro s
-    exact (h0 (s + 1)).trans
-      (congrArg (fun n => heuristicRun nba dec σs w n) (by omega))
-  · intro s
-    exact (hx (s + 1)).trans (congrArg w (by omega))
-  · intro s
-    exact hedge (s + 1)
-  · intro s
-    exact hnm (s + 1)
-
 end LeanNbadet.Determinize.GenericHeuristic
 
 namespace LeanNbadet.Determinize.GenericHeuristic
@@ -784,67 +764,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-/-- A family stepped pre-slice entry carries a reduced successor of some tuple
-    position (all three rules). -/
-lemma heuristicStepEntryMemReducedSucc (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
-    (e : PreEntry Q) (he : e ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice)
-    {q : Q} (hq : q ∈ e.s) :
-    ∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-      q ∈ (s.comps i1).reducedSucc nba p x := by
-  classical
-  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
-    simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
-  · have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
-        = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
-            s.stepPool hstepb := by
-      rw [RawState.stepCompFam, RawState.stepCompOf, hstd]
-      simp only [standardComponentRule]
-    have he' : e ∈ (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x
-        (s.offset i) s.stepPool hstepb).toPreSlice := by
-      rwa [hstepEq] at he
-    obtain ⟨p, hp⟩ := mcomponentStepEntryMemReducedSucc nba (s.comps i) x (s.offset i)
-      s.stepPool hstepb e he' hq
-    exact ⟨i, p, hp⟩
-  · have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
-        = deterministicComponentRule.step nba (s.comps i) x (s.offset i) s.stepPool
-            hstepb := by
-      rw [RawState.stepCompFam, RawState.stepCompOf, hdet]
-    have he' : e ∈ (deterministicComponentRule.step nba (s.comps i) x (s.offset i)
-        s.stepPool hstepb).toPreSlice := by
-      rwa [hstepEq] at he
-    obtain ⟨p, hp⟩ := deterministicStepEntryShape nba (s.comps i) x (s.offset i)
-      s.stepPool hstepb e he'
-    exact ⟨i, p, by rw [hp] at hq; exact hq⟩
-  · have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
-        = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
-            s.stepPool hstepb := by
-      rw [RawState.stepCompFam, RawState.stepCompOf, hbrk]
-      simp only [acceptingBreakpointComponentRule]
-    have he' : e ∈ (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x
-        (s.offset i) s.stepPool hstepb).toPreSlice := by
-      rwa [hstepEq] at he
-    obtain ⟨p, hp⟩ := mcomponentStepEntryMemReducedSucc nba (s.comps i) x (s.offset i)
-      s.stepPool hstepb e he' hq
-    exact ⟨i, p, hp⟩
-
-/-- A family stepped-tuple set carries a reduced successor. -/
-lemma heuristicStepSetsMemReducedSucc (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
-    (j : Fin (s.stepCompFam (heuristicFamily nba) nba x i).arity) {q : Q}
-    (hq : q ∈ (s.stepCompFam (heuristicFamily nba) nba x i).sets j) :
-    ∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-      q ∈ (s.comps i1).reducedSucc nba p x := by
-  have hentry : (⟨(s.stepCompFam (heuristicFamily nba) nba x i).sets j,
-      ((s.stepCompFam (heuristicFamily nba) nba x i).rank j).val⟩ : PreEntry Q)
-      ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice := by
-    rw [MComponent.toPreSlice]
-    exact List.mem_ofFn.mpr ⟨j, rfl⟩
-  exact heuristicStepEntryMemReducedSucc nba s x i _ hentry hq
-
 end LeanNbadet.Determinize.GenericHeuristic
 
 namespace LeanNbadet.Determinize.GenericHeuristic
@@ -852,183 +771,14 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-/-- A relocated family pre-slice entry either carries a reduced successor of
-    some tuple position, or comes from the background store. -/
-lemma heuristicRelocEntryMemReducedSuccOrStore (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
-    (e : PreEntry Q) (he : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
-    {q : Q} (hq : q ∈ e.s) :
-    (∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-      q ∈ (s.comps i1).reducedSucc nba p x)
-    ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-  classical
-  let F : PreEntry Q → PreEntry Q :=
-    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
-  have mapper : ∀ (e0 : PreEntry Q) (he0 : e0 ∈
-      (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice), e = F e0 →
-      (∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-        q ∈ (s.comps i1).reducedSucc nba p x)
-      ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-    intro e0 he0 heq
-    have hq0 : q ∈ e0.s := by
-      have hqF : q ∈ (F e0).s := by rw [← heq]; exact hq
-      exact hqF.1
-    exact Or.inl (heuristicStepEntryMemReducedSucc nba s x i e0 he0 hq0)
-  have storeCase : ∀ {q : Q}, q ∈ s.stepStoreFam (heuristicFamily nba) nba x →
-      ∃ q0 ∈ s.store, nba.Tr q0 x q := by
-    intro q hq
-    rw [RawState.stepStoreFam,
-      RawState.stepStoreOf,
-      admissibleStore,
-      backgroundStoreRule_step] at hq
-    obtain ⟨q0, hq0, htr⟩ := LTS.mem_setImage.mp hq.1
-    exact ⟨q0, hq0, htr⟩
-  have wallCase : ∀ {q : Q}, q ∈ s.WallFam (heuristicFamily nba) nba x →
-      (∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-        q ∈ (s.comps i1).reducedSucc nba p x)
-      ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-    intro q hq
-    rw [RawState.WallFam] at hq
-    rcases hq with hstore | hWi
-    · have hstore' : q ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
-        simpa [admissibleStore] using hstore.1
-      exact Or.inr (storeCase hstore')
-    · obtain ⟨i1, hi1⟩ := Set.mem_iUnion.mp hWi
-      obtain ⟨p, hp⟩ := Set.mem_iUnion.mp hi1.1
-      exact Or.inl (heuristicStepSetsMemReducedSucc nba s x i1 p hp)
-  have snewCase : ∀ {q : Q}, q ∈ s.SnewFam (heuristicFamily nba) nba x i →
-      (∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-        q ∈ (s.comps i1).reducedSucc nba p x)
-      ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-    intro q hq
-    exact wallCase hq.1.1
-  have snewStoreCase : ∀ {q : Q},
-      q ∈ s.SnewFam (heuristicFamily nba) nba x i
-        ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i) →
-      (∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-        q ∈ (s.comps i1).reducedSucc nba p x)
-      ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-    intro q hq
-    rcases hq with hq | hq
-    · exact snewCase hq
-    · exact Or.inr (storeCase hq.1)
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
-  · rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd] at he
-    rcases List.mem_append.mp he with hm | hs
-    · obtain ⟨e0, he0, heq⟩ := List.mem_map.mp hm
-      exact mapper e0 he0 heq.symm
-    · simp only [List.mem_singleton] at hs
-      have hq2 : q ∈ s.SnewFam (heuristicFamily nba) nba x i := by
-        rw [hs] at hq; exact hq
-      exact snewCase hq2
-  · rw [heuristicDetRelocPreSlice nba s x i hdet] at he
-    rcases List.mem_append.mp he with hm | hs
-    · obtain ⟨e0, he0, heq⟩ := List.mem_map.mp hm
-      exact mapper e0 he0 heq.symm
-    · simp only [List.mem_singleton] at hs
-      have hq2 : q ∈ s.SnewFam (heuristicFamily nba) nba x i := by
-        rw [hs] at hq; exact hq
-      exact snewCase hq2
-  · by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
-    · rw [heuristicToPreSliceOfEmpty nba s x i hbrk hQt] at he
-      rcases List.mem_append.mp he with hm | hs
-      · obtain ⟨e0, he0, heq⟩ := List.mem_map.mp hm
-        exact mapper e0 he0 heq.symm
-      · simp only [List.mem_singleton] at hs
-        have hq2 : q ∈ s.SnewFam (heuristicFamily nba) nba x i
-            ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i) := by
-          rw [hs] at hq; exact hq
-        exact snewStoreCase hq2
-    · rw [heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt] at he
-      obtain ⟨e0, he0, heq⟩ := List.mem_map.mp he
-      exact mapper e0 he0 heq.symm
-
 end LeanNbadet.Determinize.GenericHeuristic
 
 namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
-
-
-/-- A final-component set either carries a reduced successor of some tuple
-    position, or comes from the background store. -/
-lemma heuristicFinalSetMemReducedSuccOrStore [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin (extSetup nba).m)
-    (j' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity) {q : Q}
-    (hq : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j') :
-    (∃ (i1 : Fin (extSetup nba).m) (p : Fin (s.comps i1).arity),
-      q ∈ (s.comps i1).reducedSucc nba p x)
-    ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-  classical
-  let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  by_cases hm : 0 < sl.length
-  · set σm := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
-      (s.greenFam (heuristicFamily nba) nba x dec) hm
-    have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
-    have hmslen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
-        = (mergeSlice sl σm).length := by rw [hms]
-    let jg : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length :=
-      ⟨(j' : ℕ), j'.isLt⟩
-    let jm : Fin (mergeSlice sl σm).length := Fin.cast hmslen jg
-    have hget : (s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg
-        = (mergeSlice sl σm).get jm := by
-      rw [List.get_eq_getElem, List.get_eq_getElem]
-      exact List.getElem_of_eq hms jg.isLt
-    have hq' : q ∈ ((mergeSlice sl σm).get jm).s := by
-      have hset : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j'
-          = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg).s := rfl
-      rw [hset] at hq
-      rw [hget] at hq
-      exact hq
-    obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp (mergeSlice_entry_s_subset σm jm hq')
-    have hqa' : q ∈ ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        (dec := dec)).slice.get a).s := by
-      simpa only [sl, RawState.pruneCompFam] using hqa
-    obtain ⟨b, hqb⟩ := Set.mem_iUnion.mp
-      (prune_slice_entry_s_subset (dec := dec)
-        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice a hqa')
-    exact heuristicRelocEntryMemReducedSuccOrStore nba s x i
-      ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.get b)
-      (List.get_mem _ _) hqb
-  · have hnil : sl = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
-    have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
-      unfold RawState.mergedFam RawState.mergedOf
-      exact dite_eq_right hm
-    have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
-      change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
-      rw [hms]
-      rfl
-    exact absurd j'.isLt (by omega)
-
-
 
 
 attribute [local instance] Classical.propDecidable
-
-/-- **Family `pred_split`:** a final-set state either has a same-tuple reduced
-    predecessor, a cross-tuple one, or comes from the background store. -/
-lemma heuristicPredSplit [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (s : RawState Q (extSetup nba)) (x : Symbol) (i2 : Fin (extSetup nba).m)
-    (j' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i2).arity) {q : Q}
-    (hq : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i2).sets j') :
-    (∃ p : Fin (s.comps i2).arity, q ∈ (s.comps i2).reducedSucc nba p x)
-    ∨ (∃ (i1 : Fin (extSetup nba).m), i1 ≠ i2 ∧
-        ∃ p : Fin (s.comps i1).arity, q ∈ (s.comps i1).reducedSucc nba p x)
-    ∨ (∃ q0 ∈ s.store, nba.Tr q0 x q) := by
-  rcases heuristicFinalSetMemReducedSuccOrStore nba s x dec σs i2 j' hq with
-    ⟨i1, p, hp⟩ | hs
-  · by_cases h : i1 = i2
-    · subst h
-      exact Or.inl ⟨p, hp⟩
-    · exact Or.inr (Or.inl ⟨i1, h, p, hp⟩)
-  · exact Or.inr (Or.inr hs)
 
 /-- `heuristicGoodLeft` is a bad-path start. -/
 lemma heuristicGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1063,58 +813,6 @@ end LeanNbadet.Determinize.GenericHeuristic
 namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
-
-
-/-- A merged-entry state appears in some final-component set. -/
-lemma heuristicMemFinalCompOfMemMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
-    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
-    (g : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
-      (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1)) {q : Q}
-    (hq : q ∈ (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
-        (s.greenFam (heuristicFamily nba) nba x dec) hm) g).s) :
-    ∃ j' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
-      q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j' := by
-  let σm := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
-    (s.greenFam (heuristicFamily nba) nba x dec) hm
-  have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
-  have hlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
-      = (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm).length := by
-    rw [hms]
-  have hg : (g : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := by
-    rw [hlen, mergeSlice_length]
-    exact g.isLt
-  let jg : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := ⟨(g : ℕ), hg⟩
-  let jm : Fin (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm).length :=
-    Fin.cast hlen jg
-  have hget : (s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg
-      = (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm).get jm := by
-    rw [List.get_eq_getElem, List.get_eq_getElem]
-    exact List.getElem_of_eq hms jg.isLt
-  let j' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity :=
-    ⟨(g : ℕ), by
-      change (g : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
-      exact hg⟩
-  refine ⟨j', ?_⟩
-  have hset : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j'
-      = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg).s := rfl
-  rw [hset, hget]
-  have hjm : jm = ⟨(g : ℕ), by rw [mergeSlice_length]; exact g.isLt⟩ := Fin.ext rfl
-  rw [hjm]
-  have hget2 : (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm).get
-      ⟨(g : ℕ), by rw [mergeSlice_length]; exact g.isLt⟩
-      = mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm g := by
-    rw [List.get_eq_getElem, mergeSlice_getElem]
-  rw [hget2]
-  exact hq
-
-
 
 
 /-- The slot carrying rank `r` in tuple `i'` at time `t`. -/

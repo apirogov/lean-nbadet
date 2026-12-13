@@ -329,19 +329,6 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact not_mBadFromSameN_of_rank_eq_k nba σ σs w (by omega) i hreg1 hgreen1
       (jj 1) (hj 1) hj0rank htail
 
-/-- **The last relocated pre-slice entry is the fresh `S_new` set.** -/
-lemma mReloc_toPreSlice_getElem_last (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
-    (h : ((mStep nba s x).comps i).toPreSlice.length
-      < ((mReloc nba s x).comps i).toPreSlice.length) :
-    ((mReloc nba s x).comps i).toPreSlice[((mStep nba s x).comps i).toPreSlice.length]'h
-      = ⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
-          (mStep nba s x).poolSize + i⟩ := by
-  have hEq := mReloc_toPreSlice (nba := nba) (σ := σ) (s := s) (x := x) i
-  refine (getElem_congr_coll (i := ((mStep nba s x).comps i).toPreSlice.length) hEq).trans ?_
-  rw [List.getElem_append_right (by rw [List.length_map])]
-  simp
-
 /-- **Group order of the rank-`k` slot.**  If the rank-`k` pruned slot is
 strictly before the last slot, then the successor rank-`k` index is strictly
 below `grpMax` (i.e. it is not the last merge group). -/

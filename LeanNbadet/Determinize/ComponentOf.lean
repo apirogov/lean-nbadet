@@ -562,18 +562,6 @@ lemma prune_green_eq_empty_of_A_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hA] at hmem
   exact nomatch hmem
 
-/-- If no rank is active, the pruned red set is empty. -/
-lemma prune_red_eq_empty_of_A_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hA : pruneA (step nba c x) = []) :
-    (prune (step nba c x)).red = ∅ := by
-  rw [← not_nonempty_iff_eq_empty]
-  rintro ⟨a, ha⟩
-  have hmem := (mem_pruneA (step nba c x) a).mpr (Or.inr ha)
-  rw [hA] at hmem
-  exact nomatch hmem
-
 /-- **Exact max step rank:** the maximal `img(α̂)` rank of a nonempty step
     pre-slice is `poolSize + arity - 1`, the fresh rank of the last left child. -/
 lemma imgAlphaHat_foldl_max_step (nba : NA.Buchi Q Symbol)

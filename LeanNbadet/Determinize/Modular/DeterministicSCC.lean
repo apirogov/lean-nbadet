@@ -100,24 +100,6 @@ theorem exists_run_of_iterImage_nonempty [Finite Q]
       simpa only [iterImage] using h.2
 
 
-lemma iterImage_subset_of_subset (nba : NA.Buchi Q Symbol)
-    {D S : Set Q} (hS : S ⊆ D) (x : Symbol) :
-    ∀ n, iterImage nba D S x n ⊆ D := by
-  intro n
-  induction n with
-  | zero => simpa [iterImage] using hS
-  | succ n ih =>
-    intro q hq
-    simpa only [iterImage] using hq.2
-
-lemma iterImage_ncard_antitone [Finite Q] (nba : NA.Buchi Q Symbol)
-    {D S : Set Q} (hD : DeterministicOn nba D) (hS : S ⊆ D) (x : Symbol)
-    (n : ℕ) :
-    (iterImage nba D S x (n + 1)).ncard ≤ (iterImage nba D S x n).ncard :=
-  setImage_inter_ncard_le_of_deterministicOn nba hD
-    (iterImage_subset_of_subset nba hS x n) x
-
-
 /-- In a deterministic region, two runs with the same start and the same letters
     are equal at every time. -/
 theorem eq_of_deterministicOn_runs (nba : NA.Buchi Q Symbol) {D : Set Q}
@@ -141,10 +123,6 @@ theorem eq_of_deterministicOn_runs (nba : NA.Buchi Q Symbol) {D : Set Q}
 def DeterministicOnIn (nba : NA.Buchi Q Symbol) (D : Set Q) : Prop :=
   ∀ q ∈ D, ∀ x q1 q2, q1 ∈ D → q2 ∈ D →
     nba.Tr q x q1 → nba.Tr q x q2 → q1 = q2
-
-lemma deterministicOnIn_of_deterministicOn (nba : NA.Buchi Q Symbol) {D : Set Q}
-    (hD : DeterministicOn nba D) : DeterministicOnIn nba D :=
-  fun q hq x q1 q2 _ _ h1 h2 => hD q hq x q1 q2 h1 h2
 
 /-- Inside a deterministic region (successors restricted to `D`), the successor
     set of a tracked subset does not increase in cardinality. -/
@@ -188,23 +166,6 @@ def iterImageSeq (nba : NA.Buchi Q Symbol) (D S : Set Q) (w : ℕ → Symbol) :
     ℕ → Set Q
   | 0 => S
   | n + 1 => nba.setImage (iterImageSeq nba D S w n) (w n) ∩ D
-
-lemma iterImageSeq_subset_of_subset (nba : NA.Buchi Q Symbol) {D S : Set Q}
-    (hS : S ⊆ D) (w : ℕ → Symbol) : ∀ n, iterImageSeq nba D S w n ⊆ D := by
-  intro n
-  induction n with
-  | zero => simpa [iterImageSeq] using hS
-  | succ n ih =>
-    intro q hq
-    simpa only [iterImageSeq] using hq.2
-
-lemma iterImageSeq_ncard_antitone [Finite Q] (nba : NA.Buchi Q Symbol)
-    {D S : Set Q} (hD : DeterministicOnIn nba D) (hS : S ⊆ D)
-    (w : ℕ → Symbol) (n : ℕ) :
-    (iterImageSeq nba D S w (n + 1)).ncard ≤
-      (iterImageSeq nba D S w n).ncard :=
-  setImage_inter_ncard_le_of_deterministicOnIn nba hD
-    (iterImageSeq_subset_of_subset nba hS w n) (w n)
 
 theorem exists_run_of_iterImageSeq_nonempty [Finite Q]
     (nba : NA.Buchi Q Symbol) {D S : Set Q} (hS : S ⊆ D)

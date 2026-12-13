@@ -703,61 +703,6 @@ lemma step3_4_combinedσ
 
 /-! ## hmono helper lemmas (kcut append) -/
 
-/-- `kcut k (l ++ [x])` = `l ++ [x]` when `l` has no element `≥ k`
-    (`l.dropWhile (· < k) = []`), and = `kcut k l` when `l` has an element
-    `≥ k` (the cut is determined by `l` alone, since the `≥k` element already
-    occurs in `l` and `takeWhile`/`dropWhile` stop there). -/
-lemma kcut_append_singleton {k : ℕ} {l : List ℕ} {x : ℕ} :
-    kcut k (l ++ [x]) = if l.dropWhile (· < k) = [] then l ++ [x] else kcut k l := by
-  by_cases h_drop : l.dropWhile (· < k) = []
-  · rw [ite_eq_left h_drop]
-    have h_all := List.dropWhile_eq_nil_iff.mp h_drop
-    have h_take_l : l.takeWhile (· < k) = l := List.takeWhile_eq_self_iff.mpr h_all
-    have h_take_app : (l ++ [x]).takeWhile (· < k) = l ++ [x].takeWhile (· < k) :=
-      List.takeWhile_append_of_pos h_all
-    have h_drop_app : (l ++ [x]).dropWhile (· < k) = [x].dropWhile (· < k) :=
-      List.dropWhile_append_of_pos h_all
-    change kcut k (l ++ [x]) = l ++ [x]
-    unfold kcut
-    rw [h_take_app, h_drop_app]
-    by_cases hxk : decide (x < k) = true
-    · have hxd : [x].dropWhile (· < k) = [] := by
-        rw [List.dropWhile_cons, ite_eq_left hxk, List.dropWhile_nil]
-      have hxt : [x].takeWhile (· < k) = [x] := by
-        rw [List.takeWhile_cons, ite_eq_left hxk, List.takeWhile_nil]
-      rw [hxd, hxt]; simp
-    · have hxd : [x].dropWhile (· < k) = [x] := by
-        rw [List.dropWhile_cons, ite_eq_right hxk]
-      have hxt : [x].takeWhile (· < k) = [] := by
-        rw [List.takeWhile_cons, ite_eq_right hxk]
-      rw [hxd, hxt]; simp
-  · rw [ite_eq_right h_drop]
-    have h_p_eq : l.takeWhile (· < k) ++ l.dropWhile (· < k) = l := by simp
-    have h_tw_neg : ¬ (l.takeWhile (· < k)).length = l.length := by
-      intro h
-      have h_sum : (l.takeWhile (· < k)).length + (l.dropWhile (· < k)).length = l.length := by
-        rw [← List.length_append, h_p_eq]
-      rw [h] at h_sum
-      have h_dw : (l.dropWhile (· < k)).length = 0 := by omega
-      exact h_drop (List.length_eq_zero_iff.mp h_dw)
-    have h_take_app : (l ++ [x]).takeWhile (· < k) = l.takeWhile (· < k) := by
-      rw [List.takeWhile_append, ite_eq_right h_tw_neg]
-    have h_drop_app : (l ++ [x]).dropWhile (· < k) = l.dropWhile (· < k) ++ [x] := by
-      rw [List.dropWhile_append]
-      cases h : l.dropWhile (· < k) with
-      | nil => exact absurd h h_drop
-      | cons hd tl => simp []
-    change kcut k (l ++ [x]) = kcut k l
-    unfold kcut
-    rw [h_take_app, h_drop_app]
-    cases h : l.dropWhile (· < k) with
-    | nil => exact absurd h h_drop
-    | cons hd tl => simp []
-
-
-
-
-
 /-! ## hmono: cross-step profile monotonicity (det:1454–1496)
 
 **Step monotonicity (hmono core, det:1468–1477):** The profile of ρ(i+1) in

@@ -675,27 +675,6 @@ lemma prune_red_corr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q
   have hsl := congrArg PruneResult.red hbridge
   simpa [toPruneResult, map_toPre_eq c ps h] using hsl
 
-omit [DecidableEq Q] in
-/-- All surviving executable ranks equal the abstract all-surviving signal. -/
-lemma prune_allGreen_corr {poolSize : ℕ} (c : MComponent Q poolSize) (ps : ESlice Q)
-    (h : SliceCorr c ps) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    {r : ℕ | r ∈ (pruneE ps).slice.map (·.r)} =
-      {r : ℕ | ∃ e ∈ (LeanNbadet.Determinize.prune c.toPreSlice (dec := dec)).slice,
-        e.r = r} := by
-  classical
-  have hmap := prune_slice_map_eq c ps h dec
-  ext r
-  simp only [List.mem_map, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨e, he, rfl⟩
-    exact ⟨toPre e, by rw [← hmap]; exact List.mem_map.mpr ⟨e, he, rfl⟩, rfl⟩
-  · rintro ⟨e', he', rfl⟩
-    have hpre : e' ∈ (pruneE ps).slice.map toPre := by
-      rw [hmap]
-      exact he'
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hpre
-    exact ⟨e, he, rfl⟩
-
 /-- Acceptance-aware executable green ranks are the abstract deterministic
 signal set. -/
 lemma prune_acceptGreen_corr {nba : NA.Buchi Q Symbol} {poolSize : ℕ}

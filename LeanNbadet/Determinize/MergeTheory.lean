@@ -1018,21 +1018,6 @@ lemma not_groupAdmissible_of_maxBanned {ps : PreSlice Q} {k a b i : ℕ}
     have h' : (i : ℕ) + 1 = b := by simpa using h
     omega
 
-/-- Admissibility is hereditary downward. -/
-lemma groupAdmissible_mono {ps : PreSlice Q} {k : ℕ} {a b b' : ℕ}
-    (hab : a ≤ b) (hbb : b ≤ b') (hGA : GroupAdmissible ps k a b') :
-    GroupAdmissible ps k a b := by
-  obtain ⟨hc1, hc2⟩ := hGA
-  constructor
-  · intro l hal hlb hrl
-    by_cases hb : b = a
-    · omega
-    · have := hc1 l hal (by omega) hrl
-      omega
-  · intro l hal hlb hrl
-    have := hc2 l hal (by omega) hrl
-    omega
-
 /-- Extending an admissible group `[a, b)` by one position is admissible iff
     the boundary after `b - 1` is not forced. -/
 lemma groupAdmissible_extend {ps : PreSlice Q} {k a b : ℕ}

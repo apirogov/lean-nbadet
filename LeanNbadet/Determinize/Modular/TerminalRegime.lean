@@ -351,40 +351,6 @@ theorem hmono_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
       (MacroState.hmono_step nba σ σs (ambientDec Q) w u i hstart hrun hprt K (N + m)
         (hstep (N + m) (by omega))) ih
 
-/-- **`StepRegime.hmono` + `hρ` from `ks` being a step rank.**  `ks` is the
-    `φ`-preimage of the global dominating rank `mK`, which is a rank of a pruned
-    step entry, hence a step rank.  Then `step_rank_relabel_lt` and
-    `localDenseRelabel_lt_of_mem_step` give strict monotonicity on
-    `ks :: pruned-step-ranks`. -/
-lemma hmono_hρ_of_mem_step (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (i : Fin σ.m) (s : MacroState Q σ) (x : Symbol)
-    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
-    {ks : ℕ}
-    (hk : ks ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map (·.r)) :
-    (∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
-        x)).slice).map (·.r),
-      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
-        x)).slice).map (·.r), a < b →
-        (fun r => if s.poolSize ≤ r then r + s.offset i else r) a
-          < (fun r => if s.poolSize ≤ r then r + s.offset i else r) b) ∧
-    (∀ a ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
-        x)).slice).map (·.r),
-      ∀ b ∈ ks :: ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne)
-        x)).slice).map (·.r), a < b →
-        localDenseRelabel ((s.comps i).toComponent hpos hne) a
-          < localDenseRelabel ((s.comps i).toComponent hpos hne) b) := by
-  constructor
-  · intro a ha b hb hab
-    refine MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x
-      (s.offset i) ?_ ?_ hab
-    · rcases List.mem_cons.mp ha with rfl | ha'
-      · exact hk
-      · exact prune_slice_ranks_subset _ a ha'
-    · rcases List.mem_cons.mp hb with rfl | hb'
-      · exact hk
-      · exact prune_slice_ranks_subset _ b hb'
-  · exact localDenseRelabel_lt_of_mem_step nba ((s.comps i).toComponent hpos hne) x hk
-
 /-- **`mK` is the minimum event** when the event set is nonempty (so it is a
     green or red rank of some tuple's prune). -/
 lemma mK_mem_mEvents (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]

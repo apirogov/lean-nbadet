@@ -55,11 +55,6 @@ lemma Wi_eq (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m) :
     Wi σ comps i = (comps i).Qt ∩ (σ.prt i)ᶜ := by
   ext q; simp [Wi]
 
-/-- Membership in `W₀`. -/
-lemma mem_W0 {Btilde : Set Q} {q : Q} :
-    q ∈ W0 σ Btilde ↔ q ∈ Btilde ∧ q ∈ U σ := by
-  simp [W0]
-
 /-- **Buffer identity (opt:224):** `B° = (B~ ∪ ⋃ᵢ Wᵢ) ∩ Uᶜ`. -/
 lemma Bcircle_eq (comps : Fin σ.m → MComponent Q poolSize) (Btilde : Set Q) :
     Bcircle σ comps Btilde = (Btilde ∪ ⋃ i, Wi σ comps i) ∩ (U σ)ᶜ := by
@@ -95,12 +90,6 @@ lemma Scircle_eq_inter_prt (comps : Fin σ.m → MComponent Q poolSize) (i : Fin
     exact hnot ⟨Set.mem_iUnion.mpr ⟨j, hq⟩, hprt⟩
   · rintro ⟨hq, hprt⟩
     exact ⟨hq, fun h => h.2 hprt⟩
-
-/-- The kept part of a set is a subset of the original set. -/
-lemma Scircle_subset (comps : Fin σ.m → MComponent Q poolSize) (i : Fin σ.m)
-    (j : Fin (comps i).arity) :
-    Scircle σ comps i j ⊆ (comps i).sets j := by
-  rw [Scircle_eq_inter_prt]; exact Set.inter_subset_left
 
 /-- The fresh rightmost set of tuple `i` (opt:229–230): reached states of
     `prt(i)` that tuple `i` does not already track. -/
@@ -181,19 +170,6 @@ def relocatedRank (i : Fin σ.m) (j : Fin ((t.comps i).arity + 1)) :
     relocatedSets t i (Fin.castSucc j') = Relocate.Scircle σ t.comps i j' := by
   simp only [relocatedSets]
   rw [Fin.lastCases_castSucc]
-
-/-- The kept sets of the relocated tuple are the responsibility intersections
-    `S_j ∩ prt i`. -/
-lemma relocatedSets_castSucc_eq_inter (i : Fin σ.m) (j : Fin (t.comps i).arity) :
-    t.relocatedSets i (Fin.castSucc j) = (t.comps i).sets j ∩ σ.prt i := by
-  rw [StepState.relocatedSets_castSucc, Relocate.Scircle_eq_inter_prt]
-
-/-- When tuple `i` has no wrongly-placed states (`Wᵢ = ∅`, the settled regime),
-    the relocated kept sets are the original sets unchanged. -/
-lemma relocatedSets_castSucc_of_Wi_eq_empty (i : Fin σ.m)
-    (hW : Relocate.Wi σ t.comps i = ∅) (j : Fin (t.comps i).arity) :
-    t.relocatedSets i (Fin.castSucc j) = (t.comps i).sets j := by
-  rw [StepState.relocatedSets_castSucc, Relocate.Scircle, hW, Set.sdiff_empty]
 
 @[simp] lemma relocatedRank_last (i : Fin σ.m) :
     relocatedRank t i (Fin.last (t.comps i).arity) =

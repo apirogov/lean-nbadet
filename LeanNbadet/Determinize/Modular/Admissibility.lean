@@ -126,20 +126,6 @@ lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
   obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
   exact ⟨i, hi q rfl⟩
 
-/-- Under SCC preservation an admissible family starts with an empty background
-store. -/
-lemma initFam_store_eq_empty (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
-    (h : AdmissibleFamily nba σ p) :
-    (RawState.initFam p.store nba σ).store = ∅ := by
-  simp only [RawState.initFam, h.store, backgroundStoreRule, Set.inter_univ]
-  ext q
-  simp only [Set.mem_sdiff, Set.mem_iUnion, Set.mem_empty_iff_false, iff_false,
-    not_exists, not_and]
-  intro _hstart hnot
-  obtain ⟨i, hi⟩ := exists_mem_prt_of_scc nba hSCC q
-  exact hnot i hi
-
 /-- Every admissible family has bounded observable signal ranks. -/
 lemma signalsBoundedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
@@ -481,52 +467,6 @@ lemma runFamMemCompOrStoreOfMemPrtOfAdmissible [Fintype Q]
     subst hji
     exact hj
 
-/-- A stored successor entering a standard or deterministic responsibility is
-kept by relocation. -/
-lemma relocQtOfMemStoreOfPrtOfAdmissible
-    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
-    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
-    (hrule : p.component.ruleOf i = deterministicComponentRule ∨
-      p.component.ruleOf i = standardComponentRule)
-    {q q' : Q} (hstore : q ∈ s.store) (htr : nba.Tr q x q')
-    (hprt : q' ∈ σ.prt i) :
-    q' ∈ (s.relocCompFam p nba x i).Qt := by
-  have hstepStore : q' ∈ s.stepStoreFam p nba x := by
-    rw [RawState.stepStoreFam, RawState.stepStoreOf, h.store, backgroundStoreRule_step]
-    exact ⟨LTS.mem_setImage.mpr ⟨q, hstore, htr⟩, Set.mem_univ _⟩
-  have hU : q' ∈ Relocate.U σ := by
-    rw [Relocate.U]
-    exact Set.mem_iUnion.mpr ⟨i, hprt⟩
-  have hwall : q' ∈ s.WallFam p nba x := by
-    rw [RawState.WallFam, h.store]
-    simp only [backgroundStoreRule]
-    exact Set.mem_union_left _ ⟨hstepStore, hU⟩
-  by_cases hstep : q' ∈ (s.stepCompFam p nba x i).Qt
-  · rcases hrule with hdet | hstd
-    · rw [RawState.relocCompFam_eq, hdet]
-      simp only [deterministicComponentRule]
-      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
-        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
-      exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
-    · rw [RawState.relocCompFam_eq, hstd]
-      simp only [standardComponentRule]
-      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
-        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
-      exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
-  · have hnew : q' ∈ s.SnewFam p nba x i := ⟨⟨hwall, hprt⟩, hstep⟩
-    rcases hrule with hdet | hstd
-    · rw [RawState.relocCompFam_eq, hdet]
-      simp only [deterministicComponentRule]
-      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
-        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
-      exact Or.inr hnew
-    · rw [RawState.relocCompFam_eq, hstd]
-      simp only [standardComponentRule]
-      rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
-        (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
-      exact Or.inr hnew
-
 /-- A tracked successor that stays in its responsibility survives relocation
 for any admissible rule. -/
 lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible
@@ -565,66 +505,5 @@ lemma runFamMemCompOfMemPrtFromOfAdmissible [Fintype Q]
     apply RawState.relocCompFam_Qt_subset_finalCompCFam
     exact relocCompFamQtOfMemCompOfMemPrtOfAdmissible nba h _ (w m) i ih
       (hrun m) (hprt (m + 1) (by omega))
-
-/-- A run settling in a standard or deterministic responsibility is tracked by
-that tuple from the next step on. -/
-lemma runTrackedFromOfMemPrtOfAdmissible [Fintype Q]
-    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
-    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ)
-    (hrule : p.component.ruleOf i = deterministicComponentRule ∨
-      p.component.ruleOf i = standardComponentRule)
-    {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n ≥ N, u n ∈ σ.prt i) :
-    ∀ n ≥ N + 1, u n ∈ ((RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).comps i).Qt := by
-  have hbase : u (N + 1) ∈ ((RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w (N + 1)).comps i).Qt := by
-    rw [show RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w (N + 1)
-        = (RawState.runFam p nba dec σs
-            (RawState.initFam p.store nba σ) w N).finalStepFam
-              p nba (w N) dec σs from rfl]
-    apply RawState.relocCompFam_Qt_subset_finalCompCFam
-    have hN := runFamMemCompOrStoreOfMemPrtOfAdmissible nba hSCC h dec σs w
-      hstart hrun i N hprt N le_rfl
-    rcases hN with hmem | hstore
-    · exact relocCompFamQtOfMemCompOfMemPrtOfAdmissible nba h _ (w N) i hmem
-        (hrun N) (hprt (N + 1) (by omega))
-    · exact relocQtOfMemStoreOfPrtOfAdmissible nba h _ (w N) i hrule hstore
-        (hrun N) (hprt (N + 1) (by omega))
-  exact runFamMemCompOfMemPrtFromOfAdmissible nba h dec σs w
-    (RawState.initFam p.store nba σ) i (N + 1) hbase
-    (fun n hn => hprt n (by omega)) hrun
-
-/-- Setup-generic sound-analysis dispatcher.  Once each of the three admissible
-rule types has a per-tuple soundness analysis, every accepting NBA run yields a
-`TailSoundFam` for some tuple of the family. -/
-lemma soundAnalysisAllOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
-    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (hSCC : SCCPreserving nba σ) (h : AdmissibleFamily nba σ p)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {u : ℕ → Q}
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hstd : ∀ i : Fin σ.m, p.component.ruleOf i = standardComponentRule →
-      ∃ N, TailSoundFam p nba dec σs w i N)
-    (hdet : ∀ i : Fin σ.m, p.component.ruleOf i = deterministicComponentRule →
-      DeterministicOnIn nba (σ.prt i) →
-      ∃ N, TailSoundFam p nba dec σs w i N)
-    (hbrk : ∀ i : Fin σ.m,
-      p.component.ruleOf i = acceptingBreakpointComponentRule (σ.prt i) →
-      σ.prt i ⊆ nba.accept →
-      ∃ N, TailSoundFam p nba dec σs w i N) :
-    ∃ (i : Fin σ.m) (N : ℕ), TailSoundFam p nba dec σs w i N := by
-  obtain ⟨N, i, hprt⟩ := family_eventually_mem_prt nba σ hSCC hrun
-  rcases h.ruleCases i with hstdRule | ⟨hdetRule, hDet⟩ | ⟨hbrkRule, hacc⟩
-  · obtain ⟨M, hM⟩ := hstd i hstdRule
-    exact ⟨i, M, hM⟩
-  · obtain ⟨M, hM⟩ := hdet i hdetRule hDet
-    exact ⟨i, M, hM⟩
-  · obtain ⟨M, hM⟩ := hbrk i hbrkRule hacc
-    exact ⟨i, M, hM⟩
 
 end LeanNbadet.Determinize

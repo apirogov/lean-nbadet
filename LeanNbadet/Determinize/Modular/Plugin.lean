@@ -227,19 +227,6 @@ def basePlugin : Plugin Q Symbol where
   component := standardComponentRule
   store := emptyStoreRule
 
-/-- The standard component rule is exactly the component step used by
-    `MacroState.mStep` in the base construction. -/
-lemma standardComponentRule_step_mStep {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) :
-    (standardComponentRule (Q := Q) (Symbol := Symbol)).step nba (s.comps i) x
-        (s.offset i) s.stepPool
-        (by
-          have h := s.offset_add_arity_le_total i
-          change s.poolSize + s.offset i + (s.comps i).arity
-            ≤ s.poolSize + s.totalArity
-          omega) =
-      (MacroState.mStep nba s x).comps i := rfl
-
 end LeanNbadet.Determinize
 
 namespace LeanNbadet.Determinize
@@ -381,16 +368,6 @@ def MComponent.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize
   disjoint := by
     intro i j hij
     exact Disjoint.mono Set.sdiff_subset Set.sdiff_subset (c.disjoint i j hij)
-
-/-- Removing wrong states preserves a rank block. -/
-lemma MComponent.removeWrong_rank_block (c : MComponent Q poolSize)
-    (hle : poolSize ≤ poolSize') (wrong : Set Q) (lo hi : ℕ)
-    (hblock : RankBlock c lo hi) :
-    RankBlock (MComponent.removeWrong hle c wrong) lo hi := by
-  intro j
-  change lo ≤ (c.rank j).val ∧ (c.rank j).val < hi
-  exact hblock j
-
 
 /-- Removing wrong states keeps old tuple ranks. -/
 lemma MComponent.removeWrong_rank_old_or_fresh (c : MComponent Q poolSize)

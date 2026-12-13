@@ -162,36 +162,6 @@ lemma mem_Qs {q : Q} :
     q ∈ s.Qs ↔ q ∈ s.buffer ∨ ∃ i : Fin σ.m, q ∈ (s.comps i).Qt := by
   simp [Qs]
 
-/-- A state is tracked by at most one component (disjointness). -/
-lemma comp_unique {q : Q} {i j : Fin σ.m}
-    (hi : q ∈ (s.comps i).Qt) (hj : q ∈ (s.comps j).Qt) : i = j := by
-  by_contra hne
-  exact (Set.disjoint_left.mp (s.sets_disjoint i j hne) hi) hj
-
-/-- **`hΔ` for a `Qt`-closed tuple:** if every successor of a state tracked by
-    tuple `i` stays in `prt i` and the leftmost set of tuple `i` is non-empty,
-    then some reduced successor of the leftmost set stays in `prt i`.  This is
-    the settled-tuple condition `hΔ` discharged for a tuple whose tracked set is
-    successor-closed (weaker than `prt i`-closed since `Qt ⊆ prt i`). -/
-lemma reducedSucc_zero_inter_prt_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (s : MacroState Q σ) (i : Fin σ.m) (x : Symbol)
-    (hclosed : ∀ q ∈ (s.comps i).Qt, ∀ x q', nba.Tr q x q' → q' ∈ σ.prt i)
-    (har : 0 < (s.comps i).arity)
-    (hne : ((s.comps i).sets ⟨0, har⟩).Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    (((s.comps i).reducedSucc nba ⟨0, har⟩ x) ∩ σ.prt i).Nonempty := by
-  obtain ⟨q, hq⟩ := hne
-  obtain ⟨q', hq'⟩ := htotal q x
-  refine ⟨q', ?_, ?_⟩
-  · refine ⟨?_, ?_⟩
-    · rw [LTS.mem_setImage]; exact ⟨q, hq, hq'⟩
-    · rw [MComponent.leftUnion_zero (s.comps i) har]
-      intro hmem
-      rw [LTS.mem_setImage] at hmem
-      obtain ⟨r, hr, -⟩ := hmem
-      exact hr
-  · exact hclosed q (Set.mem_iUnion.mpr ⟨⟨0, har⟩, hq⟩) x q' hq'
-
 /-- The basic-case macro-state: one component, empty buffer, everything
     assigned to tuple `0`. -/
 def single (poolSize : ℕ) (c : Component Q poolSize) :

@@ -436,24 +436,6 @@ lemma step_rank_localRelabel_lt (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
       ite_eq_left (by have := (c.rank q).isLt; omega)]
     exact rankShift_lt_of_lt_of_mem (hmem p) hab
 
-/-- The local-densification relabel is strictly increasing on `k ::` the pruned
-    step ranks whenever `k` is itself a step rank (in the terminal regime `k` is
-    the pre-image of the global dominating rank). -/
-lemma localDenseRelabel_lt_of_mem_step (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
-    [Fintype Q] (c : Component Q poolSize) (x : Symbol) {k : ℕ}
-    (hk : k ∈ (LeanNbadet.Determinize.step nba c x).map (·.r)) :
-    ∀ a ∈ k :: ((prune (LeanNbadet.Determinize.step nba c x)).slice).map (·.r),
-      ∀ b ∈ k :: ((prune (LeanNbadet.Determinize.step nba c x)).slice).map (·.r),
-        a < b → localDenseRelabel c a < localDenseRelabel c b := by
-  intro a ha b hb hab
-  refine step_rank_localRelabel_lt nba c x ?_ ?_ hab
-  · rcases List.mem_cons.mp ha with rfl | ha'
-    · exact hk
-    · exact prune_slice_ranks_subset (LeanNbadet.Determinize.step nba c x) a ha'
-  · rcases List.mem_cons.mp hb with rfl | hb'
-    · exact hk
-    · exact prune_slice_ranks_subset (LeanNbadet.Determinize.step nba c x) b hb'
-
 /-- **Step/prune slice relabel** between the global-dense `toComponent` and the
     local-dense `toComponentLocal`: the pruned base-step slice of the local view is
     the global one with ranks re-densified by `localDenseRelabel`. -/

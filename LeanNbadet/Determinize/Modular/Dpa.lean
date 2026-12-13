@@ -175,40 +175,6 @@ lemma mRun_shift (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     congr 1
     exact congrArg w (Nat.add_comm N t)
 
-/-- **Run shape invariant (single setup, identity strategy):** every state of
-    the modular run is a single macro-state. -/
-lemma mRun_single_isSingle (nba : NA.Buchi Q Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ∀ n, ∃ (p : ℕ) (c : Component Q p),
-      mRun nba (identityMergeStrategy Q) dec (mInit nba (ModularSetup.single (Q := Q))) w n
-        = MacroState.single p c := by
-  intro n
-  induction n with
-  | zero => exact ⟨1, startComponent nba hne, mInit_single_eq nba hne⟩
-  | succ n ih =>
-    obtain ⟨p, c, hc⟩ := ih
-    obtain ⟨c', heq, _⟩ := mTransition_single_eq_single nba c (w n) dec
-      (LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal c (w n) dec)
-    exact ⟨_, c', by rw [MacroState.mRun_succ, hc]; exact heq⟩
-
-/-- **Run shape invariant (single setup, arbitrary merge strategy):** every
-    state of the modular single run is a single macro-state. -/
-lemma mRun_single_isSingle_gen (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ∀ n, ∃ (p : ℕ) (c : Component Q p),
-      mRun nba σs dec (mInit nba (ModularSetup.single (Q := Q))) w n
-        = MacroState.single p c := by
-  intro n
-  induction n with
-  | zero => exact ⟨1, startComponent nba hne, mInit_single_eq nba hne⟩
-  | succ n ih =>
-    obtain ⟨p, c, hc⟩ := ih
-    obtain ⟨c', heq, _⟩ := mTransition_single_eq_single_gen nba c (w n) dec σs
-      (LeanNbadet.Determinize.Exec.prune_step_slice_nonempty nba htotal c (w n) dec)
-    exact ⟨_, c', by rw [MacroState.mRun_succ, hc]; exact heq⟩
-
 end MacroState
 
 namespace MacroState
@@ -249,16 +215,6 @@ lemma mPrio_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
     mPrio nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
       = mPrio nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
-          ((ωSequence.drop N w) t) dec := by
-  rw [mRun_shift]
-  simp [ωSequence.drop, Nat.add_comm]
-
-/-- **The global green signal is time-shift invariant.** -/
-lemma mGreen_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
-    mGreen nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
-      = mGreen nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
           ((ωSequence.drop N w) t) dec := by
   rw [mRun_shift]
   simp [ωSequence.drop, Nat.add_comm]

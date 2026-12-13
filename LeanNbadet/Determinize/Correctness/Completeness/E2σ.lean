@@ -387,31 +387,6 @@ lemma leftBound_specσ [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dite_eq_right h] at hj
     simp at hj
 
-lemma leftBound_rank_ltσ [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeqσ nba σs hne htotal w i).comp.arity)
-    {j : Fin (pipeSeqσ nba σs hne htotal w i).comp.arity}
-    (hj : (pipeSeqσ nba σs hne htotal w i).comp.leftBound
-      (rankIdxσ nba σs hne htotal w k i hi hklt) = some j) :
-    ((pipeSeqσ nba σs hne htotal w i).comp.rank j : ℕ) < k := by
-  obtain ⟨hjlt, hjrle, -⟩ := leftBound_specσ nba σs hne htotal w hi hklt hj
-  have hle : (((pipeSeqσ nba σs hne htotal w i).comp.rank j : Fin _) : ℕ)
-      ≤ ((pipeSeqσ nba σs hne htotal w i).comp.rank
-          (rankIdxσ nba σs hne htotal w k i hi hklt) : ℕ) :=
-    Fin.le_def.mp hjrle
-  rw [rankIdx_specσ nba σs hne htotal w k i hi hklt] at hle
-  by_contra hcon
-  push Not at hcon
-  have hval : (((pipeSeqσ nba σs hne htotal w i).comp.rank j : Fin _) : ℕ) = k :=
-    le_antisymm hle hcon
-  have hjeq : j = rankIdxσ nba σs hne htotal w k i hi hklt :=
-    ((pipeSeqσ nba σs hne htotal w i).comp).rank_injective
-      (Fin.ext (hval.trans (rankIdx_specσ nba σs hne htotal w k i hi hklt).symm))
-  exact absurd hjeq (ne_of_lt hjlt)
-
 /-- **E2 — the σ-general transition regime.** -/
 structure Regimeσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
     (hne : nba.start.Nonempty)

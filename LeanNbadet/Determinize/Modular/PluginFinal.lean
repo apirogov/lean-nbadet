@@ -171,36 +171,12 @@ lemma rejecting_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Sym
   green_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
     (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
 
-lemma rejecting_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    RawState.red (RawState.ofMacroState s)
-        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
-      = MacroState.mRed nba s x dec :=
-  red_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
-    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
-
-lemma rejecting_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    RawState.events (RawState.ofMacroState s)
-        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x dec
-      = MacroState.mEvents nba s x dec :=
-  events_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
-    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
-
 lemma rejecting_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
     RawState.mK (RawState.ofMacroState s) rejectingPlugin nba x dec
       = MacroState.mK nba s x dec :=
   mK_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
     (fun i => rejecting_relocComp_toPreSlice_eq nba s x i)
-
-lemma rejecting_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) :
-    RawState.merged (RawState.ofMacroState s) rejectingPlugin nba x dec σs i
-      = MacroState.mergedSlices nba s x dec σs i :=
-  merged_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
-    (fun i => rejecting_relocComp_toPreSlice_eq nba s x i) σs i
 
 lemma rejecting_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -217,12 +193,6 @@ lemma rejecting_finalComp_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q
       = RawComp.ofMComponent (MacroState.finalComp nba s x dec σs i) :=
   finalComp_eq_of_relocComp_eq nba s rejectingPlugin x dec rfl
     (fun i => rejecting_relocComp_toPreSlice_eq nba s x i) σs i
-
-lemma rejecting_stepStore_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) :
-    RawState.stepStore (RawState.ofMacroState s)
-        (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x
-      = nba.setImage s.buffer x := rfl
 
 lemma rejecting_relocState_store_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) :
@@ -241,23 +211,6 @@ lemma rejecting_relocState_store_eq {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
 namespace RawState
 
 variable [Fintype Q] {σ : ModularSetup Q} (s : RawState Q σ)
-
-lemma merged_pos (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
-    (hm : 0 < (s.pruneComp p nba x dec i).slice.length) :
-    s.merged p nba x dec σs i =
-      mergeSlice (s.pruneComp p nba x dec i).slice
-        (σs.choose (s.pruneComp p nba x dec i).slice (s.mK p nba x dec)
-          (s.green p nba x dec) hm) := by
-  rw [merged_eq]
-  exact mergedPosOf _ _ _ _ hm
-
-lemma merged_neg (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m)
-    (hm : ¬ 0 < (s.pruneComp p nba x dec i).slice.length) :
-    s.merged p nba x dec σs i = [] := by
-  rw [merged_eq]
-  exact mergedNegOf _ _ _ _ hm
 
 /-- Merged ranks come from the pruned slice's ranks. -/
 lemma merged_ranks_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symbol)
@@ -284,19 +237,6 @@ lemma merged_pairwise_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
   exact mergedPairwiseDisjointOf _ _ _ _
     (prune_slice_pairwise_disjoint _ (toPreSlice_pairwise_disjoint _))
 
-/-- Every merged set is nonempty. -/
-lemma merged_entries_nonempty (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    ∀ e ∈ s.merged p nba x dec σs i, e.s.Nonempty := by
-  intro e he
-  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
-  · rw [merged_pos s p nba x dec σs i hm] at he
-    exact mergeSlice_keeps_nonempty _
-      (fun e' he' => prune_keeps_nonempty _ (dec := dec) e' he') e he
-  · rw [merged_neg s p nba x dec σs i hm] at he
-    exact absurd he (by simp)
-
 /-- Every merged rank comes from the relocated component's rank set. -/
 lemma merged_rank_mem_reloc (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -317,25 +257,6 @@ lemma mem_allRanks_get (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) (x : Symb
   rw [allRanks_eq]
   exact memAllRanksGetOf _ _ _
 
-/-- Every merged set is contained in the relocated tuple's tracked set. -/
-lemma merged_entry_s_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) {e : PreEntry Q} (he : e ∈ s.merged p nba x dec σs i) :
-    e.s ⊆ (s.relocComp p nba x i).Qt := by
-  by_cases hm : 0 < (s.pruneComp p nba x dec i).slice.length
-  · rw [merged_pos s p nba x dec σs i hm] at he
-    obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
-    rw [← hje]
-    have hsub := mergeSlice_entry_s_subset _
-      (⟨j, hj⟩ : Fin (mergeSlice _ _).length)
-    intro q hq
-    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hsub hq)
-    have hpr := prune_slice_entry_s_subset (s.relocComp p nba x i).toPreSlice k
-    have hq' := hpr hk
-    rwa [MacroState.toPreSlice_Qt] at hq'
-  · rw [merged_neg s p nba x dec σs i hm] at he
-    exact absurd he (by simp)
-
 /-- Proof-carrying final component for tuple `i` after merge and reranking. -/
 noncomputable def finalCompC (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -349,15 +270,6 @@ noncomputable def finalCompC (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
     (i : Fin σ.m) :
     (s.finalCompC p nba x dec σs i).toPreSlice
       = (s.finalComp p nba x dec σs i).entries := rfl
-
-lemma finalCompC_Qt_subset (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    (s.finalCompC p nba x dec σs i).Qt ⊆ (s.relocComp p nba x i).Qt := by
-  intro q hq
-  simp only [MComponent.Qt, Set.mem_iUnion] at hq
-  obtain ⟨j, hj⟩ := hq
-  exact merged_entry_s_subset s p nba x dec σs i (List.get_mem _ _) hj
 
 /-- Final reranking preserves rank-set disjointness. -/
 lemma finalCompC_rank_disjoint (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
@@ -419,18 +331,6 @@ lemma run_eq_ofMacroState_of_step {σ : ModularSetup Q}
   | succ n ih =>
     rw [RawState.run_succ, ih, MacroState.mRun_succ]
     exact hstep n
-
-/-- The proof-carrying final step refines the raw generic transition: pool,
-    store and component pre-slices agree. -/
-lemma finalStep_refines_transition (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    (s.finalStep p nba x dec σs).poolSize = (s.transition p nba x dec σs).poolSize ∧
-    (s.finalStep p nba x dec σs).store = (s.transition p nba x dec σs).store ∧
-    ∀ i : Fin σ.m,
-      ((s.finalStep p nba x dec σs).comps i).toPreSlice
-        = ((s.transition p nba x dec σs).comps i).entries :=
-  ⟨rfl, rfl, fun _ => rfl⟩
-
 
 /-- Base-plugin one-step correspondence at the slice level: the proof-carrying
     final step agrees with `mTransition` on pool size, buffer and every

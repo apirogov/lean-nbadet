@@ -385,38 +385,6 @@ lemma mergeSlice_head (ps : PreSlice Q) {k : ℕ} (σ : MergeSpec ps k) (hne : 0
     have := mergedEntry_rank_eq_of_member σ hvK ⟨0, hne⟩ h0r
     simpa [hgrp0] using this
 
-/-- The identity merge strategy leaves the pruned slice unchanged. -/
-lemma mergedFam_identity [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) (hne : 0 < (s.pruneCompFam p nba x dec i).slice.length) :
-    s.mergedFam p nba x dec (identityMergeStrategy Q) i
-      = (s.pruneCompFam p nba x dec i).slice := by
-  rw [RawState.mergedPosFam s p nba x dec (identityMergeStrategy Q) i hne]
-  exact mergeSlice_identity hne
-
-/-- The first final-tuple entry is nonempty with rank 0 if the first pruned
-    entry is, under the identity merge strategy. -/
-lemma finalCompCFam_head_identity [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    {h0 : 0 < (s.pruneCompFam p nba x dec i).slice.length}
-    (hne : ((s.pruneCompFam p nba x dec i).slice[0]'h0).s.Nonempty)
-    (hr : ((s.pruneCompFam p nba x dec i).slice[0]'h0).r = 0) :
-    ∃ har : 0 < (s.finalCompCFam p nba x dec (identityMergeStrategy Q) i).arity,
-      ((s.finalCompCFam p nba x dec (identityMergeStrategy Q) i).sets ⟨0, har⟩).Nonempty ∧
-      ((s.finalCompCFam p nba x dec (identityMergeStrategy Q) i).rank ⟨0, har⟩).val = 0 := by
-  have hmerged := mergedFam_identity p nba s x dec i h0
-  have hlen : 0 < (s.mergedFam p nba x dec (identityMergeStrategy Q) i).length := by
-    rw [hmerged]; exact h0
-  refine ⟨by simp [RawState.finalCompCFam, RawState.finalCompCOf, hlen], ?_, ?_⟩
-  · change ((s.mergedFam p nba x dec (identityMergeStrategy Q) i).get ⟨0, hlen⟩).s.Nonempty
-    simpa [hmerged, List.get_eq_getElem] using hne
-  · have hr0e : ((s.mergedFam p nba x dec (identityMergeStrategy Q) i)[0]'(by
-        simp [hlen])).r = 0 := by
-      simpa [hmerged] using hr
-    simp [RawState.finalCompCFam, RawState.finalCompCOf, rankShift, hr0e,
-      List.sum_ofFn]
-
 /-- First-pruned-slot form of the two-head lemma, using the first two list
     positions. -/
 lemma prune_slice_head_get_two (ps : PreSlice Q) (h2 : 2 ≤ ps.length)
@@ -583,45 +551,6 @@ lemma first_inv_finalStep [Fintype Q] (nba : NA.Buchi Q Symbol) (s : RawState Q 
     finalCompCFam_head (acceptingBreakpointFamily σ A) nba s x dec σs i
       (h0 := h0') hs' hr'
 
-
-lemma first_inv_finalStep_of_left [Fintype Q] (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
-    (A : Set Q) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m)
-    (hprt : σ.prt i = (Set.univ : Set Q))
-    (hacc : nba.accept = Set.univ)
-    (har : 0 < (s.comps i).arity)
-    (hleft : ((s.comps i).leftChild nba ⟨0, har⟩ x).Nonempty)
-    (hr0 : ((s.comps i).rank ⟨0, har⟩).val = 0) :
-    ∃ har' : 0 < ((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec
-        σs).comps i).arity,
-      (((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).sets
-        ⟨0, har'⟩).Nonempty ∧
-      (((s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).comps i).rank
-        ⟨0, har'⟩).val = 0 := by
-  have hstepQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := by
-    obtain ⟨q, hq⟩ := hleft
-    have h0lt : 0 < (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).arity := by
-      simp only [RawState.stepCompFam, RawState.stepCompOf, acceptingBreakpointFamily_ruleOf,
-        acceptingBreakpointComponentRule, MComponent.step]
-      omega
-    refine Set.Nonempty.ne_empty ⟨q, Set.mem_iUnion.mpr ⟨⟨0, h0lt⟩, ?_⟩⟩
-    change q ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool _).sets ⟨0, h0lt⟩
-    simp only [MComponent.step, MComponent.stepSet, MComponent.stepSplit_zero (s.comps i) har,
-      Fin.val_zero, ite_true]
-    exact hq
-  obtain ⟨h0, hs, hr⟩ := step_prune_head_of_left nba (s.comps i) x (s.offset i) s.stepPool
-    (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
-    hacc har hleft hr0
-  have hpre := RawState.relocCompFam_toPreSlice_eq_step_of_nonbreakpoint nba s A x i hprt hstepQt
-  have hhead :
-      ∃ h0' : 0 < (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.length,
-      ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).s.Nonempty ∧
-      ((s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.get ⟨0, h0'⟩).r = 0 := by
-    simpa [RawState.pruneCompFam, hpre] using ⟨h0, hs, hr⟩
-  obtain ⟨h0', hs', hr'⟩ := hhead
-  simpa only [RawState.finalStepFam, RawState.finalStepOf] using
-    finalCompCFam_head (acceptingBreakpointFamily σ A) nba s x dec σs i
-      (h0 := h0') hs' hr'
 
 /-- The first-position invariant holds at every step of the run, under identity
     merge, for a total all-accepting NBA with nonempty start. -/

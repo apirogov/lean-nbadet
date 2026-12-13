@@ -21,42 +21,6 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-/-- **Every same-tuple run-DAG edge of an all-accepting breakpoint tuple is
-marked:** its states are tracked by the tuple at the next time, hence lie in
-the accepting responsibility set. -/
-lemma heuristicBreakpointDagMarkedXN [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m)
-    (hacc : (extSetup nba).prt i ⊆ nba.accept)
-    (j : ℕ) (hj : j < ((heuristicRun nba dec σs w t).comps i).arity)
-    (j' : ℕ) (hj' : j' < ((heuristicRun nba dec σs w (t + 1)).comps i).arity) :
-    heuristicDagMarkedXN nba dec σs (heuristicRun nba dec σs w t) (w t)
-      i j hj i j' (by
-        have h := hj'
-        rwa [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] at h) := by
-  intro q hq
-  have hq' : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).sets
-      ⟨j', by
-        have h := hj'
-        rwa [heuristicRun_succ, RawState.finalStepFam, RawState.finalStepOf] at h⟩ := hq.2
-  have hQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt :=
-    Set.mem_iUnion.mpr ⟨_, hq'⟩
-  exact hacc (heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) hQt)
-
-/-- **No positive-length unmarked run exists in an all-accepting breakpoint
-tuple:** every edge is marked. -/
-lemma heuristicBreakpointNotUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (t S : ℕ) (i : Fin (extSetup nba).m)
-    (hacc : (extSetup nba).prt i ⊆ nba.accept) (p : ℕ → ℕ) (hS : 0 < S) :
-    ¬ heuristicUnmarkedRun nba dec σs w t S i p := by
-  rintro ⟨hp, -, hnm⟩
-  exact hnm 0 hS
-    (heuristicBreakpointDagMarkedXN nba dec σs w t i hacc (p 0) (hp 0 (by omega))
-      (p 1) (hp 1 (by omega)))
-
 /-- **König extraction from eventual nonemptiness of a breakpoint track set:**
 an eventually nonempty all-accepting breakpoint tuple contains an infinite
 tracked accepting run. -/

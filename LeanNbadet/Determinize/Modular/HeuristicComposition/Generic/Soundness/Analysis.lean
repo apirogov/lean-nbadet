@@ -24,40 +24,6 @@ open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
-/-- If a rank below `r` is present in `ranks` but absent from `ranks'`, and
-    every `ranks'` element below `r` is also in `ranks`, then the dense count of
-    `ranks'` below `r` is strictly smaller. -/
-lemma rankShift_lt_of_mem_not_mem {ranks ranks' : List ℕ} {r k : ℕ}
-    (hnod : ranks.Nodup) (hnod' : ranks'.Nodup)
-    (hkr : k < r) (hk : k ∈ ranks) (hk' : k ∉ ranks')
-    (hsub : ∀ x, x ∈ ranks' → x < r → x ∈ ranks) :
-    rankShift ranks' r < rankShift ranks r := by
-  unfold rankShift
-  let p : ℕ → Bool := fun x => decide (x < r)
-  have hfilt_sub : (ranks'.filter p).toFinset ⊆ (ranks.filter p).toFinset := by
-    intro x hx
-    rw [List.mem_toFinset] at hx ⊢
-    rw [List.mem_filter] at hx ⊢
-    exact ⟨hsub x hx.1 (by simpa [p] using of_decide_eq_true hx.2), hx.2⟩
-  have hk_old : k ∈ ranks.filter p := by
-    rw [List.mem_filter]
-    exact ⟨hk, by simp [p, hkr]⟩
-  have hk_new : k ∉ ranks'.filter p := by
-    rw [List.mem_filter]
-    exact fun h => hk' h.1
-  have hproper : (ranks'.filter p).toFinset ⊂ (ranks.filter p).toFinset := by
-    refine ssubset_iff_subset_ne.mpr ⟨hfilt_sub, ?_⟩
-    intro heq
-    have : k ∈ (ranks'.filter p).toFinset := by
-      rw [heq]
-      exact List.mem_toFinset.mpr hk_old
-    exact hk_new (List.mem_toFinset.mp this)
-  have hcard := Finset.card_lt_card hproper
-  rw [List.toFinset_card_of_nodup (hnod'.filter p),
-    List.toFinset_card_of_nodup (hnod.filter p)] at hcard
-  exact hcard
-
-
 /-- The flattened ranks of all current component positions. -/
 noncomputable def currentRanks (s : RawState Q σ) : List ℕ :=
   (List.ofFn fun i : Fin σ.m => (s.comps i).toPreSlice.map (·.r)).flatten
@@ -200,34 +166,6 @@ lemma runFam_poolSize_eq_totalArity [Fintype Q] (p : PluginFamily Q Symbol σ)
     rw [RawState.runFam_succ]
     exact finalStepFam_poolSize_eq_totalArity p nba _ (w n) dec σs
 
-/-- Under the dense-pool invariant `poolSize = totalArity`, the flattened
-    current ranks are exactly `0 … poolSize-1`, so `rankShift` fixes every
-    rank below the pool size. -/
-lemma currentRanks_rankShift_self (s : RawState Q σ)
-    (hpool : s.poolSize = s.totalArity) {r : ℕ} (hr : r < s.poolSize) :
-    rankShift (currentRanks s) r = r := by
-  have hnod := currentRanks_nodup s
-  have hcard : (currentRanks s).toFinset.card = s.poolSize := by
-    rw [List.toFinset_card_of_nodup hnod, currentRanks_length_eq_totalArity, hpool]
-  have hsub : (currentRanks s).toFinset ⊆ Finset.range s.poolSize := by
-    intro x hx
-    exact Finset.mem_range.mpr
-      (currentRanks_lt_poolSize s (List.mem_toFinset.mp hx))
-  have heq : (currentRanks s).toFinset = Finset.range s.poolSize := by
-    apply Finset.eq_of_subset_of_card_le hsub
-    rw [Finset.card_range, hcard]
-  have hfilter : ((currentRanks s).filter (fun x => decide (x < r))).toFinset
-      = Finset.range r := by
-    rw [List.toFinset_filter, heq]
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_range]
-    constructor
-    · rintro ⟨hx, hxr⟩
-      exact of_decide_eq_true hxr
-    · intro hx
-      exact ⟨lt_trans hx hr, decide_eq_true hx⟩
-  rw [rankShift, ← List.toFinset_card_of_nodup (hnod.filter _), hfilter, Finset.card_range]
-
 /-- Under the dense-pool invariant, every rank below the pool size occurs in
     the flattened current ranks. -/
 lemma currentRanks_dense (s : RawState Q σ)
@@ -245,23 +183,6 @@ lemma currentRanks_dense (s : RawState Q σ)
     apply Finset.eq_of_subset_of_card_le hsub
     rw [Finset.card_range, hcard]
   exact List.mem_toFinset.mp (heq ▸ Finset.mem_range.mpr hx)
-
-/-- **Dense-rank counting excludes red ranks below a stable rank:** a rank
-    `k < R` present in the current rank pool but absent from the next rank pool
-    contradicts the density of both pools when `R` is below both pool sizes. -/
-lemma no_red_below_of_dense (s s' : RawState Q σ)
-    (hs : s.poolSize = s.totalArity) (hs' : s'.poolSize = s'.totalArity)
-    {R k : ℕ} (hR : R < s.poolSize) (hR' : R < s'.poolSize)
-    (hkR : k < R) (hk : k ∈ currentRanks s) (hk' : k ∉ currentRanks s') :
-    False := by
-  have hsub : ∀ x ∈ currentRanks s', x < R → x ∈ currentRanks s := by
-    intro x _ hxR
-    exact currentRanks_dense s hs x (lt_trans hxR hR)
-  have hlt := rankShift_lt_of_mem_not_mem (currentRanks_nodup s)
-    (currentRanks_nodup s') hkR hk hk' hsub
-  rw [currentRanks_rankShift_self s hs hR,
-    currentRanks_rankShift_self s' hs' hR'] at hlt
-  exact lt_irrefl R hlt
 
 /-- A natural occurring in a component's pre-slice ranks is one of its rank
     values. -/
@@ -569,110 +490,6 @@ noncomputable def heuristicRun [Fintype Q] (nba : NA.Buchi Q Symbol)
       = (heuristicRun nba dec σs w n).finalStepFam (heuristicFamily nba)
           nba (w n) dec σs := rfl
 
-/-- **Deterministic red-event elimination:** once the tracked deterministic
-    rank is constant, every red rank of the global family at a step is strictly
-    above that rank.  Red ranks vanish from the next raw rank pool, while the
-    stable tracked rank forces all raw ranks up to it to be present. -/
-lemma detRunRedRankGtOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
-    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
-    {u : ℕ → Q}
-    (htrack : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
-    {r : ℕ → ℕ}
-    (hr : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
-        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
-        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val)
-    {N : ℕ} (hN : ∀ n ≥ N, r (n + 1) = r n)
-    {n : ℕ} (hn : N ≤ n) {k : ℕ}
-    (hred : k ∈ (heuristicRun nba dec σs w n).redFam (heuristicFamily nba) nba (w n) dec) :
-    r n < k := by
-  by_contra hle
-  have hkR : k ≤ r n := by omega
-  have hex : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
-      u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k :=
-    fun n => (MComponent.mem_Qt (c := (heuristicRun nba dec σs w n).comps j)).mp (htrack n)
-  let posOf : ∀ n, Fin ((heuristicRun nba dec σs w n).comps j).arity :=
-    fun n => Classical.choose (hex n)
-  have hposOf : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).sets (posOf n) :=
-    fun n => Classical.choose_spec (hex n)
-  have hrpos : ∀ n, r n = (((heuristicRun nba dec σs w n).comps j).rank (posOf n)).val := by
-    intro n
-    obtain ⟨k, hk, hrk⟩ := hr n
-    have hkpos : k = posOf n := by
-      by_contra hne
-      have hdisj := ((heuristicRun nba dec σs w n).comps j).disjoint k (posOf n) hne
-      exact (Set.disjoint_left.mp hdisj hk) (hposOf n)
-    rw [hrk, hkpos]
-  have hmono : ((heuristicRun nba dec σs w n).comps j).RankMono := by
-    have := detRunRankMonoOfRule (heuristicFamily nba) nba dec σs w j hrule n
-    simpa [heuristicRun] using this
-  have hR : (((heuristicRun nba dec σs w n).comps j).rank (posOf n)).val = r n :=
-    (hrpos n).symm
-  have hR' : (((heuristicRun nba dec σs w (n + 1)).comps j).rank
-      (posOf (n + 1))).val = r n := by
-    rw [← hrpos (n + 1), hN n hn]
-  have hall := detStableAllRanks nba (heuristicRun nba dec σs w n) (w n) j hrule dec σs
-    (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1)) (r n) hR
-    (posOf (n + 1)) (by simpa [heuristicRun] using hposOf (n + 1)) hR'
-  exact heuristicRedFam_not_mem_allRanks nba (heuristicRun nba dec σs w n) (w n) dec σs
-    hred (hall k hkR)
-
-/-- **Stable deterministic green witness:** once the tracked deterministic rank
-    is constant, an accepting tracked successor makes that rank a green event of
-    the global family at the step. -/
-lemma detRunGreenMemOfSuccAccept [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
-    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
-    {u : ℕ → Q}
-    (htrack : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
-    {r : ℕ → ℕ}
-    (hr : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
-        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
-        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val)
-    {N : ℕ} (hN : ∀ n ≥ N, r (n + 1) = r n)
-    {n : ℕ} (hn : N ≤ n) (hacc : u (n + 1) ∈ nba.accept) :
-    r n ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
-  have hex : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
-      u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k :=
-    fun n => (MComponent.mem_Qt (c := (heuristicRun nba dec σs w n).comps j)).mp (htrack n)
-  let posOf : ∀ n, Fin ((heuristicRun nba dec σs w n).comps j).arity :=
-    fun n => Classical.choose (hex n)
-  have hposOf : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).sets (posOf n) :=
-    fun n => Classical.choose_spec (hex n)
-  have hrpos : ∀ n, r n = (((heuristicRun nba dec σs w n).comps j).rank (posOf n)).val := by
-    intro n
-    obtain ⟨k, hk, hrk⟩ := hr n
-    have hkpos : k = posOf n := by
-      by_contra hne
-      have hdisj := ((heuristicRun nba dec σs w n).comps j).disjoint k (posOf n) hne
-      exact (Set.disjoint_left.mp hdisj hk) (hposOf n)
-    rw [hrk, hkpos]
-  have hmono : ((heuristicRun nba dec σs w n).comps j).RankMono := by
-    have := detRunRankMonoOfRule (heuristicFamily nba) nba dec σs w j hrule n
-    simpa [heuristicRun] using this
-  have hR : (((heuristicRun nba dec σs w n).comps j).rank (posOf n)).val = r n :=
-    (hrpos n).symm
-  have hR' : (((heuristicRun nba dec σs w (n + 1)).comps j).rank
-      (posOf (n + 1))).val = r n := by
-    rw [← hrpos (n + 1), hN n hn]
-  obtain ⟨l, hlmem, hlR⟩ := detStablePruneRank nba (heuristicRun nba dec σs w n) (w n)
-    j hrule dec σs (posOf n) hmono (hposOf n) (hrun n) (hprt (n + 1)) (r n) hR
-    (posOf (n + 1)) (by simpa [heuristicRun] using hposOf (n + 1)) hR'
-  rw [RawState.greenFam_eq]
-  refine Set.mem_iUnion.mpr ⟨j, ?_⟩
-  rw [hrule]
-  simp only [deterministicComponentRule, Set.mem_ofPred_eq]
-  exact ⟨((heuristicRun nba dec σs w n).pruneCompFam (heuristicFamily nba) nba (w n)
-    dec j).slice.get l, List.get_mem _ l, hlR, u (n + 1), hlmem, hacc⟩
-
 /-- A dominating rank below the empty-event sentinel is a genuine event. -/
 lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
@@ -687,107 +504,6 @@ lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
     exact Nat.sInf_mem hne
   · rw [dite_eq_right hne] at hle
     omega
-
-/-- **Deterministic event-green condition:** if an accepting run is tracked in a
-    deterministic tuple and its attached rank is eventually constant, then the
-    minimal infinitely-often dominating rank is green whenever it occurs. -/
-lemma detEventGreenOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
-    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
-    {u : ℕ → Q}
-    (htrack : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
-    (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
-    {r : ℕ → ℕ}
-    (hr : ∀ n, ∃ k : Fin ((heuristicRun nba dec σs w n).comps j).arity,
-        u n ∈ ((heuristicRun nba dec σs w n).comps j).sets k ∧
-        r n = (((heuristicRun nba dec σs w n).comps j).rank k).val)
-    {N : ℕ} (hN : ∀ n ≥ N, r (n + 1) = r n)
-    {k : ℕ}
-    (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
-    ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
-      k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
-  let R : ℕ := r N
-  have hrconst : ∀ n ≥ N, r n = R := by
-    intro n hn
-    induction n, hn using Nat.le_induction with
-    | base => rfl
-    | succ n hn ih => rw [hN n hn, ih]
-  have hgreenfreq : ∃ᶠ n in Filter.atTop,
-      R ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
-    rw [Filter.frequently_atTop] at hinf ⊢
-    intro M
-    obtain ⟨m, hmM, hacc⟩ := hinf (max M N + 1)
-    refine ⟨m - 1, by omega, ?_⟩
-    have hstep : m - 1 + 1 = m := by omega
-    rw [← hstep] at hacc
-    have hnN : N ≤ m - 1 := by omega
-    have h := detRunGreenMemOfSuccAccept nba dec σs w j hrule htrack hrun hprt hr hN hnN hacc
-    rwa [hrconst (m - 1) hnN] at h
-  have hRfreq : ∃ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec ≤ R :=
-    hgreenfreq.mono fun n hn =>
-      RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba
-        (heuristicRun nba dec σs w n) (w n) dec (Set.mem_union_left _ hn)
-  have hkR : k ≤ R := by
-    by_contra hlt
-    have hlt' : R < k := by omega
-    obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp hdom
-    rw [Filter.frequently_atTop] at hRfreq
-    obtain ⟨n, hnM, hle⟩ := hRfreq (max M N)
-    have hdomn : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec :=
-      hM n (le_trans (le_max_left _ _) hnM)
-    omega
-  refine Filter.eventually_atTop.2 ⟨N, fun n hn hmk => ?_⟩
-  have hrn : r n = R := hrconst n hn
-  obtain ⟨pos, hpos, hrpos⟩ := hr n
-  have hRpool : R < (heuristicRun nba dec σs w n).poolSize := by
-    rw [← hrn, hrpos]
-    exact (((heuristicRun nba dec σs w n).comps j).rank pos).isLt
-  have hstep_le : (heuristicRun nba dec σs w n).poolSize
-      ≤ (heuristicRun nba dec σs w n).stepPool := by
-    simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba) nba dec σs w n
-  have hRlt : R < (heuristicRun nba dec σs w n).stepPool + (extSetup nba).m + 1 := by
-    omega
-  have hmemKF : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
-      ∈ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec :=
-    mKFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n) dec
-      (by rw [hmk]; exact hkR) hRlt
-  rw [hmk] at hmemKF
-  rw [RawState.eventsFam_eq, Set.mem_union] at hmemKF
-  rcases hmemKF with hg | hrred
-  · exact hg
-  · have := detRunRedRankGtOfStable nba dec σs w j hrule htrack hrun hprt hr hN hn hrred
-    omega
-
-/-- **Deterministic event-green from tracking alone:** a tracked accepting run
-    in a deterministic tuple satisfies the event-green condition for any rank
-    that is eventually a lower bound of the dominating rank. -/
-lemma detEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (j : Fin (extSetup nba).m)
-    (hrule : (heuristicFamily nba).component.ruleOf j = deterministicComponentRule)
-    {u : ℕ → Q}
-    (htrack : ∀ n, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
-    (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
-    {k : ℕ}
-    (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
-    ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
-      k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
-  obtain ⟨r, N, hr, hN⟩ :=
-    detRunRankEventuallyConstantOfRule (heuristicFamily nba) nba dec σs w j hrule htrack hrun hprt
-  exact detEventGreenOfStable nba dec σs w j hrule htrack hrun hinf hprt
-    (by simpa [heuristicRun] using hr) hN hdom
 
 /-- A sequence that is non-increasing from `N` on is eventually constant. -/
 lemma eventually_constant_of_nonincreasing_from {r : ℕ → ℕ} {N : ℕ}
@@ -1057,57 +773,6 @@ lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact heuristicTailSoundFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom hhits
     (detEventGreenFromOfTracked nba dec σs w j hrule N htrack hrun hinf hprt hdom)
 
-
-/-- **Breakpoint rank stabilization:** the (singleton) rank of a tracked
-    arity-one breakpoint tuple is eventually constant. -/
-lemma heuristicBreakpointRankStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
-    (j : Fin (extSetup nba).m)
-    (hbrk : (heuristicFamily nba).component.ruleOf j
-      = acceptingBreakpointComponentRule ((extSetup nba).prt j))
-    (hprt_acc : (extSetup nba).prt j ⊆ nba.accept)
-    {u : ℕ → Q} (h0 : u 0 ∈ (s0.comps j).Qt) (h0le : (s0.comps j).arity ≤ 1)
-    (hA : ∀ n, u n ∈ nba.accept) (hprt : ∀ n, u n ∈ (extSetup nba).prt j)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
-    ∃ r : ℕ → ℕ,
-      (∀ n, heuristicBreakpointProfileFrom nba dec σs s0 w j
-        (fun m => heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0
-          (fun n _ => hprt n) hrun m (Nat.zero_le m)) n = [r n]) ∧
-      ∃ i₀, ∀ n ≥ i₀, r (n + 1) = r n := by
-  let S : ℕ → RawState Q (extSetup nba) := fun n =>
-    RawState.runFam (heuristicFamily nba) nba dec σs s0 w n
-  have hu : ∀ n, u n ∈ ((S n).comps j).Qt := fun n =>
-    heuristicRunMemCompOfMemPrtFrom nba dec σs w s0 j 0 h0 (fun m _ => hprt m) hrun n
-      (Nat.zero_le n)
-  have h1 : ∀ n, ((S n).comps j).arity = 1 := by
-    intro n
-    have hle : ∀ m, ((S m).comps j).arity ≤ 1 := by
-      intro m
-      induction m with
-      | zero => simpa [S] using h0le
-      | succ m ih =>
-        rw [show S (m + 1) = (S m).finalStepFam (heuristicFamily nba) nba (w m) dec σs
-          from rfl]
-        exact heuristicBreakpointFinalStepArityLeOne nba (S m) (w m) j hbrk hprt_acc dec σs ih
-    have hpos : 0 < ((S n).comps j).arity :=
-      MComponent.arity_pos_of_Qt_nonempty (c := (S n).comps j) ⟨u n, hu n⟩
-    exact le_antisymm (hle n) hpos
-  let rAt : ℕ → ℕ := fun n =>
-    (((S n).comps j).rank ⟨0, by have := h1 n; omega⟩).val
-  have hprof : ∀ n, heuristicBreakpointProfileFrom nba dec σs s0 w j hu n = [rAt n] := by
-    intro n
-    exact heuristicBreakpointProfileEqSingleton nba dec σs s0 w j hu h1 n
-  obtain ⟨i₀, hstab⟩ :=
-    heuristicBreakpointProfileStabilizes nba dec σs s0 w j hbrk hprt_acc h0 h0le hA hprt hrun 0
-  refine ⟨rAt, hprof, i₀, ?_⟩
-  intro n hn
-  have h := hstab n hn
-  unfold Soundness.profileEqk at h
-  rw [hprof n, hprof (n + 1), Soundness.kcut_singleton,
-    Soundness.kcut_singleton] at h
-  exact ((List.cons.inj h).1).symm
 
 /-- **From-`N` breakpoint rank chain:** the singleton rank of a tracked
     breakpoint tuple is non-increasing from `N` on and eventually constant. -/
@@ -1925,36 +1590,6 @@ theorem heuristicDPAFam_sound_of_all_accept [Fintype Q] (nba : NA.Buchi Q Symbol
     BreakpointSound.exists_infinite_run_of_frequently_reach nba w hreachfreq'
   refine ⟨u, ⟨hu0, hustep⟩, ?_⟩
   exact Filter.Frequently.of_forall (fun n => by simp [hacc])
-
-/-- A `TailSoundFam` for the heuristic family makes its faithful DPA accept the
-    word; this is the transfer half of the soundness assembly. -/
-lemma heuristicTailSoundTransfer [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (N : ℕ)
-    (h : TailSoundFam (heuristicFamily nba) nba dec σs w i N) :
-    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w :=
-  pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N h
-
-/-- **Breakpoint persistence:** a tracked breakpoint-tuple successor that stays
-    in the tuple's responsibility set remains in the relocated tuple. -/
-lemma heuristicRelocCompFamQtOfMemCompOfMemPrtOfBreakpoint
-    (nba : NA.Buchi Q Symbol)
-        [heuristicData : HeuristicData Q Symbol nba] (s : RawState Q (extSetup nba)) (x : Symbol)
-    (i : Fin (extSetup nba).m)
-    (hbrk : (heuristicFamily nba).component.ruleOf i
-      = acceptingBreakpointComponentRule ((extSetup nba).prt i))
-    {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
-    (hprt : q' ∈ (extSetup nba).prt i) :
-    q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
-  have hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt :=
-    heuristicStepCompOfMemComp nba s x i hq htr
-  have hne : (s.stepCompFam (heuristicFamily nba) nba x i).Qt ≠ ∅ :=
-    Set.Nonempty.ne_empty ⟨q', hstep⟩
-  rw [heuristicRelocCompFam_Qt_breakpoint_of_nonempty nba s x i hbrk hne]
-  refine ⟨hstep, ?_⟩
-  rw [RawState.WiFam]
-  exact fun hqW => hqW.2 hprt
 
 /-- **Breakpoint set iteration:** at a nonempty step, the next breakpoint tuple
     is exactly the successor image of the current set, intersected with the

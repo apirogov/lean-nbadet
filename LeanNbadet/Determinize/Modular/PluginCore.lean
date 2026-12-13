@@ -181,10 +181,6 @@ def totalArity : ℕ := s.rawOffsetNat σ.m le_rfl
 /-- Tuple-local fresh-rank offset. -/
 def offset (i : Fin σ.m) : ℕ := s.rawOffsetNat i.val (Nat.le_of_lt i.isLt)
 
-lemma rawOffsetNat_mono : ∀ {n k : ℕ} (hn : n ≤ σ.m) (hk : k ≤ σ.m), n ≤ k →
-    s.rawOffsetNat n hn ≤ s.rawOffsetNat k hk :=
-  rawOffsetNatOf_mono s.comps
-
 lemma offset_add_arity_le_total (i : Fin σ.m) :
     s.offset i + (s.comps i).arity ≤ s.totalArity :=
   rawOffsetNatOf_add_arity_le_total s.comps i
@@ -893,34 +889,6 @@ noncomputable def runOf (step : RawState Q σ → Symbol → RawState Q σ)
 end RawState
 
 
-/-- The standard plugin relocation agrees with the base `StepState.relocatedComp`
-    when the wrong/incoming sets are the base relocation sets. -/
-lemma standardRelocate_eq_relocatedComp {σ : ModularSetup Q} (t : StepState Q σ)
-    (i : Fin σ.m) :
-    standardRelocate (t.comps i) (Relocate.Wi σ t.comps i)
-      (Relocate.Snew σ t.comps t.buffer i) (t.poolSize + i.val) (t.poolSize + σ.m)
-      (by have := i.isLt; omega) (by omega) (by omega)
-      (by
-        rw [Relocate.Snew]
-        refine Set.disjoint_left.mpr ?_
-        intro q hq hq'
-        exact hq.2 hq') =
-    t.relocatedComp i := by
-  apply MComponent.ext
-  · rfl
-  · apply heq_of_eq
-    funext j
-    cases j using Fin.lastCases with
-    | last => simp [standardRelocate, StepState.relocatedComp]
-    | cast j' => simp [standardRelocate, StepState.relocatedComp, Relocate.Scircle]
-  · apply heq_of_eq
-    funext j
-    apply Fin.ext
-    cases j using Fin.lastCases with
-    | last => simp [standardRelocate, StepState.relocatedComp]
-    | cast j' => simp [standardRelocate, StepState.relocatedComp]
-
-
 /-- View a proof-carrying macro-state as raw core data. -/
 def RawState.ofMacroState {σ : ModularSetup Q} (s : MacroState Q σ) : RawState Q σ where
   poolSize := s.poolSize
@@ -956,20 +924,9 @@ lemma ofMacroState_rawOffsetNat {σ : ModularSetup Q} (s : MacroState Q σ)
   change rawOffsetNatOf s.comps n hn = s.offsetNat n hn
   exact rawOffsetNatOf_macroState s hn
 
-lemma ofMacroState_totalArity {σ : ModularSetup Q} (s : MacroState Q σ) :
-    (RawState.ofMacroState s).totalArity = s.totalArity := by
-  simpa [RawState.totalArity, MacroState.totalArity] using
-    ofMacroState_rawOffsetNat s (n := σ.m) le_rfl
-
 lemma ofMacroState_offset {σ : ModularSetup Q} (s : MacroState Q σ) (i : Fin σ.m) :
     (RawState.ofMacroState s).offset i = s.offset i :=
   ofMacroState_rawOffsetNat s (n := i.val) (Nat.le_of_lt i.isLt)
-
-lemma ofMacroState_stepPool {σ : ModularSetup Q} (s : MacroState Q σ) :
-    (RawState.ofMacroState s).stepPool = s.stepPool := by
-  rfl
-
-
 
 /-- The base plugin's step is the existing `MacroState.mStep` component. -/
 lemma base_stepComp_eq_mStep {σ : ModularSetup Q}
@@ -1259,16 +1216,6 @@ lemma finalComp_eq_of_relocComp_eq [Fintype Q] {σ : ModularSetup Q}
     merged_eq_of_relocComp_eq nba s p x dec hcomp hreloc σs i,
     allRanks_eq_of_relocComp_eq nba s p x dec hcomp hreloc σs]
 
-lemma base_pruneComp_eq [Fintype Q] {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
-    (hbuffer : s.buffer = ∅) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    RawState.pruneComp (RawState.ofMacroState s)
-        (basePlugin (Q := Q) (Symbol := Symbol)) nba x dec i =
-      MacroState.mPruneOf nba s x dec i :=
-  pruneComp_eq_of_relocComp_eq nba s basePlugin x dec i (by
-    rw [base_relocComp_eq nba s x i hbuffer]
-    rfl)
-
 lemma base_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
@@ -1278,24 +1225,6 @@ lemma base_green_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     intro i
     rw [base_relocComp_eq nba s x i hbuffer]
     rfl)
-
-lemma base_red_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    RawState.red (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mRed nba s x dec :=
-  red_eq_of_relocComp_eq nba s basePlugin x dec rfl (by
-    intro i
-    rw [base_relocComp_eq nba s x i hbuffer]
-    rfl)
-
-lemma base_events_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    RawState.events (RawState.ofMacroState s) basePlugin nba x dec
-      = MacroState.mEvents nba s x dec :=
-  events_eq_of_relocComp_eq nba s basePlugin x dec rfl
-    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer)
 
 lemma base_mK_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
@@ -1324,14 +1253,6 @@ lemma base_prio_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
       = MacroState.mPrio nba s x dec :=
   prio_eq_of_data nba s basePlugin x dec
     (base_mK_eq nba s x hbuffer dec) (base_green_eq nba s x hbuffer dec)
-
-lemma base_merged_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
-    RawState.merged (RawState.ofMacroState s) basePlugin nba x dec σs i
-      = MacroState.mergedSlices nba s x dec σs i :=
-  merged_eq_of_relocComp_eq nba s basePlugin x dec rfl
-    (fun i => base_relocComp_toPreSlice_eq nba s x i hbuffer) σs i
 
 lemma base_allRanks_eq [Fintype Q] {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (hbuffer : s.buffer = ∅)

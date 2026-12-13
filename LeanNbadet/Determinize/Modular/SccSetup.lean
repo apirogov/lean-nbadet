@@ -43,13 +43,6 @@ def CoversNonRejecting (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) : Prop :=
   ∀ c : NbaSCC nba, ¬ RejectingSCC nba c → ∃ i : Fin σ.m,
     ∀ q : Q, (q : NbaSCC nba) = c → q ∈ σ.prt i
 
-lemma sccPreserving_coversNonRejecting (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (h : SCCPreserving nba σ) :
-    CoversNonRejecting nba σ := by
-  intro c _hc
-  exact h c
-
-
 /-- The setup that assigns one tuple to every non-rejecting SCC and leaves
     rejecting SCCs unmanaged (to be handled by the rejecting store). -/
 noncomputable def activeSCCSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
@@ -83,80 +76,12 @@ lemma activeSCCSetup_covers [Fintype Q] (nba : NA.Buchi Q Symbol) :
     exact hq
 
 
-/-- The active responsibilities cover exactly the non-rejecting SCC states. -/
-lemma activeSCCSetup_prt_union [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    (⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i)
-      = {q : Q | ¬ RejectingSCC nba (q : NbaSCC nba)} := by
-  classical
-  ext q
-  constructor
-  · intro hq
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
-    exact hi.1
-  · intro hq
-    obtain ⟨i, hi⟩ := activeSCCSetup_covers (Q := Q) (Symbol := Symbol) nba
-      (q : NbaSCC nba) hq
-    exact Set.mem_iUnion.mpr ⟨i, hi q rfl⟩
-
-
-/-- Rejecting SCC states are not assigned to any active tuple. -/
-lemma activeSCCSetup_not_mem_prt [Fintype Q] (nba : NA.Buchi Q Symbol) {q : Q}
-    (hq : RejectingSCC nba (q : NbaSCC nba)) (i : Fin (activeSCCSetup
-      (Q := Q) (Symbol := Symbol) nba).m) :
-    q ∉ (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i := by
-  intro hmem
-  have hunion : q ∈ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i :=
-    Set.mem_iUnion.mpr ⟨i, hmem⟩
-  rw [activeSCCSetup_prt_union] at hunion
-  exact hunion hq
-
-
-/-- The unmanaged initial states of the active setup are exactly the initial
-    rejecting-SCC states. -/
-lemma activeSCCSetup_start_sdiff [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    nba.start \ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i
-      = nba.start ∩ rejectingStates nba := by
-  rw [activeSCCSetup_prt_union]
-  ext q
-  simp [rejectingStates]
-
-
-/-- Every active responsibility is nonempty. -/
-lemma activeSCCSetup_prt_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
-    ((activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i).Nonempty := by
-  classical
-  let c : {c : NbaSCC nba // ¬ RejectingSCC nba c} :=
-    (Fintype.equivFin {c : NbaSCC nba // ¬ RejectingSCC nba c}).symm i
-  obtain ⟨q, hq⟩ := Quot.exists_rep c.1
-  have hq' : (Quot.mk _ q : NbaSCC nba) = c.1 := hq
-  have hqprop : ¬ RejectingSCC nba (q : NbaSCC nba) := by
-    change ¬ RejectingSCC nba (Quot.mk _ q)
-    rw [hq']
-    exact c.2
-  refine ⟨q, hqprop, ?_⟩
-  have hc : (⟨(q : NbaSCC nba), hqprop⟩ :
-      {c : NbaSCC nba // ¬ RejectingSCC nba c}) = c := by
-    apply Subtype.ext
-    change (Quot.mk _ q : NbaSCC nba) = c.1
-    exact hq
-  rw [hc]
-  exact Equiv.apply_symm_apply _ _
-
-
 /-- The initial raw state of the rejecting-SCC plugin: active SCC tuples plus
     the initial rejecting states in the buffer. -/
 noncomputable def activeRejectingInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
     RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) :=
   RawState.init (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
     (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
-
-
-lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    (activeRejectingInit (Q := Q) (Symbol := Symbol) nba).store
-      = nba.start ∩ rejectingStates nba := by
-  simp [activeRejectingInit, RawState.init, RawState.initFam, rejectingPlugin, rejectingStoreRule,
-    activeSCCSetup_start_sdiff]
 
 
 /-- The deterministic rule marks a rank green exactly when its pruned set
@@ -190,54 +115,6 @@ lemma activeRejectingInit_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
           ∅, ∅) := rfl
 
 
--- The rejecting states together with the active responsibilities cover all states.
-lemma rejectingStates_union_activeSCCSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    rejectingStates nba ∪ ⋃ i, (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).prt i
-      = univ := by
-  rw [activeSCCSetup_prt_union]
-  ext q
-  by_cases h : RejectingSCC nba (q : NbaSCC nba)
-  · simp [rejectingStates, h]
-  · simp [rejectingStates, h]
-
-
-/-- Set algebra for the rejecting-store relocation: states outside the
-    managed union are rejecting, and deferred states stay rejecting. -/
-lemma rejecting_reloc_store_subset {R U st Wi released deferred : Set Q}
-    (hRU : R ∪ U = univ) (hdeferred : deferred ⊆ R) :
-    (((st \ (st ∩ U)) ∪ (Wi \ U)) \ released) ∪ deferred ⊆ R := by
-  intro q hq
-  simp only [Set.mem_union, Set.mem_sdiff, Set.mem_inter_iff] at hq
-  rcases hq with ⟨hleft, _hreleased⟩ | hdeferred'
-  · have hqRU : q ∈ R ∪ U := by
-      rw [hRU]
-      exact Set.mem_univ q
-    rcases hleft with ⟨hst, hnotU⟩ | ⟨hWi, hnotU⟩
-    · rcases hqRU with hR | hU
-      · exact hR
-      · exact absurd ⟨hst, hU⟩ hnotU
-    · rcases hqRU with hR | hU
-      · exact hR
-      · exact absurd hU hnotU
-  · exact hdeferred hdeferred'
-
-
-/-- The rejecting plugin stores only rejecting states after every relocation. -/
-lemma activeRejecting_relocState_store_subset [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (s : RawState Q (activeSCCSetup
-      (Q := Q) (Symbol := Symbol) nba)) (x : Symbol) :
-    (s.relocState (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x).store
-      ⊆ rejectingStates nba := by
-  classical
-  have hRU := rejectingStates_union_activeSCCSetup (Q := Q) (Symbol := Symbol) nba
-  intro q hq
-  simp only [RawState.relocState, RawState.relocStoreOf, RawState.relocCompStore,
-    RawState.relocCompStoreOf,
-    RawState.stepStore, RawState.stepStoreOf, RawState.Wi, RawState.Snew,
-    Relocate.U, rejectingPlugin, standardComponentRule, rejectingStoreRule] at hq ⊢
-  exact rejecting_reloc_store_subset hRU (by simp) hq
-
-
 /-- An active responsibility contains only non-rejecting SCC states. -/
 lemma activeSCCSetup_prt_subset_nonrejecting [Fintype Q] (nba : NA.Buchi Q Symbol)
     (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
@@ -248,14 +125,6 @@ lemma activeSCCSetup_prt_subset_nonrejecting [Fintype Q] (nba : NA.Buchi Q Symbo
 
 
 
-/-- No state in a rejecting SCC is accepting. -/
-lemma rejectingStates_not_mem_accept (nba : NA.Buchi Q Symbol) {q : Q}
-    (hq : q ∈ rejectingStates nba) : q ∉ nba.accept := by
-  have h : RejectingSCC nba (q : NbaSCC nba) := hq
-  exact h q rfl
-
-
-
 /-- An SCC is accepting when all its states are accepting. -/
 def AcceptingSCC (nba : NA.Buchi Q Symbol) (c : NbaSCC nba) : Prop :=
   ∀ q : Q, (q : NbaSCC nba) = c → q ∈ nba.accept
@@ -263,30 +132,6 @@ def AcceptingSCC (nba : NA.Buchi Q Symbol) (c : NbaSCC nba) : Prop :=
 /-- The states belonging to accepting SCCs. -/
 def acceptingStates (nba : NA.Buchi Q Symbol) : Set Q :=
   {q : Q | AcceptingSCC nba (q : NbaSCC nba)}
-
-
-lemma acceptingStates_subset_accept (nba : NA.Buchi Q Symbol) :
-    acceptingStates nba ⊆ nba.accept := by
-  intro q hq
-  exact hq q rfl
-
-
-
-/-- The rejecting-SCC setup uses no more tuples than the all-SCC setup. -/
-lemma activeSCCSetup_m_le_sccSetup_m [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m ≤ (sccSetup nba).m := by
-  classical
-  simp only [activeSCCSetup, sccSetup]
-  exact Fintype.card_subtype_le _
-
-
-/-- If there are no rejecting SCCs, the active setup is SCC-preserving. -/
-lemma activeSCCSetup_sccPreserving_of_no_rejecting [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (h : ∀ c : NbaSCC nba, ¬ RejectingSCC nba c) :
-    SCCPreserving nba (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) := by
-  intro c
-  exact activeSCCSetup_covers (Q := Q) (Symbol := Symbol) nba c (h c)
-
 
 
 /-- Non-rejecting SCCs as a subtype. -/

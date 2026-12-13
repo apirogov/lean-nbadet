@@ -252,56 +252,6 @@ namespace RawState
 variable {σ : ModularSetup Q} [Fintype Q]
 
 omit [Fintype Q] in
-/-- A stepped tuple state either survives relocation or is deferred. -/
-lemma mem_relocCompFam_of_mem_step (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
-    (A : Set Q) (x : Symbol) (i : Fin σ.m)
-    {q : Q} (hq : q ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt) :
-    q ∈ (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ∨
-      q ∈ (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.1 := by
-  by_cases hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅
-  · exact absurd hq (by simp [hQt])
-  · have hQt' : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt ≠ ∅ := hQt
-    have hfst := acceptingBreakpointRelocateStore_fst_Qt_of_nonempty A
-      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.SnewFam (acceptingBreakpointFamily σ A) nba x i) (s.stepStoreFam
-        (acceptingBreakpointFamily σ A) nba x)
-      (s.stepPool + i.val) (s.stepPool + σ.m)
-      (by have := i.isLt; omega) (by omega) (by omega)
-      (by
-        rw [SnewFam]
-        refine Set.disjoint_left.mpr ?_
-        intro q hq hq'
-        exact hq.2 hq')
-      hQt'
-    have hdef := acceptingBreakpointRelocateStore_deferred_of_nonempty A
-      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.SnewFam (acceptingBreakpointFamily σ A) nba x i) (s.stepStoreFam
-        (acceptingBreakpointFamily σ A) nba x)
-      (s.stepPool + i.val) (s.stepPool + σ.m)
-      (by have := i.isLt; omega) (by omega) (by omega)
-      (by
-        rw [SnewFam]
-        refine Set.disjoint_left.mpr ?_
-        intro q hq hq'
-        exact hq.2 hq')
-      hQt'
-    change q ∈ (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).1.Qt ∨
-      q ∈ (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.1
-    rw [show (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).1.Qt
-        = (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt
-          \ s.WiFam (acceptingBreakpointFamily σ A) nba x i from hfst]
-    by_cases hq' : q ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt
-        \ s.WiFam (acceptingBreakpointFamily σ A) nba x i
-    · exact Or.inl hq'
-    · right
-      rw [show (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.1
-          = s.WiFam (acceptingBreakpointFamily σ A) nba x i
-            ∪ s.SnewFam (acceptingBreakpointFamily σ A) nba x i from hdef]
-      exact Or.inl (by by_contra hqWi; exact hq' ⟨hq, hqWi⟩)
-
-omit [Fintype Q] in
 /-- The stepped component tracks every successor of a tracked tuple state. -/
 lemma mem_stepCompFam_of_mem_comp (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
     (A : Set Q) (x : Symbol) (i : Fin σ.m) {q q' : Q}
@@ -311,17 +261,6 @@ lemma mem_stepCompFam_of_mem_comp (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
   change q' ∈ (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x
     (s.offset i) s.stepPool _).Qt
   rw [MComponent.step_Qt]
-  exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
-
-omit [Fintype Q] in
-/-- The stepped store tracks every successor of a stored state. -/
-lemma mem_stepStoreFam_of_mem_store (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
-    (A : Set Q) (x : Symbol) {q q' : Q}
-    (hq : q ∈ s.store) (htr : nba.Tr q x q') :
-    q' ∈ s.stepStoreFam (acceptingBreakpointFamily σ A) nba x := by
-  rw [stepStoreFam]
-  change q' ∈ nba.setImage s.store x ∩ (Set.univ : Set Q)
-  rw [Set.inter_univ]
   exact LTS.mem_setImage.mpr ⟨q, hq, htr⟩
 
 omit [Fintype Q] in
@@ -345,62 +284,6 @@ lemma acceptingBreakpointRelocateStore_released_subset_fst {poolSize : ℕ} (A :
   · rw [acceptingBreakpointRelocateStore_released_of_nonempty A c wrong incoming store
       freshRank poolSize' hfresh hle hpoolFresh hin hQt]
     exact Set.empty_subset _
-
-omit [Fintype Q] in
-/-- A stepped store state either stays in the store or is released into a tuple. -/
-lemma mem_relocStateFam_store_or_comp_of_mem_stepStore (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (A : Set Q) (x : Symbol) {q : Q}
-    (hq : q ∈ s.stepStoreFam (acceptingBreakpointFamily σ A) nba x) :
-    q ∈ (s.relocStateFam (acceptingBreakpointFamily σ A) nba x).store ∨
-      ∃ i : Fin σ.m, q ∈ (s.relocCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
-  classical
-  by_cases hrel : q ∈ ⋃ i, (s.relocCompStoreFam
-      (acceptingBreakpointFamily σ A) nba x i).2.2
-  · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hrel
-    exact Or.inr ⟨i, acceptingBreakpointRelocateStore_released_subset_fst A
-      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.WiFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.SnewFam (acceptingBreakpointFamily σ A) nba x i)
-      (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x)
-      (s.stepPool + i.val) (s.stepPool + σ.m)
-      (by have := i.isLt; omega) (by omega) (by omega)
-      (by
-        rw [SnewFam]
-        refine Set.disjoint_left.mpr ?_
-        intro q hq hq'
-        exact hq.2 hq') hi⟩
-  · left
-    change q ∈ ((s.stepStoreFam (acceptingBreakpointFamily σ A) nba x \
-        ⋃ i, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.2)
-      ∪ ⋃ i, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x i).2.1)
-    exact Or.inl ⟨hq, hrel⟩
-
-/-- **One-step tracking.** Every successor of a tracked state is tracked after
-    the family transition (store plus all tuples). -/
-lemma tracked_finalStepFam (nba : NA.Buchi Q Symbol) (s : RawState Q σ)
-    (A : Set Q) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    {q q' : Q} (hq : q ∈ s.Tracked) (htr : nba.Tr q x q') :
-    q' ∈ (s.finalStepFam (acceptingBreakpointFamily σ A) nba x dec σs).Tracked := by
-  rw [mem_tracked] at hq ⊢
-  rcases hq with hstore | ⟨i, hi⟩
-  · rcases mem_relocStateFam_store_or_comp_of_mem_stepStore nba s A x
-      (mem_stepStoreFam_of_mem_store nba s A x hstore htr) with hnew | ⟨j, hj⟩
-    · left
-      exact hnew
-    · right
-      exact ⟨j, relocCompFam_Qt_subset_finalCompCFam
-        (acceptingBreakpointFamily σ A) nba s x dec σs j hj⟩
-  · have hstep := mem_stepCompFam_of_mem_comp nba s A x i hi htr
-    rcases mem_relocCompFam_of_mem_step nba s A x i hstep with hcomp | hdef
-    · right
-      exact ⟨i, relocCompFam_Qt_subset_finalCompCFam
-        (acceptingBreakpointFamily σ A) nba s x dec σs i hcomp⟩
-    · left
-      change q' ∈ ((s.stepStoreFam (acceptingBreakpointFamily σ A) nba x \
-          ⋃ j, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x j).2.2)
-        ∪ ⋃ j, (s.relocCompStoreFam (acceptingBreakpointFamily σ A) nba x j).2.1)
-      exact Or.inr (Set.mem_iUnion.mpr ⟨i, hdef⟩)
 
 omit [Fintype Q] in
 /-- A breakpoint-tuple successor that stays in the tuple's responsibility set
@@ -445,60 +328,6 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfStandard (p : PluginFamily Q Symbol σ)
     (s.WiFam p nba x i) (s.SnewFam p nba x i)
     (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
   exact Or.inl ⟨hstep, fun hqW => hqW.2 hprt⟩
-
-omit [Fintype Q] in
-/-- In the mixed family (breakpoint at `i0`, standard elsewhere), a tracked
-    successor that stays in tuple `i`'s responsibility set stays in tuple `i`. -/
-lemma breakpointWithStandardFamily_relocCompFamQtOfMemCompOfMemPrt
-    (nba : NA.Buchi Q Symbol) (i0 : Fin σ.m) (A : Set Q)
-    (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {q q' : Q}
-    (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
-    q' ∈ (s.relocCompFam (breakpointWithStandardFamily σ i0 A) nba x i).Qt := by
-  by_cases hi : i = i0
-  · subst hi
-    exact relocCompFamQtOfMemCompOfMemPrt _ nba s A x i
-      (breakpointWithStandardFamily_ruleOf_self σ i A) hq htr hprt
-  · exact relocCompFamQtOfMemCompOfMemPrtOfStandard _ nba s x i
-      (breakpointWithStandardFamily_ruleOf_ne σ i0 i A hi) hq htr hprt
-
-/-- Run tracking in the mixed family: a run that starts in tuple `i` and stays
-    in `i`'s responsibility set is tracked by tuple `i` at every step. -/
-lemma runFamMemCompOfMemPrt (nba : NA.Buchi Q Symbol)
-    (i0 : Fin σ.m) (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (s0 : RawState Q σ) (w : ωSequence Symbol)
-    {u : ℕ → Q} (i : Fin σ.m) (h0 : u 0 ∈ (s0.comps i).Qt)
-    (hprt : ∀ n, u n ∈ σ.prt i)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
-    ∀ n, u n ∈ ((RawState.runFam (breakpointWithStandardFamily σ i0 A)
-      nba dec σs s0 w n).comps i).Qt := by
-  intro n
-  induction n with
-  | zero => simpa using h0
-  | succ n ih =>
-    rw [RawState.runFam_succ]
-    apply RawState.relocCompFam_Qt_subset_finalCompCFam
-    exact RawState.breakpointWithStandardFamily_relocCompFamQtOfMemCompOfMemPrt
-      nba i0 A _ (w n) i ih (hrun n) (hprt (n + 1))
-
-/-- Run tracking in the all-breakpoint family: a run that starts in tuple `i`
-    and stays in `i`'s responsibility set is tracked by tuple `i` at every
-    step. -/
-lemma runFamMemCompOfMemPrtBreakpoint (nba : NA.Buchi Q Symbol)
-    (A : Set Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (s0 : RawState Q σ) (w : ωSequence Symbol)
-    {u : ℕ → Q} (i : Fin σ.m) (h0 : u 0 ∈ (s0.comps i).Qt)
-    (hprt : ∀ n, u n ∈ σ.prt i)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
-    ∀ n, u n ∈ ((RawState.runFam (acceptingBreakpointFamily σ A)
-      nba dec σs s0 w n).comps i).Qt := by
-  intro n
-  induction n with
-  | zero => simpa using h0
-  | succ n ih =>
-    rw [RawState.runFam_succ]
-    apply RawState.relocCompFam_Qt_subset_finalCompCFam
-    exact RawState.relocCompFamQtOfMemCompOfMemPrt (acceptingBreakpointFamily σ A)
-      nba _ A (w n) i rfl ih (hrun n) (hprt (n + 1))
 
 omit [Fintype Q] in
 /-- A state released from the store by a breakpoint tuple enters that tuple. -/
@@ -908,132 +737,9 @@ end BreakpointReach
 
 /-! ## Pruning an empty prefix followed by one nonempty entry -/
 
-/-- Leading empty entries are discarded by `pruneWalk`; if the last entry is
-    nonempty, it survives with its own rank. -/
-lemma pruneWalk_empties_append_singleton (ps : PreSlice Q) (e : PreEntry Q)
-    [dec : ∀ s : Set Q, Decidable s.Nonempty]
-    (h : ∀ x ∈ ps, ¬ x.s.Nonempty) (he : e.s.Nonempty) :
-    ∀ (tr : List ℕ) (acc : PruneWalkResult Q),
-      (pruneWalk (ps ++ [e]) none tr acc).sliceRev
-        = ⟨e.s, e.r⟩ :: acc.sliceRev := by
-  induction ps with
-  | nil =>
-    intro tr acc
-    simp only [List.nil_append, pruneWalk, he, ite_eq_left]
-    rfl
-  | cons x xs ih =>
-    intro tr acc
-    have hx : ¬ x.s.Nonempty := h x (by simp)
-    simp only [List.cons_append, pruneWalk, ite_eq_right hx]
-    exact ih (fun y hy => h y (by simp [hy])) (x.r :: tr) _
-
-/-- The pruned slice of an all-empty prefix followed by one nonempty entry is
-    exactly that entry, with its original rank. -/
-lemma prune_slice_empties_append_singleton (ps : PreSlice Q) (e : PreEntry Q)
-    [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Nonempty]
-    (h : ∀ x ∈ ps, ¬ x.s.Nonempty) (he : e.s.Nonempty) :
-    (prune (ps ++ [e])).slice.map (·.r) = [e.r] := by
-  have hw := pruneWalk_empties_append_singleton ps e h he [] ⟨[], [], []⟩
-  change ((pruneWalk (ps ++ [e]) none [] (⟨[], [], []⟩ : PruneWalkResult Q)).sliceRev.reverse.map
-    (·.r)) = [e.r]
-  rw [hw]
-  simp
-/-- **Rank 0 is red after a breakpoint relocation.**  If the stepped component
-    is empty but still carries rank 0, then the relocated tuple keeps that empty
-    rank-0 entry and adds at most one fresh nonempty set.  `prune` therefore
-    removes rank 0 and reports it in `red`. -/
-lemma zero_mem_red_of_standardRelocate
-    (c : MComponent Q poolSize) (wrong incoming : Set Q)
-    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
-    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
-    (hin : Disjoint incoming c.Qt) (hQt : c.Qt = ∅)
-    {h0lt : 0 < poolSize} (h0 : (⟨0, h0lt⟩ : Fin poolSize) ∈ c.rankSet)
-    (hfreshpos : 0 < freshRank) [Fintype Q]
-    [dec : ∀ s : Set Q, Decidable s.Nonempty] :
-    0 ∈ (prune ((standardRelocate c wrong incoming freshRank poolSize'
-      hfresh hle hpoolFresh hin).toPreSlice)).red := by
-  rw [toPreSlice_standardRelocate]
-  have hemp : ∀ x ∈ c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)),
-      ¬ x.s.Nonempty := by
-    intro x hx
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
-    have hse : e.s = ∅ := by
-      rw [MComponent.toPreSlice] at he
-      obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
-      have hsub : c.sets j ⊆ c.Qt := Set.subset_iUnion (fun j => c.sets j) j
-      rw [hQt] at hsub
-      exact Set.subset_empty_iff.mp hsub
-    simp [hse]
-  obtain ⟨j, hj⟩ := h0
-  have hmem : (⟨c.sets j \ wrong, (0:ℕ)⟩ : PreEntry Q)
-      ∈ c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) := by
-    apply List.mem_map.mpr
-    refine ⟨⟨c.sets j, (c.rank j).val⟩, ?_, ?_⟩
-    · rw [MComponent.toPreSlice]
-      exact List.mem_ofFn.mpr ⟨j, rfl⟩
-    · simp [hj]
-  have himg : 0 ∈ (pruneWalk
-      (c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) ++
-        [(⟨incoming, freshRank⟩ : PreEntry Q)]) none [] ⟨[], [], []⟩).imgAlphaHat :=
-    imgAlphaHat_mem_of_mem _ _ (List.mem_append_left _ hmem)
-  rw [red_iff]
-  refine ⟨himg, ?_⟩
-  by_cases hinc : incoming.Nonempty
-  · rw [prune_slice_empties_append_singleton _ _ hemp hinc]
-    simpa using (Nat.ne_of_gt hfreshpos).symm
-  · have hempty : ∀ x ∈ c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) ++
-        [(⟨incoming, freshRank⟩ : PreEntry Q)], ¬ x.s.Nonempty := by
-      intro x hx
-      rcases List.mem_append.mp hx with hx | hx
-      · exact hemp x hx
-      · simp only [List.mem_singleton] at hx
-        subst hx
-        simpa using hinc
-    have hmap := prune_slice_map_s_eq_filter_nonempty
-      (c.toPreSlice.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) ++
-        [(⟨incoming, freshRank⟩ : PreEntry Q)])
-    rw [List.filter_eq_nil_iff.mpr (fun x hx => by
-      have := hempty x hx; simpa using this)] at hmap
-    simp only [List.map_nil] at hmap
-    have hslice : (prune (List.map (fun e => (⟨e.s \ wrong, e.r⟩ : PreEntry Q)) c.toPreSlice
-        ++ [(⟨incoming, freshRank⟩ : PreEntry Q)])).slice = [] :=
-      List.map_eq_nil_iff.mp hmap
-    rw [hslice]
-    simp
-
-
 namespace RawState
 
 variable {σ : ModularSetup Q} [Fintype Q]
-
-/-- A breakpoint whose stepped component still has rank 0 puts rank 0 into the
-    tuple's red set. -/
-lemma zero_mem_pruneCompFam_red_of_breakpoint (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (A : Set Q) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
-    {h0lt : 0 < s.stepPool}
-    (h0 : (⟨0, h0lt⟩ : Fin s.stepPool)
-      ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).rankSet) :
-    0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).red := by
-  have hfreshpos : 0 < s.stepPool + i.val := by omega
-  have hin : Disjoint
-      (s.SnewFam (acceptingBreakpointFamily σ A) nba x i
-        ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A))
-      (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt := by
-    rw [hQt]
-    exact Set.disjoint_empty _
-  have hred := zero_mem_red_of_standardRelocate
-    (c := s.stepCompFam (acceptingBreakpointFamily σ A) nba x i)
-    (wrong := s.WiFam (acceptingBreakpointFamily σ A) nba x i)
-    (incoming := s.SnewFam (acceptingBreakpointFamily σ A) nba x i
-      ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A))
-    (freshRank := s.stepPool + i.val) (poolSize' := s.stepPool + σ.m)
-    (by have := i.isLt; omega) (by omega) (by omega) hin hQt h0 hfreshpos
-  rw [pruneCompFam, pruneCompOf_eq]
-  rw [relocCompFam_eq_relocStore]
-  rw [acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt]
-  exact hred
 
 end RawState
 
@@ -1041,26 +747,11 @@ namespace RawState
 
 variable {σ : ModularSetup Q} [Fintype Q]
 
-/-- With the faithful encoding, a transition whose minimal event is a red
-    rank 0 has priority 1. -/
-lemma prioFamFaithful_eq_one_of_red_zero (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h0red : 0 ∈ s.redFam p nba x dec)
-    (h0green : 0 ∉ s.greenFam p nba x dec) :
-    s.prioFamFaithful p nba x dec = 1 := by
-  classical
-  have h0ev : 0 ∈ s.eventsFam p nba x dec := by
-    rw [eventsFam]
-    exact Set.mem_union_right _ h0red
-  have hne : (s.eventsFam p nba x dec).Nonempty := ⟨0, h0ev⟩
-  have hk : s.mKFam p nba x dec = 0 := by
-    unfold mKFam
-    rw [dite_eq_left hne]
-    exact le_antisymm (Nat.sInf_le h0ev) (Nat.zero_le _)
-  unfold prioFamFaithful
-  rw [hk]
-  simp only [h0green, ite_false]
+end RawState
+
+namespace RawState
+
+variable {σ : ModularSetup Q} [Fintype Q]
 
 end RawState
 
@@ -1068,139 +759,11 @@ namespace RawState
 
 variable {σ : ModularSetup Q} [Fintype Q]
 
-/-- At a breakpoint the pruned slice is either empty or the single fresh
-    restart set. -/
-lemma pruneCompFam_slice_ranks_of_breakpoint (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (A : Set Q) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅) :
-    (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r) = [] ∨
-      (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map (·.r)
-        = [s.stepPool + i.val] := by
-  rw [pruneCompFam, pruneCompOf_eq, relocCompFam_eq_relocStore]
-  rw [acceptingBreakpointRelocateStore_fst_of_empty A _ _ _ _ _ _ _ _ _ _ hQt]
-  rw [toPreSlice_standardRelocate]
-  have hemp : ∀ y ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
-      (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q)),
-      ¬ y.s.Nonempty := by
-    intro y hy
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
-    have hse : e.s = ∅ := by
-      rw [MComponent.toPreSlice] at he
-      obtain ⟨j, rfl⟩ := List.mem_ofFn.mp he
-      have hsub : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).sets j
-          ⊆ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt :=
-        Set.subset_iUnion
-          (fun j => (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).sets j) j
-      rw [hQt] at hsub
-      exact Set.subset_empty_iff.mp hsub
-    simp [hse]
-  by_cases hinc : (s.SnewFam (acceptingBreakpointFamily σ A) nba x i
-      ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A)).Nonempty
-  · right
-    rw [prune_slice_empties_append_singleton _ _ hemp hinc]
-  · left
-    have hempty : ∀ y ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
-        (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q))
-        ++ [(⟨s.SnewFam (acceptingBreakpointFamily σ A) nba x i
-            ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A),
-          s.stepPool + i.val⟩ : PreEntry Q)], ¬ y.s.Nonempty := by
-      intro y hy
-      rcases List.mem_append.mp hy with hy | hy
-      · exact hemp y hy
-      · simp only [List.mem_singleton] at hy
-        subst hy
-        simpa using hinc
-    have hmap := prune_slice_map_s_eq_filter_nonempty
-      ((s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
-          (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q))
-        ++ [(⟨s.SnewFam (acceptingBreakpointFamily σ A) nba x i
-            ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A),
-          s.stepPool + i.val⟩ : PreEntry Q)])
-    rw [List.filter_eq_nil_iff.mpr (fun x hx => by
-      have := hempty x hx; simpa using this)] at hmap
-    simp only [List.map_nil] at hmap
-    have hslice : (prune ((s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).toPreSlice.map
-        (fun e => (⟨e.s \ s.WiFam (acceptingBreakpointFamily σ A) nba x i, e.r⟩ : PreEntry Q))
-        ++ [(⟨s.SnewFam (acceptingBreakpointFamily σ A) nba x i
-            ∪ (s.stepStoreFam (acceptingBreakpointFamily σ A) nba x ∩ A),
-          s.stepPool + i.val⟩ : PreEntry Q)])).slice = [] :=
-      List.map_eq_nil_iff.mp hmap
-    rw [hslice]
-    simp
-
 end RawState
 
 namespace RawState
 
 variable {σ : ModularSetup Q} [Fintype Q]
-
-/-- At a breakpoint the breakpoint rule does not report rank 0 as green: the
-    surviving slice is empty or the fresh restart set, whose rank is positive. -/
-lemma zero_not_mem_breakpoint_green_of_breakpoint (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (A : Set Q) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
-    (h0lt : 0 < s.stepPool) :
-    0 ∉ ((acceptingBreakpointComponentRule A).signals nba
-      (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i)).1 := by
-  intro hg
-  simp only [acceptingBreakpointComponentRule, deterministicComponentRule, Set.mem_ofPred_eq]
-    at hg
-  obtain ⟨e, he, her, _q, _hq, _hacc⟩ := hg
-  have hslice := pruneCompFam_slice_ranks_of_breakpoint nba s A x dec i hQt
-  have h0slice : 0 ∈ (s.pruneCompFam (acceptingBreakpointFamily σ A) nba x dec i).slice.map
-      (·.r) := List.mem_map.mpr ⟨e, he, her⟩
-  rcases hslice with hnil | hsingle
-  · rw [hnil] at h0slice
-    simp at h0slice
-  · rw [hsingle] at h0slice
-    simp only [List.mem_singleton] at h0slice
-    omega
-
-/-- In the single-tuple case, a breakpoint with rank 0 has no green rank 0. -/
-lemma zero_not_mem_greenFam_of_breakpoint_single (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (A : Set Q) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hσ : σ.m = 1)
-    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
-    (h0lt : 0 < s.stepPool) :
-    0 ∉ s.greenFam (acceptingBreakpointFamily σ A) nba x dec := by
-  intro hg
-  rw [greenFam_eq] at hg
-  simp only [Set.mem_iUnion] at hg
-  obtain ⟨j, hj⟩ := hg
-  have hji : j = i := Fin.ext (by
-    have hjlt := j.isLt
-    have hilt := i.isLt
-    omega)
-  rw [hji] at hj
-  exact zero_not_mem_breakpoint_green_of_breakpoint nba s A x dec i hQt h0lt hj
-
-end RawState
-
-namespace RawState
-
-variable {σ : ModularSetup Q} [Fintype Q]
-
-/-- **Breakpoint priority is 1.**  In the single-tuple case, a breakpoint whose
-    stepped component still carries rank 0 has faithful priority `1`. -/
-lemma prioFamFaithful_eq_one_of_breakpoint_single (nba : NA.Buchi Q Symbol)
-    (s : RawState Q σ) (A : Set Q) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hσ : σ.m = 1)
-    (hQt : (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).Qt = ∅)
-    {h0lt : 0 < s.stepPool}
-    (h0 : (⟨0, h0lt⟩ : Fin s.stepPool)
-      ∈ (s.stepCompFam (acceptingBreakpointFamily σ A) nba x i).rankSet) :
-    s.prioFamFaithful (acceptingBreakpointFamily σ A) nba x dec = 1 := by
-  apply prioFamFaithful_eq_one_of_red_zero
-  · rw [redFam_eq]
-    exact Set.mem_iUnion.mpr ⟨i, by
-      simpa [acceptingBreakpointFamily, acceptingBreakpointComponentRule,
-        deterministicComponentRule] using
-        zero_mem_pruneCompFam_red_of_breakpoint nba s A x dec i hQt h0⟩
-  · exact zero_not_mem_greenFam_of_breakpoint_single nba s A x dec i hσ hQt h0lt
 
 end RawState
 

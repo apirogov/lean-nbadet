@@ -279,26 +279,6 @@ lemma normalize_dense_rank_eq_of_lt_k (ps : PreSlice Q)
     exact h_cardge
   -- conclude: dense rank of slot i = a + b = r + 0 = r
   omega
-/-- A `Nodup` list of naturals all `< r`, with `k < r` not in the list, has
-    length `≤ r - 1` (pigeonhole: `{0, …, r-1} \ {k}` has `r-1` elements). -/
-lemma List.length_le_of_nodup_bounded_missing (l : List ℕ) (h_nodup : l.Nodup)
-    (h_bound : ∀ x ∈ l, x < r) (hk_lt : k < r) (hk_notin : k ∉ l) :
-    l.length ≤ r - 1 := by
-  classical
-  have h_toFinset_card : l.toFinset.card = l.length := List.toFinset_card_of_nodup h_nodup
-  have h_subset : l.toFinset ⊆ (Finset.range r).erase k := by
-    intro x hx
-    rw [Finset.mem_erase, Finset.mem_range]
-    have hx_mem : x ∈ l := List.mem_toFinset.mp hx
-    have hx_ne_k : x ≠ k := by intro h; subst h; exact hk_notin hx_mem
-    have hx_lt : x < r := h_bound x hx_mem
-    exact ⟨hx_ne_k, hx_lt⟩
-  have h_card : ((Finset.range r).erase k).card = r - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_range.mpr hk_lt), Finset.card_range]
-  calc l.length = l.toFinset.card := h_toFinset_card.symm
-    _ ≤ ((Finset.range r).erase k).card := Finset.card_le_card h_subset
-    _ = r - 1 := h_card
-
 /-- Helper: position `i` is in `(ps.drop i).filter(= r)` when `ps[i].r = r`
     (so the latter's length is `≥ 1`). -/
 private lemma drop_filter_pos (ps : PreSlice Q) (r : ℕ) (i : ℕ)
@@ -805,29 +785,5 @@ lemma normalize_mergeSlice_rank_lt_iff {ps : PreSlice Q} {k : ℕ} (σ : MergeSp
     exact hiff.mp (hkey.mpr h)
   · intro h
     exact hkey.mp (hiff.mpr h)
-
-/-- **Order isomorphism (≤ version):** with injective ranks,
-    `(ps[j]).r ≤ (ps[k]).r ↔ ((normalize ps)[j]).r ≤ ((normalize ps)[k]).r`.
-    Contrapositive of `normalize_rank_lt_iff` (with j,k swapped). -/
-lemma normalize_rank_le_iff (ps : PreSlice Q) (j k : ℕ)
-    (hj : j < ps.length) (hk : k < ps.length)
-    (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
-      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
-    (ps[j]'hj).r ≤ (ps[k]'hk).r ↔
-      ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r ≤
-        ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r := by
-  refine ⟨fun hle => ?_, fun hle => ?_⟩
-  · by_contra hnot
-    have hnorm_lt : ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r <
-        ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r := by omega
-    have hps_lt : (ps[k]'hk).r < (ps[j]'hj).r :=
-      (normalize_rank_lt_iff ps k j hk hj h_inj).mpr hnorm_lt
-    omega
-  · by_contra hnot
-    have hps_lt : (ps[k]'hk).r < (ps[j]'hj).r := by omega
-    have hnorm_lt : ((normalize ps)[k]'(by rw [normalize_length ps]; exact hk)).r <
-        ((normalize ps)[j]'(by rw [normalize_length ps]; exact hj)).r :=
-      (normalize_rank_lt_iff ps k j hk hj h_inj).mp hps_lt
-    omega
 
 end LeanNbadet.Determinize

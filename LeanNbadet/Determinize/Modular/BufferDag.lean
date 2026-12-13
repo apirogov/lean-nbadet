@@ -27,61 +27,6 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- Buffer-aware target-side coverage of cross-tuple DAG pieces. -/
-lemma mem_mDagPieceX_or_buffer_of_mem_target [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity) {q : Q}
-    (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
-    (∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
-      q ∈ mDagPieceX nba σ σs dec s x i1 p i2 j') ∨
-      (∃ p ∈ s.buffer, nba.Tr p x q) := by
-  rcases mem_reducedSucc_or_buffer_of_mem_finalComp nba σ σs dec s x i2 j' hq with
-    ⟨i1, p, hp⟩ | hbuf
-  · exact Or.inl ⟨i1, p, hp, hq⟩
-  · exact Or.inr hbuf
-
-
-/-- Buffer-aware source-side coverage: a reduced successor either lands in some
-    successor component or in the transition buffer. -/
-lemma mem_finalComp_or_buffer_of_mem_reducedSucc [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
-    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
-    (∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
-      q ∈ (finalComp nba s x dec σs i2).sets j') ∨
-      q ∈ (mTransition nba s x dec σs).buffer := by
-  obtain ⟨p, hpj, htr⟩ := LTS.mem_setImage.mp hq.1
-  have hpQt : p ∈ (s.comps i1).Qt := Set.mem_iUnion.mpr ⟨j, hpj⟩
-  have hpQs : p ∈ s.Qs := Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i1, hpQt⟩)
-  have htracks := mTransition_tracks nba s x dec σs hpQs htr
-  by_cases hU : q ∈ Relocate.U σ
-  · obtain ⟨i2, hqprt⟩ := Set.mem_iUnion.mp hU
-    have hqQt : q ∈ ((mTransition nba s x dec σs).comps i2).Qt :=
-      htracks.1 i2 hqprt
-    have hqQt' : q ∈ (finalComp nba s x dec σs i2).Qt := hqQt
-    rw [MComponent.Qt] at hqQt'
-    obtain ⟨j', hj'⟩ := Set.mem_iUnion.mp hqQt'
-    exact Or.inl ⟨i2, j', hj'⟩
-  · exact Or.inr (htracks.2 hU)
-
-
-/-- Buffer-aware source-side coverage of cross-tuple DAG pieces. -/
-lemma mem_mDagPieceX_or_buffer_of_mem_source [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
-    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
-    (∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
-      q ∈ mDagPieceX nba σ σs dec s x i1 j i2 j') ∨
-      q ∈ (mTransition nba s x dec σs).buffer := by
-  rcases mem_finalComp_or_buffer_of_mem_reducedSucc nba σ σs dec s x i1 j hq with
-    ⟨i2, j', hj'⟩ | hbuf
-  · exact Or.inl ⟨i2, j', hq, hj'⟩
-  · exact Or.inr hbuf
-
-
 /-- Every state of the next buffer has a predecessor in the current tracked set. -/
 lemma transition_buffer_subset_setImage_Qs [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)

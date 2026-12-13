@@ -34,12 +34,6 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- `SCCPreserving` covers all states: `⋃ prt = Q`. -/
-lemma sccPreserving_mem_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (hSCC : SCCPreserving nba σ) (q : Q) : q ∈ Relocate.U σ := by
-  obtain ⟨i, hi⟩ := hSCC (q : NbaSCC nba)
-  exact Set.mem_iUnion.mpr ⟨i, hi q rfl⟩
-
 lemma mem_reducedSucc_or_buffer_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
@@ -203,30 +197,6 @@ lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol
     subst heL2
     exact absurd hqe hnotSnew
 
-/-- **Successor coverage (cross-tuple):** every reduced successor of a source
-    set reappears in some successor component's set (possibly a different
-    tuple, via `relocate`).  Uses `mTransition_tracks` and that the buffer is
-    empty (`SCCPreserving`). -/
-lemma mem_finalComp_of_mem_reducedSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (hSCC : SCCPreserving nba σ) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
-    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
-    ∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
-      q ∈ (finalComp nba s x dec σs i2).sets j' := by
-  classical
-  obtain ⟨p, hpj, htr⟩ := LTS.mem_setImage.mp hq.1
-  have hpQt : p ∈ (s.comps i1).Qt := Set.mem_iUnion.mpr ⟨j, hpj⟩
-  have hpQs : p ∈ s.Qs := Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i1, hpQt⟩)
-  have hcover : q ∈ Relocate.U σ := sccPreserving_mem_prt nba σ hSCC q
-  obtain ⟨i2, hqprt⟩ := Set.mem_iUnion.mp hcover
-  have hqQt : q ∈ ((mTransition nba s x dec σs).comps i2).Qt :=
-    (mTransition_tracks nba s x dec σs hpQs htr).1 i2 hqprt
-  have hqQt' : q ∈ (finalComp nba s x dec σs i2).Qt := hqQt
-  rw [MComponent.Qt] at hqQt'
-  obtain ⟨j', hj'⟩ := Set.mem_iUnion.mp hqQt'
-  exact ⟨i2, j', hj'⟩
-
 /-- The cross-tuple run-DAG piece: reduced successors of position `j` of tuple
     `i₁` (current macro-state) landing in position `j'` of tuple `i₂` (next
     macro-state). -/
@@ -266,31 +236,6 @@ lemma exists_nacc_of_not_markedX [Fintype Q] (nba : NA.Buchi Q Symbol)
   by_contra h
   push Not at h
   exact hnm fun q' hq' => h q' hq'
-
-/-- Every state of a target component set lies in some cross-tuple DAG piece
-    (target-side coverage). -/
-lemma mem_mDagPieceX_of_mem_target [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (hbuffer : s.buffer = ∅) (i2 : Fin σ.m)
-    (j' : Fin (finalComp nba s x dec σs i2).arity) {q : Q}
-    (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
-    ∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
-      q ∈ mDagPieceX nba σ σs dec s x i1 p i2 j' := by
-  obtain ⟨i1, p, hp⟩ := mem_reducedSucc_of_mem_finalComp nba σ σs dec s x hbuffer i2 j' hq
-  exact ⟨i1, p, hp, hq⟩
-
-/-- Every reduced successor of a source position lies in some cross-tuple DAG
-    piece (source-side coverage). -/
-lemma mem_mDagPieceX_of_mem_source [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (hSCC : SCCPreserving nba σ) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity) {q : Q}
-    (hq : q ∈ (s.comps i1).reducedSucc nba j x) :
-    ∃ (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity),
-      q ∈ mDagPieceX nba σ σs dec s x i1 j i2 j' := by
-  obtain ⟨i2, j', hj'⟩ := mem_finalComp_of_mem_reducedSucc nba σ σs dec s x hSCC i1 j hq
-  exact ⟨i2, j', hq, hj'⟩
 
 /-- A **bad path over an abstract run sequence** `v` with letters `x`.  This
 phrases the run-DAG argument without the concrete time index, so its one-step
@@ -435,24 +380,5 @@ def mBadFromSameN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
           have h := hj (s + 1)
           rw [hv s] at h
           exact h))
-
-/-- **Definitional one-step tail** of a Nat-indexed bad path. -/
-lemma mBadFromSameN_tail [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin σ.m) (j0 : ℕ)
-    (h : mBadFromSameN nba σ σs dec w t0 i0 j0) :
-    ∃ j1, mBadFromSameN nba σ σs dec w (t0 + 1) i0 j1 := by
-  obtain ⟨v, x, hv, h0, hx, j, hj, hj0, hedge, hnm⟩ := h
-  refine ⟨j 1, fun s => v (s + 1), fun s => x (s + 1), (fun n => hv (n + 1)),
-    ?_, ?_, fun s => j (s + 1), fun s => hj (s + 1), rfl, ?_, ?_⟩
-  · intro s
-    exact (h0 (s + 1)).trans
-      (congrArg (fun n => mRun nba σs dec (mInit nba σ) w n) (by omega))
-  · intro s
-    exact (hx (s + 1)).trans (congrArg w (by omega))
-  · intro s
-    exact hedge (s + 1)
-  · intro s
-    exact hnm (s + 1)
 
 end LeanNbadet.Determinize

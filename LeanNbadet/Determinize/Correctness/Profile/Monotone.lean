@@ -49,47 +49,6 @@ lemma kcut_cons_ge_of_le (k x : ℕ) (l : List ℕ) (hx : k ≤ x) :
   | cons h' t => rfl
 
 
-private lemma list_lt_cons_cons {X' Y' : List ℕ} (d : ℕ) :
-    d :: X' < d :: Y' ↔ X' < Y' := by
-  constructor
-  · intro h
-    cases h with
-    | rel hxy => exact absurd hxy (Nat.lt_irrefl d)
-    | cons h' => exact h'
-  · exact fun h => List.Lex.cons h
-
-/-- **Cons-lift for `profileLT`:** prepending the same head preserves the
-    order. -/
-lemma profileLT_cons_cons {X Y : List ℕ} (d : ℕ) (h : profileLT X Y) :
-    profileLT (d :: X) (d :: Y) := by
-  unfold profileLT at h ⊢
-  rw [List.length_cons, List.length_cons, Nat.add_min_add_right]
-  have htake : ∀ Z : List ℕ,
-      (d :: Z).take (min X.length Y.length + 1) = d :: Z.take (min X.length Y.length) := by
-    intro Z
-    rw [List.take_cons (by omega), Nat.add_sub_cancel]
-  rcases h with hlex | ⟨heq, hgt⟩
-  · refine Or.inl ?_
-    rw [htake X, htake Y]
-    exact (list_lt_cons_cons d).mpr hlex
-  · have heq' : (d :: X).take (min X.length Y.length + 1)
-        = (d :: Y).take (min X.length Y.length + 1) := by
-      rw [htake X, htake Y, heq]
-    have hlen' : (d :: X).length > (d :: Y).length := by
-      change X.length + 1 > Y.length + 1
-      omega
-    exact Or.inr ⟨heq', hlen'⟩
-
-/-- **Head divergence dominates `profileLT`:** if the heads satisfy `x < y`,
-    the cons-lists are profileLT-ordered regardless of the tails. -/
-lemma profileLT_of_head_lt {x y : ℕ} (h : x < y) (X Y : List ℕ) :
-    profileLT (x :: X) (y :: Y) := by
-  unfold profileLT
-  rw [List.length_cons, List.length_cons, Nat.add_min_add_right]
-  refine Or.inl ?_
-  rw [List.take_cons (by omega), List.take_cons (by omega)]
-  exact List.Lex.rel h
-
 private lemma List.drop_eq_getElem_cons {l : List ℕ} {t : ℕ} (h : t < l.length) :
     l.drop t = l[t] :: l.drop (t + 1) := by
   cases hd : l.drop t with

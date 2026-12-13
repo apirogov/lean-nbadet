@@ -147,33 +147,6 @@ lemma heuristicStepProfileMono [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact heuristicStepProfileMonoSuccGe nba dec σs w i N m htrack hrun hprt hstd
       hk kdom hdense p (Nat.le_of_not_lt hp) hu
 
-/-- **Family global `hmono`:** iterating `heuristicHmonoStep`, the run's profile
-    at any later relative time is `profileLEk k`-dominated by its profile at the
-    base time. -/
-lemma heuristicHmono [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
-    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (k : ℕ)
-    (hstep_mono : ∀ m p,
-      u (N + m + 1) ∈ MComponent.reducedSucc nba
-        ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)) →
-      Soundness.profileLEk k
-        (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
-        (RankTuple.rankProfile
-          ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p)) :
-    ∀ m, Soundness.profileLEk k
-      (heuristicProfileFrom nba dec σs w i N htrack m)
-      (heuristicProfileFrom nba dec σs w i N htrack 0) := by
-  intro m
-  induction m with
-  | zero => exact Or.inr rfl
-  | succ m ih =>
-    exact Soundness.profileLEk_trans k
-      (heuristicHmonoStep nba dec σs w i N htrack hrun k m (hstep_mono m)) ih
-
 /-- **Family profile stabilization:** a `profileLEk k`-monotone family profile
     with bounded `k`-cuts eventually has constant `k`-cut. -/
 lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -198,37 +171,6 @@ lemma heuristicProfileStabilizes [Fintype Q] (nba : NA.Buchi Q Symbol)
   refine ⟨M + i₀', fun m hm => ?_⟩
   obtain ⟨t, rfl⟩ : ∃ t, m = M + t := ⟨m - M, by omega⟩
   exact hstab t (by omega)
-
-/-- **Family Step 2 (profile stabilization from dense data).** -/
-lemma heuristicProfileStabilizesOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
-    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
-    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (k M : ℕ)
-    (hk : ∀ m, M ≤ m → k ≤ (heuristicRun nba dec σs w (N + m)).mKFam
-      (heuristicFamily nba) nba (w (N + m)) dec)
-    (kdom : ∀ m, M ≤ m → k ≤ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
-      (heuristicFamily nba) nba (w (N + m)) dec i).domRank)
-    (hdense : ∀ m, M ≤ m → ∀ v : ℕ, v < k →
-      v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
-        (heuristicFamily nba) nba (w (N + m)) dec σs) :
-    ∃ i₀, ∀ m ≥ i₀,
-      Soundness.profileEqk k
-        (heuristicProfileFrom nba dec σs w i N htrack m)
-        (heuristicProfileFrom nba dec σs w i N htrack (m + 1)) := by
-  apply heuristicProfileStabilizes nba dec σs w i N htrack k M
-  intro m hm
-  have hsp : (heuristicRun nba dec σs w (N + m)).poolSize
-      ≤ (heuristicRun nba dec σs w (N + m)).stepPool := by
-    simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba)
-      nba dec σs w (N + m)
-  exact heuristicHmonoStep nba dec σs w i N htrack hrun k m
-    (fun p hp => heuristicStepProfileMono nba dec σs w i N m htrack hrun hprt hstd hsp
-      (hk m hm) (kdom m hm) (hdense m hm) p hp)
 
 /-- **Red ranks are relocated ranks (family).** -/
 lemma heuristicPrunedRedSubset [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -324,46 +266,6 @@ lemma heuristicPrunedRedNotMemAllRanks [Fintype Q] (nba : NA.Buchi Q Symbol)
   · have hrreloc : r ∈ (s.relocCompFam (heuristicFamily nba) nba x j).toPreSlice.map (·.r) :=
       prune_slice_ranks_subset _ (dec := dec) r hrpr
     exact heuristicPrunedRedNotMemOfRelocMem nba s x dec hji hrreloc hr
-
-/-- **A red rank lowers every larger surviving rank (family).** -/
-lemma heuristicFinalCompRankLePredOfRed [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    {j : Fin (extSetup nba).m} {r : ℕ}
-    (hr : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec j).red)
-    (i : Fin (extSetup nba).m)
-    (p : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
-    (hlt : r < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get p).r) :
-    ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank p).val
-      ≤ ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get p).r - 1 := by
-  rw [show ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank p).val
-      = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
-          ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get p).r from rfl]
-  exact rankShift_le_pred_of_missing
-    (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) hlt
-    (heuristicPrunedRedNotMemAllRanks nba s x dec σs hr)
-
-/-- **Density forces the next pool bound (family).** -/
-lemma heuristicPoolSizeSuccGeOfDense [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (n k : ℕ)
-    (hdense : ∀ v : ℕ, v < k →
-      v ∈ (heuristicRun nba dec σs w n).allRanksFam (heuristicFamily nba) nba (w n) dec σs) :
-    k ≤ (heuristicRun nba dec σs w (n + 1)).poolSize := by
-  let ranks := (heuristicRun nba dec σs w n).allRanksFam
-    (heuristicFamily nba) nba (w n) dec σs
-  have hsub : (Finset.Iio k) ⊆ ranks.toFinset := by
-    intro v hv
-    rw [Finset.mem_Iio] at hv
-    exact List.mem_toFinset.mpr (hdense v hv)
-  have hc := Finset.card_le_card hsub
-  rw [Nat.card_Iio, List.toFinset_card_of_nodup
-    (RawState.allRanksFam_nodup (heuristicFamily nba) nba (heuristicRun nba dec σs w n)
-      (w n) dec σs)] at hc
-  rw [heuristicRun_succ]
-  simpa [ranks, RawState.finalStepFam, RawState.finalStepOf] using hc
 
 /-- **Step pre-slice rank at a right-child index `1 + 2j`, for a rule whose
     step is `MComponent.step`.** -/
@@ -847,33 +749,6 @@ lemma heuristicLeftVisitKcutLastGe [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
   rw [hys]
   exact List.mem_append_right _ (List.mem_singleton_self _)
-
-/-- **Accepting visits are left-child visits (family).** -/
-lemma heuristicRunVisitsLeftChildInf [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
-    (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
-    ∃ᶠ n in Filter.atTop, N ≤ n ∧
-      ∃ j : Fin ((heuristicRun nba dec σs w n).comps i).arity,
-        u (n + 1) ∈ MComponent.leftChild nba
-          ((heuristicRun nba dec σs w n).comps i) j (w n) := by
-  have hfreq : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept ∧ N ≤ n :=
-    hinf.and_eventually (Filter.eventually_ge_atTop N)
-  refine hfreq.mono ?_
-  rintro n ⟨hnacc, hnN⟩
-  have hq : u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt := htrack n hnN
-  have himg : u (n + 1) ∈ nba.setImage
-      (((heuristicRun nba dec σs w n).comps i).Qt) (w n) := by
-    rw [LTS.mem_setImage]
-    exact ⟨u n, hq, hrun n⟩
-  rw [← MComponent.reducedSucc_union_eq_image nba
-    ((heuristicRun nba dec σs w n).comps i) (w n)] at himg
-  simp only [Set.mem_iUnion] at himg
-  obtain ⟨j, hj⟩ := himg
-  exact ⟨hnN, j, ⟨hj, hnacc⟩⟩
 
 /-- **Relative accepting visits are left-child visits (family).** -/
 lemma heuristicProfileVisitsLeftChildInf [Fintype Q] (nba : NA.Buchi Q Symbol)

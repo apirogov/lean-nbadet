@@ -1160,42 +1160,6 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 
 
-/-- **Profile facts (`σ_lt_pool` stage 1):** the run's positions `pos_i` (time `n`)
-    and `pos_i1` (time `n+1`) with the global-profile equations, the `h_fact3`
-    boundary bound (`kcutLast (n+1) ≤ finalComp.rank pos_i1`), and the cut
-    stability `h_meq`.  Uses `(mRun … (n+1)).comps i = finalComp (mRun … n) (w n) i`
-    (`mRun_succ` + `mTransition.comps`). -/
-lemma mRun_k_never_redσ_profile (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (s0 : MacroState Q σ) (hQs : u 0 ∈ s0.Qs)
-    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
-    (hstable : profileEqk k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
-      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))) :
-    ∃ (pos_i : Fin ((mRun nba σs dec (s0) w n).comps i).arity)
-      (pos_i1 : Fin (finalComp nba (mRun nba σs dec (s0) w n) (w n) dec σs i).arity),
-      profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n =
-        RankTuple.rankProfile ((mRun nba σs dec (s0) w n).comps i).toRankTuple pos_i ∧
-      profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1) =
-        RankTuple.rankProfile
-          (finalComp nba (mRun nba σs dec (s0) w n) (w n) dec σs i).toRankTuple pos_i1 ∧
-      (kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) ≤
-        ((finalComp nba (mRun nba σs dec (s0) w n) (w n) dec σs i).rank pos_i1).val) ∧
-      kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) =
-        kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) := by
-  obtain ⟨pos_i, _hidx, h_at⟩ :=
-    profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt n
-  obtain ⟨pos_i1, _hidx1, h_at1⟩ :=
-    profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)
-  refine ⟨pos_i, pos_i1, h_at, h_at1, ?_, ?_⟩
-  · rw [h_at1]
-    exact kcutLast_le_of_forall_le _ (RankTuple.rankProfile_elems_le _ pos_i1)
-  · rw [kcutLast, kcutLast, hstable]
-
-
-
 /-- **Residual config (`σ_lt_pool` stage 2):** the run successor's survivor `e_s`
     at slot `n_s`, with `grp n_s = pos_i1` (the run successor's finalComp
     position, via `finalComp.disjoint`), the pruned-slice membership, and the mᵢ

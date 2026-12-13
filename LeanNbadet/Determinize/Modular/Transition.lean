@@ -386,16 +386,6 @@ lemma pointwise_ne_of_nodup {l : List ℕ} (h : l.Nodup) (a b : ℕ)
   · exact (List.pairwise_iff_getElem.mp hpw a b ha hb hlt) heq
   · exact (List.pairwise_iff_getElem.mp hpw b a hb ha hgt) heq.symm
 
-/-- **`minD` commutes with the global rank shift on the ranks present.**  This
-    is brick 1 of the relabel-invariance library applied to the modular
-    construction's `rankShift` (`RankEmbedding.lean`). -/
-lemma List.minD_map_rankShift {ranks l : List ℕ} {d : ℕ}
-    (hl : ∀ x ∈ l, x ∈ ranks) :
-    (l.map (rankShift ranks)).minD (rankShift ranks d)
-      = rankShift ranks (l.minD d) :=
-  List.minD_map_of_monoOn (fun a ha _ _ hab =>
-    rankShift_lt_of_lt_of_mem (hl a ha) hab)
-
 /-- Filter of a map: `(ps.map (·.r)).filter p = (ps.filter (p ·.r)).map (·.r)`. -/
 lemma map_filter_map (p : ℕ → Bool) (ps : PreSlice Q) :
     (ps.map (·.r)).filter p = (ps.filter (fun e => p e.r)).map (·.r) := by
@@ -505,20 +495,6 @@ noncomputable def mK (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol
   classical
   exact if h : (mEvents nba s x dec).Nonempty then sInf (mEvents nba s x dec)
     else s.stepPool + σ.m + 1
-
-/-- **`mK` is at least `k`** when no rank `< k` is an event. -/
-lemma le_mK_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
-    (hno : ∀ v < k, v ∉ mEvents nba s x dec) (hkbound : k < s.stepPool + σ.m + 1) :
-    k ≤ mK nba s x dec := by
-  unfold mK
-  by_cases hev : (mEvents nba s x dec).Nonempty
-  · rw [dite_eq_left hev]
-    by_contra hcon
-    push Not at hcon
-    exact hno (sInf (mEvents nba s x dec)) hcon (Nat.sInf_mem hev)
-  · rw [dite_eq_right hev]
-    exact le_of_lt hkbound
 
 /-- Per-tuple merged slices at the global dominating rank (opt:246–249); an
     empty tuple stays empty (opt:167–168). -/
@@ -889,35 +865,6 @@ lemma mTransition_poolSize_le_card (nba : NA.Buchi Q Symbol) (s : MacroState Q �
         rw [Fintype.card_fin]
         rfl
     _ ≤ Fintype.card Q := Fintype.card_le_of_injective rep hinj
-
-omit [Fintype Q] in
-/-- A stepped component's rank values stay below the step pool. -/
-lemma mComponent_step_rank_lt_stepPool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (i : Fin σ.m)
-    (h : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool)
-    (j : Fin ((MComponent.step nba (s.comps i) x (s.offset i) s.stepPool h).arity)) :
-    (((MComponent.step nba (s.comps i) x (s.offset i) s.stepPool h).rank j)).val
-      < s.stepPool := by
-  change ((s.comps i).stepRank (s.offset i) s.stepPool h j).val < s.stepPool
-  by_cases hj : ((s.comps i).stepSplit j).2.val = 0
-  · rw [MComponent.stepRank_left (s.comps i) (s.offset i) s.stepPool h hj]
-    have h1 := ((s.comps i).stepSplit j).1.isLt
-    have h2 := s.offset_add_arity_le_total i
-    have h3 : s.stepPool = s.poolSize + s.totalArity := rfl
-    omega
-  · rw [MComponent.stepRank_right (s.comps i) (s.offset i) s.stepPool h hj]
-    have h1 := ((s.comps i).rank ((s.comps i).stepSplit j).1).isLt
-    have h2 : s.poolSize ≤ s.stepPool := by
-      have h3 : s.stepPool = s.poolSize + s.totalArity := rfl
-      omega
-    omega
-
-omit [Fintype Q] in
-/-- The stepped tuple's ranks are below the step pool. -/
-lemma mStep_rank_lt_stepPool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (i : Fin σ.m) (j : Fin ((mStep nba s x).comps i).arity) :
-    (((mStep nba s x).comps i).rank j).val < s.stepPool :=
-  mComponent_step_rank_lt_stepPool nba s x i _ j
 
 omit [Fintype Q] in
 /-- A relocated component's rank values stay below `stepPool + m`. -/
@@ -1760,42 +1707,6 @@ lemma mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   unfold mReloc
   exact relocatedComp_toPreSlice (mStep nba s x) i
 
-/-- **An empty fresh set produces a global event:** if `Snew` is empty, its fresh
-    rank survives `prune` as an event, hence the global event set is nonempty. -/
-lemma mEvents_nonempty_of_Snew_eq_empty [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅) :
-    (mEvents nba s x dec).Nonempty := by
-  let ps := ((mStep nba s x).comps i).toPreSlice.map
-    (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
-  have hbig : ∀ e ∈ ps, e.r < s.stepPool + (i : ℕ) := by
-    intro e he
-    obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
-    rw [MComponent.toPreSlice, List.mem_ofFn] at he0
-    obtain ⟨j, rfl⟩ := he0
-    exact lt_of_lt_of_le (mStep_rank_lt_stepPool nba s x i j) (by omega)
-  have hps : ((mReloc nba s x).comps i).toPreSlice
-      = ps ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
-          (mStep nba s x).poolSize + i⟩] := by
-    simpa only [ps] using mReloc_toPreSlice nba s x i
-  have hmemA : s.stepPool + (i : ℕ) ∈
-      pruneA (((mReloc nba s x).comps i).toPreSlice) (dec := dec) := by
-    rw [hps, hSnew]
-    change (mStep nba s x).poolSize + (i : ℕ) ∈
-      pruneA (ps ++ [⟨∅, (mStep nba s x).poolSize + (i : ℕ)⟩])
-    exact (mem_pruneA_snoc_empty ps ((mStep nba s x).poolSize + (i : ℕ)) hbig _
-      (dec := dec)).mpr (Or.inr rfl)
-  have hgr : s.stepPool + (i : ℕ) ∈
-      (prune (((mReloc nba s x).comps i).toPreSlice) (dec := dec)).green ∪
-      (prune (((mReloc nba s x).comps i).toPreSlice) (dec := dec)).red :=
-    (mem_pruneA _ _).mp hmemA
-  refine ⟨s.stepPool + (i : ℕ), ?_⟩
-  rw [mEvents, Set.mem_union, mGreen, mRed]
-  rcases hgr with hg | hr
-  · exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
-  · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hr⟩)
-
 /-- **`mPruneOf` slice unfold:** tuple `i`'s pruned slice is the `prune` of the
     relocated list (step output with `\ Wᵢ` sets plus the trailing `S_new`). -/
 lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
@@ -1807,125 +1718,6 @@ lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q 
               (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
   unfold mPruneOf MComponent.mPrune
   rw [mReloc_toPreSlice]
-
-/-- **Run-state survivor under relocation:** a state `q ∈ prt i` lying in a step
-    pre-slice entry `e` of tuple `i` survives the `Wᵢ`-removal; the pruned entry
-    still contains `q` and has rank `≤ e.r`.  This is the state-level
-    non-worsening the general (relocate-aware) step analysis needs. -/
-lemma mPruneOf_survivor_of_step_mem (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) (e : PreEntry Q)
-    (he : e ∈ ((mStep nba s x).comps i).toPreSlice)
-    (q : Q) (hq : q ∈ e.s) (hq_prt : q ∈ σ.prt i) :
-    ∃ e' ∈ (mPruneOf nba s x dec i).slice, q ∈ e'.s ∧ e'.r ≤ e.r := by
-  have hq_notW : q ∉ Relocate.Wi σ (mStep nba s x).comps i := by
-    rw [Relocate.Wi_eq]
-    intro h
-    exact h.2 hq_prt
-  set eW : PreEntry Q :=
-    ⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ with heW
-  have hq_eW : q ∈ eW.s := by
-    rw [heW]; exact ⟨hq, hq_notW⟩
-  have heW_ne : eW.s.Nonempty := ⟨q, hq_eW⟩
-  have heW_mem : eW ∈ (((mStep nba s x).comps i).toPreSlice.map
-      (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))) :=
-    List.mem_map.mpr ⟨e, he, rfl⟩
-  have hmem_reloc : eW ∈ (((mStep nba s x).comps i).toPreSlice.map
-      (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
-      ++ [(⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
-            (mStep nba s x).poolSize + i⟩ : PreEntry Q)]) :=
-    List.mem_append_left _ heW_mem
-  obtain ⟨e', he'_mem, he'_s, he'_r⟩ :=
-    nonempty_entry_survives_prune_rank_le _ eW hmem_reloc heW_ne
-  refine ⟨e', ?_, ?_, ?_⟩
-  · rw [mPruneOf_slice_eq]; exact he'_mem
-  · rw [he'_s]; exact hq_eW
-  · simpa only [heW] using he'_r
-
-/-- **Run successor survives relocation with a child-rank bound.**  If `q` is a
-    reduced successor of position `p` in tuple `i`'s component and `q ∈ prt i`,
-    then its pruned entry in tuple `i` contains `q` and has rank `≤` the step
-    rank of the corresponding child: the fresh `poolSize + offset i + p` for an
-    accepting (left) successor, or the inherited `(s.comps i).rank p` for a
-    non-accepting (right) successor. -/
-lemma reducedSucc_survivor (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) (p : Fin (s.comps i).arity) (q : Q)
-    (hmem : q ∈ MComponent.reducedSucc nba (s.comps i) p x)
-    (hq_prt : q ∈ σ.prt i) :
-    (q ∈ nba.accept →
-        ∃ e' ∈ (mPruneOf nba s x dec i).slice, q ∈ e'.s ∧
-          e'.r ≤ s.poolSize + s.offset i + (p : ℕ))
-      ∧ (q ∉ nba.accept →
-        ∃ e' ∈ (mPruneOf nba s x dec i).slice, q ∈ e'.s ∧
-          e'.r ≤ ((s.comps i).rank p : ℕ)) := by
-  have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
-    have h1 := s.offset_add_arity_le_total i
-    change s.poolSize + s.offset i + (s.comps i).arity ≤ s.poolSize + s.totalArity
-    omega
-  constructor
-  · intro hacc
-    set jL : Fin ((s.comps i).arity * 2) :=
-      ⟨0 + 2 * (p : ℕ), by have := p.isLt; omega⟩ with hjL
-    have hsplit : (s.comps i).stepSplit jL = (p, ⟨0, by omega⟩) :=
-      MComponent.stepSplit_eq_prod (s.comps i) p p.isLt ⟨0, by omega⟩
-    have hvalL : ((s.comps i).stepSplit jL).2.val = 0 := by rw [hsplit]
-    set eL : PreEntry Q :=
-      ⟨(s.comps i).stepSet nba x jL,
-        ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jL).val⟩ with heL
-    have hsetL : eL.s = MComponent.leftChild nba (s.comps i) p x := by
-      rw [heL]
-      dsimp only
-      rw [MComponent.stepSet_left (nba := nba) (c := s.comps i) (x := x) (j := jL) hvalL,
-        hsplit]
-    have hqL : q ∈ eL.s := by rw [hsetL]; exact ⟨hmem, hacc⟩
-    have hrL : ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jL).val
-        = s.poolSize + s.offset i + (p : ℕ) := by
-      have hp1 : ((s.comps i).stepSplit jL).1.val = (p : ℕ) := by rw [hsplit]
-      unfold MComponent.stepRank
-      rw [ite_eq_left hvalL]
-      dsimp only
-      rw [hp1]
-    have heL_mem : eL ∈ ((mStep nba s x).comps i).toPreSlice := by
-      change eL ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb).toPreSlice
-      rw [MComponent.toPreSlice]
-      exact List.mem_ofFn.mpr ⟨jL, rfl⟩
-    obtain ⟨e', he'mem, he's, he'r⟩ :=
-      mPruneOf_survivor_of_step_mem nba s x dec i eL heL_mem q hqL hq_prt
-    refine ⟨e', he'mem, ?_, ?_⟩
-    · exact he's
-    · simpa [heL, hrL] using he'r
-  · intro hnacc
-    set jR : Fin ((s.comps i).arity * 2) :=
-      ⟨1 + 2 * (p : ℕ), by have := p.isLt; omega⟩ with hjR
-    have hsplit : (s.comps i).stepSplit jR = (p, ⟨1, by omega⟩) :=
-      MComponent.stepSplit_eq_prod (s.comps i) p p.isLt ⟨1, by omega⟩
-    have hvalR : ¬ ((s.comps i).stepSplit jR).2.val = 0 := by rw [hsplit]; simp
-    set eR : PreEntry Q :=
-      ⟨(s.comps i).stepSet nba x jR,
-        ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jR).val⟩ with heR
-    have hsetR : eR.s = MComponent.rightChild nba (s.comps i) p x := by
-      rw [heR]
-      dsimp only
-      rw [MComponent.stepSet_right (nba := nba) (c := s.comps i) (x := x) (j := jR) hvalR,
-        hsplit]
-    have hqR : q ∈ eR.s := by rw [hsetR]; exact ⟨hmem, hnacc⟩
-    have hrR : ((s.comps i).stepRank (s.offset i) s.stepPool hstepb jR).val
-        = ((s.comps i).rank p : ℕ) := by
-      have hp1 : ((s.comps i).stepSplit jR).1 = p := by rw [hsplit]
-      unfold MComponent.stepRank
-      rw [ite_eq_right hvalR]
-      dsimp only
-      rw [hp1]
-    have heR_mem : eR ∈ ((mStep nba s x).comps i).toPreSlice := by
-      change eR ∈ (MComponent.step nba (s.comps i) x (s.offset i) s.stepPool hstepb).toPreSlice
-      rw [MComponent.toPreSlice]
-      exact List.mem_ofFn.mpr ⟨jR, rfl⟩
-    obtain ⟨e', he'mem, he's, he'r⟩ :=
-      mPruneOf_survivor_of_step_mem nba s x dec i eR heR_mem q hqR hq_prt
-    refine ⟨e', he'mem, ?_, ?_⟩
-    · exact he's
-    · simpa [heR, hrR] using he'r
 
 /-- Dropping `W` from the sets of a pre-slice is a no-op when every set avoids
     `W` (the settled regime: entries already lie in `prt i`). -/
@@ -2564,83 +2356,6 @@ lemma mTransition_single_eq_single (nba : NA.Buchi Q Symbol) (c : Component Q po
         = (mReloc nba (MacroState.single poolSize c) x).buffer from rfl, hbcirc]
     rfl
 
-lemma mTransition_single_eq_single_gen (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
-    (x : Symbol) [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (hpos : 0 < (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length) :
-    ∃ c' : Component Q
-        (mPool nba (MacroState.single poolSize c) x dec σs),
-      mTransition nba (MacroState.single poolSize c) x dec σs
-          = MacroState.single
-              (mPool nba (MacroState.single poolSize c) x dec σs) c'
-        ∧ MComponent.ofComponent c'
-          = finalComp nba (MacroState.single poolSize c) x dec σs 0 := by
-  have hslice : (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
-      = (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice :=
-    (single_mPruneOf_slice_green nba c x (dec := dec)).1
-  have har : 0 < (finalComp nba (MacroState.single poolSize c) x dec
-      σs 0).arity := by
-    change 0 < (mergedSlices nba (MacroState.single poolSize c) x dec
-      σs 0).length
-    by_cases hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length
-    · rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec σs 0 hm,
-          mergeSlice_length]
-      omega
-    · have hzero : (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length = 0 := by
-        rw [← hslice]
-        exact Nat.eq_zero_of_not_pos hm
-      exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
-  let c' : Component Q (mPool nba (MacroState.single poolSize c) x dec
-      σs) :=
-    { arity := (finalComp nba (MacroState.single poolSize c) x dec
-        σs 0).arity
-      arity_pos := har
-      sets := (finalComp nba (MacroState.single poolSize c) x dec
-        σs 0).sets
-      rank := (finalComp nba (MacroState.single poolSize c) x dec
-        σs 0).rank
-      rank_injective := (finalComp nba (MacroState.single poolSize c) x dec
-        σs 0).rank_injective
-      disjoint := (finalComp nba (MacroState.single poolSize c) x dec
-        σs 0).disjoint
-      nonempty := fun j => finalComp_sets_nonempty nba (MacroState.single poolSize c) x dec
-        σs 0 j }
-  have hcomp : MComponent.ofComponent c' = finalComp nba (MacroState.single poolSize c) x dec
-      σs 0 := rfl
-  refine ⟨c', ?_, hcomp⟩
-  have hbuf : (mStep nba (MacroState.single poolSize c) x).buffer = ∅ := by
-    change nba.setImage (∅ : Set Q) x = ∅
-    ext q
-    simp [LTS.mem_setImage]
-  have hWi : ∀ i : Fin (ModularSetup.single (Q := Q)).m,
-      Relocate.Wi (ModularSetup.single (Q := Q))
-        (mStep nba (MacroState.single poolSize c) x).comps i = ∅ := by
-    intro i
-    rw [Relocate.Wi]
-    ext q
-    simp [ModularSetup.single]
-  have hbcirc : (mReloc nba (MacroState.single poolSize c) x).buffer = ∅ := by
-    rw [MacroState.mReloc]
-    change Relocate.Bcircle (ModularSetup.single (Q := Q))
-      (mStep nba (MacroState.single poolSize c) x).comps
-      (mStep nba (MacroState.single poolSize c) x).buffer = ∅
-    rw [Relocate.Bcircle, hbuf]
-    simp [hWi]
-  apply MacroState.ext
-  · rfl
-  · exact heq_of_eq (by
-      funext i
-      have hi : i = 0 := by
-        apply Fin.ext
-        have := i.isLt
-        simp [ModularSetup.single] at this ⊢
-        omega
-      subst hi
-      exact hcomp.symm)
-  · rw [show (mTransition nba (MacroState.single poolSize c) x dec
-        σs).buffer
-        = (mReloc nba (MacroState.single poolSize c) x).buffer from rfl, hbcirc]
-    rfl
-
 /-- The **successor-is-base** bridge. -/
 theorem single_finalComp_toPreSlice_base (nba : NA.Buchi Q Symbol)
     (c : Component Q poolSize) (x : Symbol) [Fintype Q]
@@ -2735,18 +2450,5 @@ lemma prunePairSlice (e0 e1 : PreEntry Q) [Fintype Q]
     · rw [ite_eq_right h]
   rw [hmin]
   simp
-
-/-- On an arity-one component, the rank profile of a tracked state is the
-    singleton list containing its position's rank. -/
-lemma MComponent.rankProfileOf_arity_one (c : MComponent Q poolSize) (h1 : c.arity = 1)
-    {q : Q} (hq : q ∈ c.Qt) :
-    c.toRankTuple.rankProfileOf q hq = [((c.rank ⟨0, by omega⟩ : Fin poolSize) : ℕ)] := by
-  have hq0 : q ∈ c.sets ⟨0, by omega⟩ := by
-    have := weak_mem_sets_zero_of_arity_one c h1 hq
-    simpa using this
-  rw [RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) q hq ⟨0, by omega⟩ hq0]
-  rw [RankTuple.rankProfile]
-  exact congrArg List.reverse (RankTuple.walkUp_arity_one c.toRankTuple h1
-    ⟨0, by omega⟩ rfl)
 
 end LeanNbadet.Determinize
