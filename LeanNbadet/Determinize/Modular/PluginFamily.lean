@@ -730,4 +730,33 @@ noncomputable def breakpointWithStandardFamily (σ : ModularSetup Q) (i0 : Fin �
     (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).store
       = backgroundStoreRule (Set.univ : Set Q) := rfl
 
+/-- The family DPA with the thesis-faithful parity encoding. -/
+noncomputable def pluginDPAFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) : DPA (RawState Q σ) Symbol where
+  tr := fun s x => s.finalStepFam p nba x dec σs
+  start := RawState.initFam p.store nba σ
+  prio := fun s x => s.prioFamFaithful p nba x dec
+
+@[simp] theorem pluginDPAFamFaithful_run_apply [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPAFamFaithful p nba dec σs).run w n
+      = RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [DA.run_succ, RawState.runFam_succ, ih]; rfl
+
+@[simp] theorem pluginDPAFamFaithful_prioSeq [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPAFamFaithful p nba dec σs).prioSeq w n
+      = RawState.prioFamFaithful
+          ((RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n))
+          p nba (w n) dec := by
+  rw [DPA.prioSeq, pluginDPAFamFaithful_run_apply]
+  rfl
+
 end LeanNbadet.Determinize

@@ -7,8 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.SccSetup
-public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
-public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.PluginFamily
 

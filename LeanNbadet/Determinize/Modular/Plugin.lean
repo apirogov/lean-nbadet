@@ -114,6 +114,31 @@ def standardRelocate {poolSize : ℕ} (c : MComponent Q poolSize) (wrong incomin
   simp only [standardRelocate]
   rw [Fin.lastCases_last]
 
+/-- Exact tracked set after standard relocation. -/
+lemma standardRelocate_Qt {poolSize : ℕ} (c : MComponent Q poolSize)
+    (wrong incoming : Set Q) (freshRank poolSize' : ℕ)
+    (hfresh : freshRank < poolSize') (hle : poolSize ≤ poolSize')
+    (hpoolFresh : poolSize ≤ freshRank) (hin : Disjoint incoming c.Qt) :
+    (standardRelocate c wrong incoming freshRank poolSize'
+      hfresh hle hpoolFresh hin).Qt = (c.Qt \ wrong) ∪ incoming := by
+  ext q
+  simp only [MComponent.Qt, Set.mem_iUnion, Set.mem_union, Set.mem_sdiff]
+  constructor
+  · rintro ⟨j, hj⟩
+    cases j using Fin.lastCases with
+    | last =>
+      right
+      simpa only [standardRelocate_sets_last] using hj
+    | cast j' =>
+      left
+      rw [standardRelocate_sets_castSucc] at hj
+      exact ⟨⟨j', hj.1⟩, hj.2⟩
+  · rintro (⟨⟨j, hq⟩, hnot⟩ | hin)
+    · exact ⟨Fin.castSucc j, by
+        rw [standardRelocate_sets_castSucc]
+        exact ⟨hq, hnot⟩⟩
+    · exact ⟨Fin.last c.arity, by rw [standardRelocate_sets_last]; exact hin⟩
+
 /-- Rank of a cast-successor position after standard relocation. -/
 lemma standardRelocate_rank_castSucc (c : MComponent Q poolSize)
     (wrong incoming : Set Q) (freshRank poolSize' : ℕ)

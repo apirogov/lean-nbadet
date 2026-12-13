@@ -134,6 +134,27 @@ lemma MergeSpec.grp_surj {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
     ∀ j ≤ σ.grpMax, ∃ i : Fin ps.length, σ.grp i = j :=
   grp_surj_of σ.ps_ne σ.grp σ.start0 σ.noSkip
 
+/-- The number of merged groups is at most the number of input entries. -/
+lemma MergeSpec.grpMax_succ_le_length {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
+    σ.grpMax + 1 ≤ ps.length := by
+  have hle : ∀ (n : ℕ) (h : n < ps.length), σ.grp ⟨n, h⟩ ≤ n := by
+    intro n
+    induction n with
+    | zero =>
+      intro h
+      have h0' : σ.grp ⟨0, h⟩ = 0 := σ.start0
+      omega
+    | succ m ih =>
+      intro h
+      have hm : m < ps.length := by omega
+      have hskip' : σ.grp ⟨m + 1, h⟩ ≤ σ.grp ⟨m, hm⟩ + 1 := σ.noSkip ⟨m, hm⟩ h
+      have hprev := ih hm
+      omega
+  have hL : (ps.length - 1 : ℕ) < ps.length := by have := σ.ps_ne; omega
+  have hgm : σ.grpMax = σ.grp ⟨ps.length - 1, hL⟩ := rfl
+  have hleL := hle (ps.length - 1) hL
+  omega
+
 /-- **One merged group (det:1151–1155):** the union of the member sets and
     the MINIMUM of the member ranks (`sInf` = the minimum; groups are
     nonempty by `grp_surj`). -/

@@ -10,6 +10,8 @@ public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
+public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 
 /-!
 # Generic thesis heuristic family: interface

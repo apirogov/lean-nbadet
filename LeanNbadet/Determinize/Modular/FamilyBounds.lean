@@ -71,6 +71,22 @@ lemma pruneCompFam_slice_length_le_card [Fintype Q]
   have h := length_le_card_of_pairwise_disjoint_nonempty _ hne hdisj
   simpa using h
 
+/-- The final tuple arity is at most the pruned slice length. -/
+lemma finalCompCFam_arity_le_prune [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
+    (s.finalCompCFam p nba x dec σs i).arity
+      ≤ (s.pruneCompFam p nba x dec i).slice.length := by
+  change (s.mergedFam p nba x dec σs i).length
+    ≤ (s.pruneCompFam p nba x dec i).slice.length
+  by_cases h : 0 < (s.pruneCompFam p nba x dec i).slice.length
+  · have hmerged := RawState.mergedPosFam s p nba x dec σs i h
+    rw [hmerged, mergeSlice_length]
+    exact MergeSpec.grpMax_succ_le_length _
+  · have hmerged := RawState.mergedNegFam s p nba x dec σs i h
+    rw [hmerged]
+    simp
+
 /-- A family final tuple's arity is at most `|Q|`. -/
 lemma finalCompCFam_arity_le_card [Fintype Q]
     (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)

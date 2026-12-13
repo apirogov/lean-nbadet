@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Soundness
+public import LeanNbadet.Determinize.Modular.FamilyBounds
 
 /-!
 # Breakpoint assembly: merge, priorities, and DPA language
@@ -25,27 +26,6 @@ open Set Cslib Automata
 variable {Q Symbol : Type*}
 
 namespace MergeSpec
-
-/-- The number of merged groups is at most the number of input entries. -/
-lemma grpMax_succ_le_length {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k) :
-    σ.grpMax + 1 ≤ ps.length := by
-  have hle : ∀ (n : ℕ) (h : n < ps.length), σ.grp ⟨n, h⟩ ≤ n := by
-    intro n
-    induction n with
-    | zero =>
-      intro h
-      have h0' : σ.grp ⟨0, h⟩ = 0 := σ.start0
-      omega
-    | succ m ih =>
-      intro h
-      have hm : m < ps.length := by omega
-      have hskip' : σ.grp ⟨m + 1, h⟩ ≤ σ.grp ⟨m, hm⟩ + 1 := σ.noSkip ⟨m, hm⟩ h
-      have hprev := ih hm
-      omega
-  have hL : (ps.length - 1 : ℕ) < ps.length := by have := σ.ps_ne; omega
-  have hgm : σ.grpMax = σ.grp ⟨ps.length - 1, hL⟩ := rfl
-  have hleL := hle (ps.length - 1) hL
-  omega
 
 end MergeSpec
 
@@ -129,22 +109,6 @@ lemma step_preSlice_filter_nonempty_length_le (nba : NA.Buchi Q Symbol)
       simp only [MComponent.step, MComponent.stepSet, hne, ite_false]
     rw [hentry]
     simp [MComponent.rightChild, hacc]
-
-/-- The final tuple arity is at most the pruned slice length. -/
-lemma finalCompCFam_arity_le_prune [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) (i : Fin σ.m) :
-    (s.finalCompCFam p nba x dec σs i).arity
-      ≤ (s.pruneCompFam p nba x dec i).slice.length := by
-  change (s.mergedFam p nba x dec σs i).length
-    ≤ (s.pruneCompFam p nba x dec i).slice.length
-  by_cases h : 0 < (s.pruneCompFam p nba x dec i).slice.length
-  · have hmerged := RawState.mergedPosFam s p nba x dec σs i h
-    rw [hmerged, mergeSlice_length]
-    exact MergeSpec.grpMax_succ_le_length _
-  · have hmerged := RawState.mergedNegFam s p nba x dec σs i h
-    rw [hmerged]
-    simp
 
 /-- The pruned slice length is the number of nonempty pre-slice entries. -/
 lemma prune_slice_length_eq_filter (ps : PreSlice Q) [Fintype Q]
