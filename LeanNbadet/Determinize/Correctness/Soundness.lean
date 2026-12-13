@@ -11,7 +11,6 @@ public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRedPieces
 public import LeanNbadet.Determinize.Correctness.Soundness.KNeverRed
-public import LeanNbadet.Determinize.Correctness.Soundness.Main
 
 /-!
 # Soundness (aggregator)

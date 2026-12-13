@@ -93,3 +93,60 @@ theorem determinizeG_accepts_iff_any [Fintype Q] [DecidableEq Q]
   exact hbridge.symm.trans hmod
 
 end LeanNbadet.Determinize.Completeness
+
+namespace LeanNbadet.Determinize.Packaging
+
+open Set Cslib Automata Filter
+open LeanNbadet.Determinize.Exec LeanNbadet.Determinize.Soundness
+
+variable {Q Symbol : Type*}
+
+/-- The base DPA accepts every NBA-accepted word, via the modular single-tuple
+construction. -/
+theorem determinizeG_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (σs : EMergeStrategy Q) (σsAbs : MergeStrategy Q) (hσ : StrategyCorr σs σsAbs)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)) w := by
+  have hne : nba.start.Nonempty :=
+    ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩
+  exact (Completeness.determinizeG_accepts_iff_any nba σs σsAbs hσ w hne htotal).mpr haccept
+
+/-- Executable Safra determinization accepts the NBA's language. -/
+theorem determinizeSafra_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+      (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba)) w :=
+  determinizeG_accepts nba (safraEMergeStrategy Q) (safraStrategy Q)
+    strategyCorr_safra htotal w haccept
+
+/-- Executable max-collapse determinization accepts the NBA's language. -/
+theorem determinizeMaxCollapse_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts
+      (determinizeG nba (maxCollapseEMergeStrategy (Q := Q)) (startSlice nba)
+        (startSlice_rank_lt nba)) w :=
+  determinizeG_accepts nba (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
+    strategyCorr_maxCollapse htotal w haccept
+
+/-- The identity executable DPA accepts every NBA-accepted word. -/
+theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w) :
+    ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w := by
+  have h := determinizeG_accepts nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
+    strategyCorr_identity htotal w haccept
+  rw [determinizeG_identity nba (startSlice nba) (startSlice_rank_lt nba)] at h
+  exact h
+
+end LeanNbadet.Determinize.Packaging

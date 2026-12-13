@@ -13,9 +13,6 @@ public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 public import LeanNbadet.Determinize.Correctness.Soundness.Engine
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
 public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
-public import LeanNbadet.Determinize.Correctness.Completeness.E3
-public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
-public import LeanNbadet.Determinize.Correctness.Completeness.ArityBridge
 public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Prelim.Konig
@@ -36,7 +33,6 @@ namespace LeanNbadet.Determinize
 
 open Set Cslib Automata Filter
 open LeanNbadet.Determinize.Exec
-open LeanNbadet.Determinize.Completeness
 open LeanNbadet.Determinize.Packaging
 
 variable {Q Symbol : Type*}

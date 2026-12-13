@@ -8,7 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Determinize.Correctness.ExecCorr
-public import LeanNbadet.Determinize.Correctness.Soundness
+public import LeanNbadet.Determinize.Correctness.Soundness.Basic
 
 /-!
 # The executable DPA is language-correct
@@ -39,59 +39,6 @@ open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*}
 
-
-/-- **The language level: `determinizeG` accepts the NBA's language**
-    (lem:nba_to_dpa, det:1424) for any compatible strategy pair.  The generic
-    mirror of `determinizeE_accepts`. -/
-theorem determinizeG_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (σs : EMergeStrategy Q) (σsAbs : MergeStrategy Q) (hσ : StrategyCorr σs σsAbs)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts (determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)) w := by
-  have hne : nba.start.Nonempty :=
-    ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩
-  obtain ⟨m, hio, heven, hno⟩ :=
-    nba_to_dpaσ nba σsAbs w haccept (initialMacroState nba hne)
-      (initialMacroState_hinit nba hne (acceptingRun_start nba w haccept))
-      (htrans_of_total nba htotal w)
-  have hprio := prioSeq_eq_pipeline_G nba σs σsAbs hσ htotal hne w
-  refine ⟨m, heven, ?_, ?_⟩
-  · rw [Filter.frequently_atTop]
-    intro j
-    obtain ⟨i, hi, hpi⟩ := hio j
-    exact ⟨i, hi, by rw [hprio i]; exact hpi⟩
-  · intro p hp hfreq
-    obtain ⟨i₀, hi₀⟩ := hno p hp
-    obtain ⟨i, hi, hpi⟩ := (Filter.frequently_atTop.mp hfreq) i₀
-    exact hi₀ i hi (by rw [← hprio i]; exact hpi)
-
-/-- **Executable Safra determinization accepts the NBA's language.** -/
-theorem determinizeSafra_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts
-      (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba)) w :=
-  determinizeG_accepts nba (safraEMergeStrategy Q) (safraStrategy Q)
-    strategyCorr_safra htotal w haccept
-
-/-- **Executable max-collapse determinization accepts the NBA's language.** -/
-theorem determinizeMaxCollapse_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts
-      (determinizeG nba (maxCollapseEMergeStrategy (Q := Q)) (startSlice nba)
-        (startSlice_rank_lt nba)) w :=
-  determinizeG_accepts nba (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
-    strategyCorr_maxCollapse htotal w haccept
 
 /-! ## The identity specialization
 
@@ -305,19 +252,5 @@ lemma run_sliceValid [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     have h3 := hc.sets_eq j (by rw [hc.arity_eq]; exact hj) hj
     rw [← h2, ← h3] at h1
     exact Finset.disjoint_coe.mp h1
-
-/-- **The executable identity DPA accepts the NBA's language**
-    (`determinizeG_accepts` at the identity pair). -/
-theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)) w := by
-  have h := determinizeG_accepts nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
-    strategyCorr_identity htotal w haccept
-  rw [determinizeG_identity nba (startSlice nba) (startSlice_rank_lt nba)] at h
-  exact h
 
 end LeanNbadet.Determinize.Packaging

@@ -6,9 +6,6 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Correctness.Completeness.ArityBridge
-public import LeanNbadet.Determinize.Correctness.Completeness.E3
-public import LeanNbadet.Determinize.Correctness.Completeness.E3σ
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.StateCount
 public import LeanNbadet.Determinize.Modular.SingleBridge
@@ -17,8 +14,6 @@ public import LeanNbadet.Determinize.Modular.SingleBridge
 # completeness — main theorems (`lem:dpa_to_nba`, det:1536–1953)
 
 ## Contents
-- `arity_succ_gt_of`/`regime_of_witness`: the witness → regime bridge, and
-  their σ-general forms `arity_succ_gt_ofσ`/`regime_of_witnessσ`.
 - `determinizeE_complete` (`lem:dpa_to_nba`) and `determinizeE_accepts_iff`.
 - `determinizeG_complete` (generic over `StrategyCorr`) and the Safra /
   max-collapse completeness instances.
@@ -39,75 +34,6 @@ variable {Q Symbol : Type*}
 universe u v
 
 attribute [local instance] Classical.propDecidable
-
-/-- **The Regime from the DPA-acceptance witness** (the E0 → E2/E3 bridge):
-    the smallest i.o.-green/finitely-red rank `k` of
-    `exists_rank_witness`, taken at a GREEN time `i₀`, is a component rank
-    (`green_lt_poolSize`), and it persists by the `arity_succ_gt_of`
-    induction. -/
-theorem regime_of_witnessσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k : ℕ}
-    (hgreen_io : ∃ᶠ n in atTop, (pipePruneσ nba σs hne htotal w n).domRank = k
-      ∧ k ∈ (pipePruneσ nba σs hne htotal w n).green)
-    (hno_ev : ∀ᶠ n in atTop, ∀ r, r ∈ (pipePruneσ nba σs hne htotal w n).green
-      ∪ (pipePruneσ nba σs hne htotal w n).red → k ≤ r)
-    (hred0 : k = 0 → ∀ n, k ∉ (pipePruneσ nba σs hne htotal w n).red)
-    (hred_ev : 0 < k → ∀ᶠ n in atTop, k ∉ (pipePruneσ nba σs hne htotal w n).red) :
-    ∃ i₀, Regimeσ nba σs hne htotal w k i₀ := by
-  obtain ⟨N₂, hN₂⟩ := Filter.eventually_atTop.mp hno_ev
-  obtain ⟨N₄, hN₄⟩ : ∃ N, ∀ n ≥ N, k ∉ (pipePruneσ nba σs hne htotal w n).red := by
-    by_cases hk0 : k = 0
-    · exact ⟨0, fun n _ => hred0 hk0 n⟩
-    · exact Filter.eventually_atTop.mp (hred_ev (Nat.pos_of_ne_zero hk0))
-  have hfreq : ∃ᶠ n in atTop, ((pipePruneσ nba σs hne htotal w n).domRank = k
-      ∧ k ∈ (pipePruneσ nba σs hne htotal w n).green) ∧ max (max N₂ N₄) 1 ≤ n :=
-    hgreen_io.and_eventually (Filter.eventually_atTop.mpr ⟨max (max N₂ N₄) 1, fun n hn => hn⟩)
-  obtain ⟨i₀, ⟨hdom0, hgreen0⟩, hi₀_ge⟩ := hfreq.exists
-  have hi₀ : 1 ≤ i₀ := le_trans (Nat.le_max_right (max N₂ N₄) 1) hi₀_ge
-  have hi₀N₂ : N₂ ≤ i₀ :=
-    le_trans (le_trans (Nat.le_max_left N₂ N₄) (Nat.le_max_left _ _)) hi₀_ge
-  have hi₀N₄ : N₄ ≤ i₀ :=
-    le_trans (le_trans (Nat.le_max_right N₂ N₄) (Nat.le_max_left _ _)) hi₀_ge
-  have hk_pool : k < (pipeSeqσ nba σs hne htotal w i₀).poolSize :=
-    green_lt_poolSize nba ((pipeSeqσ nba σs hne htotal w i₀).comp) (w i₀)
-      (by simpa only [pipePruneσ] using hgreen0)
-  have hpar : (pipeSeqσ nba σs hne htotal w i₀).comp.arity
-      = (pipeSeqσ nba σs hne htotal w i₀).poolSize := by
-    simpa only [pipeSeqσ] using macroStateSeqσ_poolSize_eq_arity nba (σs)
-      (initialMacroState nba hne) w (htrans_of_total nba htotal w) i₀ hi₀
-  have hk_card : k < Fintype.card Q := by
-    have hle := Component.arity_le_card (pipeSeqσ nba σs hne htotal w i₀).comp
-    omega
-  have hlt0 : k < (pipeSeqσ nba σs hne htotal w i₀).comp.arity := by
-    omega
-  have hlt : ∀ i ≥ i₀, k < (pipeSeqσ nba σs hne htotal w i).comp.arity := by
-    intro i hi
-    obtain ⟨d, rfl⟩ : ∃ d, i = i₀ + d := ⟨i - i₀, by omega⟩
-    induction d with
-    | zero => simpa using hlt0
-    | succ d ih =>
-      have hno : ∀ r, r < k → r ∉ (pipePruneσ nba σs hne htotal w (i₀ + d)).green
-          ∪ (pipePruneσ nba σs hne htotal w (i₀ + d)).red := by
-        intro r hr hmem
-        have := hN₂ (i₀ + d) (by omega) r (by simpa only [pipePruneσ] using hmem)
-        omega
-      have hk_nred : k ∉ (pipePruneσ nba σs hne htotal w (i₀ + d)).red :=
-        hN₄ (i₀ + d) (by omega)
-      have hstep := arity_succ_gt_ofσ nba σs hne htotal w (k := k) (i := i₀ + d) (by omega)
-        (by simpa only [pipePruneσ] using hno) (by simpa only [pipePruneσ] using hk_nred)
-        (ih (by omega))
-      simpa only [Nat.add_succ] using hstep
-  exact ⟨i₀,
-    { hi₀ := hi₀
-    , hlt := hlt
-    , hk_card := hk_card
-    , hno_small := fun i hi r hr hmem => by
-        have := hN₂ i (by omega) r (by simpa only [pipePruneσ] using hmem)
-        omega
-    , hk_nred := fun i hi => hN₄ i (by omega)
-    , hgreen := hgreen_io.mono (fun n hn => by simpa only [pipePruneσ] using hn.2) }⟩
 
 /-- **The σ-general `lem:dpa_to_nba`:** if the executable DPA for a
     `StrategyCorr` pair accepts `w`, then the NBA accepts `w`. -/
