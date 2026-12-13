@@ -106,10 +106,12 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   without start-nonempty or totality assumptions.  Concrete identity, Safra,
   and max-collapse totalized corollaries are included.
 - **Consumer-facing canonical entry point** (`Modular/NbaToDpa.lean`):
-  `nbaToDpa` uses `totalizeStart`, `extSetupE`, and `heuristicKinds`, so no
-  plumbing hypotheses are needed for the canonical path.  `nbaToDpa_language`,
-  `_identity`, `_safra`, and `_maxCollapse` prove language equivalence for
-  every finite NBA and compatible merge strategy.  Custom setups and rule
+  `nbaToDpa` is the executable modular DPA `MacroStateE.mDPAE` over
+  `totalizeStart` and `extSetupE`, so no plumbing hypotheses are needed for the
+  canonical path.  `nbaToDpa_language`, `_identity`, `_safra`, and
+  `_maxCollapse` are direct specializations of the refined executable modular
+  theorem `mDPAE_language`, whose only correctness engine is the abstract
+  modular theorem `modular_language_of_nonempty_total`.  Custom setups and rule
   dispatches remain available through `executableHeuristic_language_generic`,
   with explicit SCC-preservation and admissibility proofs.  `nbaToDpa_language_eq`
   states the same result at the CSLib `ωAcceptor.language` level, and

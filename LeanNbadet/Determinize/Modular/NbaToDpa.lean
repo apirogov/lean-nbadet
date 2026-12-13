@@ -11,15 +11,22 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 /-!
 # Consumer-facing NBA → DPA entry point
 
-`nbaToDpa` is the canonical, totalized per-SCC heuristic determinization.  It
-uses `totalizeStart`, the extended SCC setup, and the canonical admissible
-heuristic dispatch, so consumers do not need to provide SCC preservation,
-start-nonempty, totality, or admissibility hypotheses.
+`nbaToDpa` is the canonical, totalized executable modular determinization.  It
+uses `totalizeStart`, the extended SCC setup, and the executable modular DPA
+`MacroStateE.mDPAE`, so consumers do not need to provide SCC preservation,
+start-nonempty, or totality hypotheses.
 
-The language theorem `nbaToDpa_language` is the friendly alias of
-`executableHeuristic_language_total_any`.  Custom setups and dispatches are
-available through `executableHeuristic_language_generic`; they still require
-explicit SCC-preservation and admissibility proofs.
+The language theorem `nbaToDpa_language` is a direct specialization of the
+refined executable modular theorem `mDPAE_language`, which in turn is derived
+from the abstract modular theorem `modular_language_of_nonempty_total` by
+priority-sequence congruence.  Thus the executable entry point reuses the
+abstract correctness engine rather than a separate one.
+
+Custom setups and rule dispatches remain available through
+`executableHeuristic_language_generic`; they still require explicit
+SCC-preservation and admissibility proofs.  `nbaToDpaWithOptions` keeps the
+per-tuple heuristic dispatch for users who want the breakpoint and
+deterministic-SCC optimizations.
 -/
 
 @[expose] public section
@@ -31,13 +38,13 @@ open LeanNbadet.Determinize.Exec
 
 variable {Q Symbol : Type*}
 
-/-- Canonical executable NBA → DPA construction, with the extended SCC setup
-and canonical heuristic dispatch, totalized over `Option Q`. -/
+/-- Canonical executable NBA → DPA construction: the executable modular DPA
+over the totalized extended SCC setup. -/
 noncomputable def nbaToDpa [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    (σsE : EMergeStrategy (Option Q)) :=
-  familyDPAEFaithfulStrategy (extSetupE (totalizeStart nba))
-    (totalizedStartE nba) (heuristicKinds (totalizeStart nba))
-    (totalizedSucc nba) (totalizedAcceptE nba) σsE
+    (σsE : EMergeStrategy (Option Q)) :
+    DPA (MacroStateE (Option Q) (extSetupE (totalizeStart nba))) Symbol :=
+  MacroStateE.mDPAE (totalizedStartE nba) (totalizedSucc nba) (totalizedAcceptE nba)
+    σsE (extSetupE (totalizeStart nba))
 
 /-- **NBA → DPA language equivalence.**  For every finite NBA, the canonical
 `nbaToDpa` construction accepts exactly the NBA's words, for any compatible
@@ -45,8 +52,16 @@ merge strategy.  No start-nonempty or totality hypothesis is required. -/
 theorem nbaToDpa_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (σsE : EMergeStrategy (Option Q)) (σsAbs : MergeStrategy (Option Q))
     (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol) :
-    ωAcceptor.Accepts (nbaToDpa nba σsE) w ↔ ωAcceptor.Accepts nba w :=
-  executableHeuristic_language_total_any nba σsE σsAbs hσ w
+    ωAcceptor.Accepts (nbaToDpa nba σsE) w ↔ ωAcceptor.Accepts nba w := by
+  have hmod := mDPAE_language (Q := Option Q)
+    (σ := extSetupE (totalizeStart nba))
+    (nba := totalizeStart nba)
+    (startE := totalizedStartE nba)
+    (totalizedStartE_coe nba) (totalizedSucc nba) (totalizedSucc_mem nba)
+    (totalizedAcceptE nba) (totalizedAcceptE_coe nba) σsE σsAbs hσ
+    (totalizeStart_start_nonempty nba) (totalizeStart_total nba)
+    (by rw [extSetupE_toSetup]; exact extSetup_sccPreserving (totalizeStart nba)) w
+  exact hmod.trans (totalizeStart_accepts_iff nba w)
 
 /-- Identity merge specialization of `nbaToDpa_language`. -/
 theorem nbaToDpa_identity [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
