@@ -123,6 +123,7 @@ public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.RankPrune
 public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.RegimeDefs
+public import LeanNbadet.Determinize.Modular.RejectingBridge
 public import LeanNbadet.Determinize.Modular.Relocate
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.Rule
