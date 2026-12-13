@@ -52,6 +52,21 @@ def AdmissibleFamily (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (p.component.ruleOf i = acceptingBreakpointComponentRule (σ.prt i) ∧
           σ.prt i ⊆ nba.accept)
 
+/-- Rule-dispatch admissibility, independent of the store implementation. -/
+structure AdmissibleRuleCases (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (p : PluginFamily Q Symbol σ) : Prop where
+  /-- Per-tuple rule dispatch. -/
+  ruleCases : ∀ i : Fin σ.m,
+    p.component.ruleOf i = standardComponentRule ∨
+      (p.component.ruleOf i = deterministicComponentRule ∧
+        DeterministicOnIn nba (σ.prt i)) ∨
+      (p.component.ruleOf i = acceptingBreakpointComponentRule (σ.prt i) ∧
+        σ.prt i ⊆ nba.accept)
+
+/-- Every store-bearing admissible family has rule-case admissibility. -/
+instance : Coe (AdmissibleFamily nba σ p) (AdmissibleRuleCases nba σ p) :=
+  ⟨fun h => ⟨h.2⟩⟩
+
 namespace AdmissibleFamily
 
 variable {nba : NA.Buchi Q Symbol} {σ : ModularSetup Q}
@@ -153,7 +168,7 @@ lemma exists_mem_prt_of_scc (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
 /-- Every admissible family has bounded observable signal ranks. -/
 lemma signalsBoundedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (h : AdmissibleFamily nba σ p) :
+    (h : AdmissibleRuleCases nba σ p) :
     SignalsBounded p nba := by
   intro s x dec i r hr
   have hinput : r ∈ (s.relocCompFam p nba x i).toPreSlice.map (·.r) →
@@ -201,7 +216,7 @@ lemma signalsBoundedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
 standard finite bound. -/
 lemma existsMKFamEventOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h : AdmissibleRuleCases nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) :
     ∃ k : ℕ, k < 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 2 ∧
       (∀ᶠ n in atTop,
@@ -250,7 +265,7 @@ lemma initFam_tracked_of_admissible (nba : NA.Buchi Q Symbol)
 set. -/
 lemma relocCompFamQtSubsetPrtOfAdmissible (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol)
+    (h : AdmissibleRuleCases nba σ p) (s : RawState Q σ) (x : Symbol)
     (j : Fin σ.m) :
     (s.relocCompFam p nba x j).Qt ⊆ σ.prt j := by
   rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _hacc⟩
@@ -278,7 +293,7 @@ lemma relocCompFamQtSubsetPrtOfAdmissible (nba : NA.Buchi Q Symbol)
 set. -/
 lemma runFamCompsQtSubsetPrtOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (h : AdmissibleRuleCases nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j : Fin σ.m) :
     ∀ n, ((RawState.runFam p nba dec σs
       (RawState.initFam p.store nba σ) w n).comps j).Qt ⊆ σ.prt j := by
@@ -321,7 +336,7 @@ lemma runFamTrackedOfFacts [Fintype Q] (nba : NA.Buchi Q Symbol)
     tuple or stored in the background, from the supplied facts. -/
 lemma runFamMemCompOrStoreOfFacts [Fintype Q]
     (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleRuleCases nba σ p)
     (hfacts : FamilyFacts nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
     (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
@@ -348,7 +363,7 @@ lemma runFamMemCompOrStoreOfFacts [Fintype Q]
 admissible rule. -/
 lemma stepCompFamQtOfMemCompOfAdmissible
     (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleRuleCases nba σ p)
     (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {q q' : Q}
     (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
     q' ∈ (s.stepCompFam p nba x i).Qt := by
@@ -366,7 +381,7 @@ lemma stepCompFamQtOfMemCompOfAdmissible
 tuple enters that tuple. -/
 lemma relocCompOfReleasedOfAdmissible (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol) {q : Q}
+    (h : AdmissibleRuleCases nba σ p) (s : RawState Q σ) (x : Symbol) {q : Q}
     (hq : q ∈ ⋃ i, (s.relocCompStoreFam p nba x i).2.2) :
     ∃ j : Fin σ.m, q ∈ (s.relocCompFam p nba x j).Qt := by
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
@@ -381,7 +396,7 @@ lemma relocCompOfReleasedOfAdmissible (nba : NA.Buchi Q Symbol)
 any admissible rule. -/
 lemma relocCompOfMemStepOfMemPrtOfAdmissible
     (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleRuleCases nba σ p)
     (s : RawState Q σ) (x : Symbol) (j : Fin σ.m) {q' : Q}
     (hj : q' ∈ (s.stepCompFam p nba x j).Qt) (hprt : q' ∈ σ.prt j) :
     q' ∈ (s.relocCompFam p nba x j).Qt := by
@@ -410,7 +425,7 @@ lemma relocCompOfMemStepOfMemPrtOfAdmissible
 is deferred to the background store. -/
 lemma snewRelocOrStoreOfAdmissible (nba : NA.Buchi Q Symbol)
     {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (h : AdmissibleFamily nba σ p) (s : RawState Q σ) (x : Symbol)
+    (h : AdmissibleRuleCases nba σ p) (s : RawState Q σ) (x : Symbol)
     (j : Fin σ.m) {q : Q} (hnew : q ∈ s.SnewFam p nba x j) :
     q ∈ (s.relocCompFam p nba x j).Qt ∨
       q ∈ (s.relocStateFam p nba x).store := by
@@ -541,7 +556,7 @@ lemma runFamMemCompOrStoreOfMemPrtOfAdmissible [Fintype Q]
 for any admissible rule. -/
 lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible
     (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleRuleCases nba σ p)
     (s : RawState Q σ) (x : Symbol) (i : Fin σ.m) {q q' : Q}
     (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') (hprt : q' ∈ σ.prt i) :
     q' ∈ (s.relocCompFam p nba x i).Qt := by
@@ -557,7 +572,7 @@ lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible
 an admissible family. -/
 lemma runFamMemCompOfMemPrtFromOfAdmissible [Fintype Q]
     (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (h : AdmissibleFamily nba σ p)
+    {p : PluginFamily Q Symbol σ} (h : AdmissibleRuleCases nba σ p)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (s0 : RawState Q σ) {u : ℕ → Q}
     (i : Fin σ.m) (N : ℕ)
