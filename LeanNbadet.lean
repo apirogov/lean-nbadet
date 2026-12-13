@@ -133,6 +133,7 @@ public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.Setup
 public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.State
+public import LeanNbadet.Determinize.Modular.StoreFacts
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TerminalRegime
 public import LeanNbadet.Determinize.Modular.Transfer

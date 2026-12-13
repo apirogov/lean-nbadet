@@ -114,8 +114,8 @@ language theorems must be derived from the framework, not from a second engine.
 
 ### A0 — branch and baseline
 
-- [ ] `git checkout -b unify/store-parametric`
-- [ ] Record `lake build` and `scripts/check-quality.sh` green at the current
+- [x] `git checkout -b unify/store-parametric`
+- [x] Record `lake build` and `scripts/check-quality.sh` green at the current
       `main` commit.
 - [ ] Write down the current capstone statements that must survive:
   `modular_language_of_nonempty_total`, `modular_language_scc`,
@@ -129,12 +129,16 @@ language theorems must be derived from the framework, not from a second engine.
 Move the following to a low module (`Modular/Dpa.lean` or a new
 `Modular/Tracking.lean`) so they survive later deletions:
 
-- [ ] `mRun_tracks_from`, `mRun_tracks`;
-- [ ] `mReachFromStart_of_Qs`, `exists_predecessor_mRun_of_mem_Qs_next`;
-- [ ] any `mInit_Qs` / initial-tracking helper they need.
-- [ ] `lake build`; commit `Extract modular tracking lemmas`.
+- [x] `mRun_tracks_from`, `mRun_tracks`; (already below the deletion set)
+- [x] `mReachFromStart_of_Qs`, `exists_predecessor_mRun_of_mem_Qs_next`;
+      (already below the deletion set)
+- [x] any `mInit_Qs` / initial-tracking helper they need.
+- [x] `lake build`; tracking already extracted in effect.
 
 ### A2 — introduce the store-facts interface
+
+Progress: `Modular/StoreFacts.lean` now provides `initFam_tracked_of_init`
+and the background / rejecting / empty initial-tracking instances.
 
 Add a small structure in `Modular/RuleDefs.lean` or `Modular/Admissibility.lean`:
 
