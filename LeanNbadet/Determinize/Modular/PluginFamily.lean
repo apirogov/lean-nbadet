@@ -25,7 +25,7 @@ that the whole layer projects back to the existing one.
 
 `deterministicPluginFamily` is used by the deterministic-SCC correctness layer,
 and the kind-generic executable correctness theorem for arbitrary families lives
-in `HeuristicComposition/Executable.lean`.
+in `LeanNbadetExec/HeuristicComposition/Executable.lean`.
 -/
 
 @[expose] public section

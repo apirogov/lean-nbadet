@@ -14,8 +14,9 @@ is the current architecture/remaining-work note.
 
 ## Status (Dec 14 2026)
 
-**76,271 lines across 145 library modules** (plus 7 test modules outside the
-library).  Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
+**71,567 lines across 135 abstract library modules**, plus a **4,707-line,
+10-module `LeanNbadetExec` companion** and 7 test modules outside the library.
+Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
 **0 errors, 0 warnings, 0 sorries, no project-specific axioms, zero
 `native_decide`**.  The pinned gate (`scripts/check-quality.sh`) also runs the
@@ -105,8 +106,8 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   disjointness, so no settledness hypothesis remains.  The proof chain lives
   in `Modular/HeuristicComposition/Generic/`; the canonical family definitions
   are in `HeuristicComposition/HeuristicFamilyDefs.lean`.
-- **Executable heuristic family** (`Modular/HeuristicSoundness.lean`,
-  `Modular/HeuristicComposition/Executable.lean`): the executable modular DPA
+- **Executable heuristic family** (`LeanNbadetExec/HeuristicSoundness.lean`,
+  `LeanNbadetExec/HeuristicComposition/Executable.lean`): the executable modular DPA
   is bridged to the abstract heuristic family for arbitrary executable setups,
   per-tuple rule dispatches, abstract plugin families, and compatible merge
   strategies.  The corrected accepting-breakpoint rule uses the thesis
@@ -116,7 +117,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   every admissible executable setup and compatible merge strategy, the latter
   without start-nonempty or totality assumptions.  Concrete identity, Safra,
   and max-collapse totalized corollaries are included.
-- **Consumer-facing canonical entry point** (`Modular/NbaToDpa.lean`):
+- **Consumer-facing canonical entry point** (`LeanNbadetExec/NbaToDpa.lean`):
   `nbaToDpa` is the executable modular DPA `MacroStateE.mDPAE` over
   `totalizeStart` and `extSetupE`, so no plumbing hypotheses are needed for the
   canonical path.  `nbaToDpa_language`, `_identity`, `_safra`, and
@@ -173,7 +174,8 @@ integration checklist, and the optional cleanup list.
 
 ```bash
 cd lean-nbadet
-lake build                         # full library (root imports every module)
+lake build                         # abstract library + executable companion
+lake build LeanNbadetExec          # executable companion only
 lake build LeanNbadet.Determinize.Correctness.Completeness  # completeness half
 scripts/check-quality.sh           # build + tests + strict CSLib gates
 scripts/install-hooks.sh           # install the tracked pre-commit gate
@@ -181,7 +183,8 @@ scripts/install-hooks.sh           # install the tracked pre-commit gate
 
 First build fetches `cslib` (pinned git dep) and reuses the mathlib cache.
 The quality gate also runs `lake test` and the public-API-preserving
-`lake shake --keep-public --keep-implied --keep-prefix LeanNbadet`.  CI runs
+`lake shake --keep-public --keep-implied --keep-prefix LeanNbadet LeanNbadetExec`.
+CI runs
 the same gate (`.github/workflows/lean_action_ci.yml`).  Workflow rules in
 [`AGENTS.md`](./AGENTS.md) (mandatory build-after-every-edit).
 
@@ -196,8 +199,15 @@ lean-nbadet/
 ├── PLAN.md                           # roadmap and architecture notes
 ├── DEVIATIONS.md, DEPS.md            # design deviations and dependency pins
 ├── scripts/                          # quality gate + init-import check
+├── LeanNbadetExec.lean               # executable companion root
+├── LeanNbadetExec/                   # executable mirror (companion library)
+│   ├── Exec, ExecState, ExecGate     # Finset mirror, executable gate
+│   ├── Rule, HeuristicSoundness*     # rule kinds, run/priority correspondence
+│   ├── HeuristicComposition/         # executable heuristic capstones
+│   ├── NbaToDpa                      # consumer entry point
+│   └── ZeroRedBuffer                 # concrete counterexample
 ├── LeanNbadetTests/                  # executable demos + sanity/regression
-└── LeanNbadet/
+└── LeanNbadet/                       # abstract library (no companion imports)
     ├── Automata/                     # DPA model and acceptance
     ├── Prelim/                       # König, reduced split trees
     └── Determinize/
@@ -213,12 +223,24 @@ lean-nbadet/
         ├── Exec/                       # executable base mirror + strategies
         └── Modular/                    # abstract modular construction
             ├── Setup, State, Relocate, Transition, Dpa, Scc, SccSetup
-            ├── Plugin*, Rule*, Admissibility, AdmissibleLanguage
+            ├── Plugin*, Admissibility, AdmissibleLanguage
             ├── Deterministic*, BreakpointCorrectness*, HeuristicFamily*
-            ├── HeuristicComposition/   # generic engine + executable capstones
-            ├── Exec, ExecGate, NbaToDpa, TotalizeStart
+            ├── HeuristicComposition/   # generic engine
+            ├── EmptyStore, TotalizeStart
             └── ModularLanguage         # modular language capstones
 ```
+
+**Abstract/concrete separation.**  `LeanNbadet/` is the abstract library: the
+store-parametric plugin family, the obligations-based admissibility interface,
+the generic language engine, the base/modular language theorems, and the
+finite-DPA size bound.  `LeanNbadetExec/` is the companion executable mirror:
+the `Finset`/`List` family DPA, the rule-kind interpreter, and the `nbaToDpa`
+consumer API.  The companion imports the abstract library; nothing in the
+abstract library imports the companion, so the abstract theorem surface can be
+reviewed and upstreamed independently.  The refinement relation between the
+two layers is `mDPAE_language` (executable `mDPAE` versus the abstract family
+DPA, for every compatible executable strategy), with `nbaToDpa_language` as its
+packaged consumer form.
 
 The full layer-by-layer ownership table is in
 [`THESIS_MAP.md`](./THESIS_MAP.md#8-module-ownership-map).

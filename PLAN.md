@@ -2,7 +2,8 @@
 
 ## Status (Dec 14 2026)
 
-- **76,271 lines across 145 library modules** in `LeanNbadet/`.
+- **71,567 lines across 135 abstract library modules** in `LeanNbadet/`.
+- **4,707 lines across 10 modules** in the executable companion `LeanNbadetExec/`.
 - **7 test modules, 1,410 lines**, in the separate `LeanNbadetTests/` library.
 - `scripts/check-quality.sh` is green: 0 errors, 0 warnings, 0 sorries, no
   project-specific axioms, no `native_decide`, and no `maxHeartbeats`
@@ -41,15 +42,15 @@ HeuristicComposition/Generic    -- ONE proof engine
         |                          -> mDPA_single_language / SingleBridge
         |
         v
-executable correspondence -> mDPAE / executableHeuristic -> nbaToDpa
+LeanNbadetExec (companion) -> mDPAE / executableHeuristic -> nbaToDpa
 ```
 
 The main layers are:
 
 ```
-LeanNbadet/
-  Automata/                 DPA model, acceptance, omega-language bridge
-  Prelim/                   König, reduced split trees
+LeanNbadet/                   abstract library
+  Automata/                   DPA model, acceptance, omega-language bridge
+  Prelim/                     König, reduced split trees
   Determinize/
     Data* Pipeline MergeTheory Normalize* PruneFacts Prune/*
     MergeTransport ComponentOf RankShift StateCount
@@ -59,8 +60,13 @@ LeanNbadet/
     Exec/                     Finset mirror of the base pipeline/strategies
     Modular/                  setups, relocation, transition, SCCs,
                               store/rule interfaces, admissibility,
-                              the generic engine, executable family,
-                              NbaToDpa, public modular capstones
+                              the generic engine, public modular capstones,
+                              EmptyStore (no-buffer base instance)
+LeanNbadetExec/               executable companion
+  Exec, ExecState, ExecGate   Finset family mirror and executable gate
+  Rule, HeuristicSoundness*   rule-kind interpreter and correspondence
+  HeuristicComposition/       executable heuristic capstones
+  NbaToDpa, ZeroRedBuffer     consumer surface and concrete counterexample
 LeanNbadetTests/              demos, sanity checks, regression probes
 ```
 
@@ -70,7 +76,16 @@ capstone interface, not a proof engine.  The executable path reuses the
 abstract theorems through priority-sequence congruence
 (`dpa_accepts_congr_prioSeq`), not through a second language proof.
 
-The current public consumer surface is `Modular/NbaToDpa.lean`:
+**Abstract/concrete separation.**  `LeanNbadet` is the abstract library and
+does not import `LeanNbadetExec`.  The companion depends only on the abstract
+library and holds the executable mirror, its correspondence proofs, and the
+`nbaToDpa` consumer API.  The refinement relation is `mDPAE_language` (the
+executable `mDPAE` against the abstract family DPA for every compatible
+executable strategy); `nbaToDpa_language` is the packaged version, and the
+finite-DPA size bound remains with the abstract base completeness theorem in
+`Correctness/Completeness/Main.lean`.
+
+The current public consumer surface is `LeanNbadetExec/NbaToDpa.lean`:
 `nbaToDpa`, `nbaToDpa_language`, `nbaToDpa_language_eq`, the three strategy
 specializations, and `nbaToDpaWithOptions`.  Custom setups remain available
 through `executableHeuristic_language_generic` with explicit
@@ -90,6 +105,10 @@ through `executableHeuristic_language_generic` with explicit
   (`ProfileMonoReloc`, `TerminalRegime`, `FamilyProfile`, `FamilyRegime`).
 - The executable family mirror is bridged to the abstract engine for arbitrary
   setups, rule dispatches, and compatible merge strategies.
+- The executable mirror (`mDPAE`, the rule-kind interpreter, the correspondence
+  proofs, and `nbaToDpa`) moved to the `LeanNbadetExec` companion library.
+  `LeanNbadet` no longer imports it; the refinement relation `mDPAE_language`
+  connects the two layers.
 
 ## Remaining work
 
@@ -104,7 +123,9 @@ U9 is the only remaining upstream task:
 
 - decide the final namespace/module names (`LeanNbadet.*` → `Cslib.*` or a
   dedicated CSLib subtree) with the CSLib maintainers;
-- freeze the public surface and split the work into reviewable PRs;
+- freeze the public surface and split the work into reviewable PRs (the
+  abstract `LeanNbadet` surface is independent of the `LeanNbadetExec`
+  companion, so they can be reviewed separately);
 - write a short porting note covering the abstract, modular, executable, and
   consumer APIs;
 - re-run the complete quality gate after the move.

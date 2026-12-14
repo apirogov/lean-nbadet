@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.PluginFamily
-public import LeanNbadet.Determinize.Modular.Exec
+public import LeanNbadetExec.Exec
 
 /-!
 # Per-tuple heuristic rules

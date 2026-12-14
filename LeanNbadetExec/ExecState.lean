@@ -6,8 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.Rule
-public import LeanNbadet.Determinize.Modular.Exec
+public import LeanNbadetExec.Rule
+public import LeanNbadetExec.Exec
 public import LeanNbadet.Determinize.Data.MComponent
 
 /-!

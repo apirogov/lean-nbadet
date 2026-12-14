@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
+public import LeanNbadetExec.HeuristicComposition.Executable
 
 /-!
 # Consumer-facing NBA → DPA entry point

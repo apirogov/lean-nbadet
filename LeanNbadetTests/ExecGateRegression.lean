@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.ExecGate
+public import LeanNbadetExec.ExecGate
 
 /-!
 # Executable modular gate regressions
@@ -14,7 +14,7 @@ public import LeanNbadet.Determinize.Modular.ExecGate
 Concrete two-SCC regression automaton, its executable DPA language theorems for
 the three merge strategies, and their comparison with the base construction.
 The reusable SCC setup and generic executable theorems stay in
-`Modular/ExecGate.lean`.
+`LeanNbadetExec/ExecGate.lean`.
 -/
 
 @[expose] public section

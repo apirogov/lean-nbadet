@@ -6,8 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Core
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Correspondence
+public import LeanNbadetExec.HeuristicSoundness.Core
+public import LeanNbadetExec.HeuristicSoundness.Correspondence
 
 /-!
 # Soundness of the deterministic and breakpoint component heuristics

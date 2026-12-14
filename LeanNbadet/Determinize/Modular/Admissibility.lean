@@ -30,7 +30,7 @@ three thesis rules (standard, deterministic-SCC, accepting breakpoint); it is
 used only to build `AdmissibleFamily` instances and never as the language
 theorem hypothesis.
 
-This module is imported by `HeuristicComposition/Executable`,
+This module is imported by `LeanNbadetExec/HeuristicComposition/Executable`,
 `Modular/EmptyStore`, `Modular/RejectingBridge`, and the top-level aggregator.
 It depends on `FamilyProfile` for the profile API, so it is not a lightweight,
 dependency-free interface.

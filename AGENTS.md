@@ -8,9 +8,11 @@ After EVERY edit to a `.lean` file, you MUST run a build BEFORE doing anything e
 lake build 2>&1 | tee /tmp/build_check.log
 ```
 
-(The ROOT target `LeanNbadet` imports every module.  Do NOT use the old
-`…Correctness.Soundness` target: it does NOT import `Exec`, `Packaging`,
-or `Completeness`, so those files could be broken while the check passes.)
+(The default targets build the abstract root `LeanNbadet` and the executable
+companion `LeanNbadetExec`; both roots import every module of their library.
+Do NOT use the old `…Correctness.Soundness` target: it does NOT import
+`Exec`, `Packaging`, or `Completeness`, so those files could be broken while
+the check passes.)
 
 Then check:
 ```bash

@@ -1,6 +1,6 @@
 name = "LeanNbadet"
 version = "0.1.0"
-defaultTargets = ["LeanNbadet"]
+defaultTargets = ["LeanNbadet", "LeanNbadetExec"]
 testDriver = "LeanNbadetTests"
 
 # CSLib-standard strict linters (pinned quality gate; see AGENTS.md).
@@ -9,14 +9,24 @@ weak.linter.mathlibStandardSet = true
 
 [[lean_lib]]
 name = "LeanNbadet"
-# Build every library module (the test-driver files live outside this tree).
+# Build every abstract library module (the test-driver files live outside this
+# tree, and the executable mirror lives in the LeanNbadetExec companion).
 globs = ["LeanNbadet", "LeanNbadet.+"]
+
+# Executable companion: the `Finset`/`List` mirror of the modular construction,
+# its refinement/correspondence theorems, and the `nbaToDpa` consumer surface.
+# It depends on the abstract library; nothing in `LeanNbadet/` imports it.
+[[lean_lib]]
+name = "LeanNbadetExec"
+globs = ["LeanNbadetExec", "LeanNbadetExec.+"]
+needs = ["LeanNbadet"]
 
 # Test driver: the non-`module` leaf with the `#eval` demos (and future
 # regression tests).  Kept out of the shipped library; see PLAN WP-UPSTREAM U8.
 [[lean_lib]]
 name = "LeanNbadetTests"
 globs = ["LeanNbadetTests.+"]
+needs = ["LeanNbadet", "LeanNbadetExec"]
 allowNonModules = true
 
 # Computer Science Library (leanprover/cslib): provides DA, Büchi, ω-acceptors,

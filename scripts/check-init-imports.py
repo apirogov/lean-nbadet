@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-LIBRARY = Path("LeanNbadet")
+LIBRARIES = (Path("LeanNbadet"), Path("LeanNbadetExec"))
 IMPORT_RE = re.compile(r"^(?:public\s+)?import\s+([A-Za-z0-9_.]+)", re.MULTILINE)
 
 
@@ -22,9 +22,10 @@ def module_name(path: Path) -> str:
 
 def main() -> int:
     modules: dict[str, list[str]] = {}
-    for path in sorted(LIBRARY.rglob("*.lean")):
-        text = path.read_text(encoding="utf-8")
-        modules[module_name(path)] = IMPORT_RE.findall(text)
+    for library in LIBRARIES:
+        for path in sorted(library.rglob("*.lean")):
+            text = path.read_text(encoding="utf-8")
+            modules[module_name(path)] = IMPORT_RE.findall(text)
 
     reverse: dict[str, list[str]] = {}
     for name, imports in modules.items():

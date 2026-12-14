@@ -21,8 +21,10 @@ correctness theorem is the unlabelled theorem at `opt:273–276`.
    `Scc*`, `Dpa`, then the rule/plugin layer and `HeuristicComposition/Generic`.
 4. Heuristics: `DeterministicSCC`, `DeterministicCorrectness`,
    `BreakpointCorrectness`, `HeuristicFamilyDefs`.
-5. Executable path: `Exec/*`, `Correctness/ExecCorr`, `Modular/Exec`,
-   `HeuristicSoundness`, `HeuristicComposition/Executable`, `Modular/NbaToDpa`.
+5. Executable path: the base mirror `Exec/*` and `Correctness/ExecCorr` in
+   the abstract library, and the companion `LeanNbadetExec/` (`Exec`,
+   `HeuristicSoundness*`, `LeanNbadetExec/HeuristicComposition/Executable`,
+   `NbaToDpa`).
 
 ---
 
@@ -163,7 +165,7 @@ constructions are all instances of one **store-parametric plugin family**:
 |---|---|---|
 | Component and store rule interfaces | `Modular/RuleDefs.lean`, `Modular/Plugin.lean` | what a managed tuple rule / unmanaged store rule may do |
 | Generic plugin core | `Modular/PluginCore.lean` | `RawState`, step, relocation, store update, run |
-| Per-tuple dispatch | `Modular/Rule.lean`, `Modular/PluginFamily.lean` | `RuleKind`, `kindFamily`, family transition |
+| Per-tuple dispatch | `LeanNbadetExec/Rule.lean`, `Modular/PluginFamily.lean` | `RuleKind`, `kindFamily`, family transition |
 | Proof-carrying states | `Modular/PluginFinal.lean` | iterable family transition with invariants |
 | Admissibility | `Modular/Admissibility.lean` | which rule may be used on which responsibility |
 | Generic analysis engine | `Modular/HeuristicComposition/Generic/*` | profile monotonicity, rank stabilization, soundness, deterministic/breakpoint transfer, composition |
@@ -204,7 +206,7 @@ accepting-breakpoint rule only on an all-accepting responsibility.
 | Idea | Lean module |
 |---|---|
 | No-split geometry: a tracked set only shrinks | `Modular/DeterministicSCC.lean` |
-| Deterministic rule and its acceptance signal | `Modular/Rule.lean`, `Modular/DeterministicCorrectness.lean` |
+| Deterministic rule and its acceptance signal | `LeanNbadetExec/Rule.lean`, `Modular/DeterministicCorrectness.lean` |
 | Transfer inside the generic engine | `HeuristicComposition/Generic/DetTransfer` |
 | Canonical use in `heuristicFamily` | `HeuristicComposition/HeuristicFamilyDefs.lean` |
 
@@ -219,7 +221,7 @@ hypothesis.
 
 | Idea | Lean module |
 |---|---|
-| Breakpoint rule, background store, relocation wall `W₀` | `Modular/Rule.lean`, `Modular/Plugin.lean`, `Modular/BreakpointCorrectness/Infrastructure.lean` |
+| Breakpoint rule, background store, relocation wall `W₀` | `LeanNbadetExec/Rule.lean`, `Modular/Plugin.lean`, `Modular/BreakpointCorrectness/Infrastructure.lean` |
 | Reachability/tracking and breakpoint soundness | `Modular/BreakpointCorrectness/Soundness.lean` |
 | Merge, priority, and DPA language assembly | `Modular/BreakpointCorrectness/Assembly.lean` |
 | Transfer inside the generic engine | `HeuristicComposition/Generic/BreakpointTransfer` |
@@ -233,7 +235,7 @@ the heuristic without a separate soundness proof.
 
 **Deviation.**  The thesis also discusses an unranked rejecting buffer
 (`opt:431–446`).  In the 0-based rank model that literal construction is
-refuted by `Modular/ZeroRedBuffer.lean`.  The canonical setup is therefore the
+refuted by `LeanNbadetExec/ZeroRedBuffer.lean`.  The canonical setup is therefore the
 ranked `sccSetup`/`extSetup`; this is a sound ranked variant, not the literal
 unranked construction.  The counterexample is kept as a machine-checked
 warning, and `modular_language_scc` is stated for the ranked variant.
@@ -265,12 +267,12 @@ proved correspondences, not a second correctness proof.
 | Base executable mirror | `Exec/Core.lean` | `ESlice`, `EComponent`, `determinizeE`, bridges |
 | Executable strategies | `Exec/Strategies.lean` | `EMergeStrategy`, `determinizeG`, `StrategyCorr` witnesses |
 | Abstract ↔ executable correspondence | `Correctness/ExecCorr.lean` | start slice, macro-state and priority correspondence |
-| Executable modular DPA | `Modular/Exec.lean` | `SetupE`, `MacroStateE`, `mDPAE`, `mDPAE_language` |
-| Executable family state | `Modular/HeuristicSoundness/Core.lean` | `FamStateE`, rule kinds, mirror definitions |
-| Executable family correspondence | `Modular/HeuristicSoundness/Correspondence.lean` | run/strategy correspondence |
-| Executable heuristic capstones | `Modular/HeuristicComposition/Executable.lean` | `executableHeuristic_language_generic[_total_any]` |
-| Concrete gates | `Modular/ExecGate.lean` | executable SCC setup and regression checks |
-| Consumer entry point | `Modular/NbaToDpa.lean` | `nbaToDpa`, `nbaToDpa_language`, options |
+| Executable modular DPA | `LeanNbadetExec/Exec.lean` | `SetupE`, `MacroStateE`, `mDPAE`, `mDPAE_language` |
+| Executable family state | `LeanNbadetExec/HeuristicSoundness/Core.lean` | `FamStateE`, rule kinds, mirror definitions |
+| Executable family correspondence | `LeanNbadetExec/HeuristicSoundness/Correspondence.lean` | run/strategy correspondence |
+| Executable heuristic capstones | `LeanNbadetExec/HeuristicComposition/Executable.lean` | `executableHeuristic_language_generic[_total_any]` |
+| Concrete gates | `LeanNbadetExec/ExecGate.lean` | executable SCC setup and regression checks |
+| Consumer entry point | `LeanNbadetExec/NbaToDpa.lean` | `nbaToDpa`, `nbaToDpa_language`, options |
 | Start totalization | `Modular/TotalizeStart.lean` | `Option Q` sink, nonempty start |
 
 The executable modular theorem `mDPAE_language` is proved by priority-sequence
@@ -279,7 +281,7 @@ not reprove the language argument.  The same pattern gives
 `executableHeuristic_language_generic`, and its totalized form
 `executableHeuristic_language_generic_total_any` handles every NBA.
 
-`Modular/NbaToDpa.lean` is the intended consumer surface:
+`LeanNbadetExec/NbaToDpa.lean` is the intended consumer surface:
 
 * `nbaToDpa`: executable modular DPA over `totalizeStart` and `extSetupE`;
 * `nbaToDpa_language`: language equivalence for any compatible merge strategy,
@@ -334,10 +336,10 @@ comparison is checked in `Examples.lean`.
 | `mDPA_single_language` | same | base regression gate | one-tuple setup, identity merge |
 | `heuristicDPAFam_language_of_admissible` | `Modular/AdmissibleLanguage.lean` | `opt:416–617` | setup + admissible dispatch + family facts |
 | `heuristicDPAFam_language_total_any` | same | same | canonical family, every NBA |
-| `mDPAE_language` | `Modular/Exec.lean` | executable modular construction | compatible executable strategy |
-| `executableHeuristic_language_generic` | `Modular/HeuristicComposition/Executable.lean` | executable heuristics | admissible executable dispatch |
+| `mDPAE_language` | `LeanNbadetExec/Exec.lean` | executable modular construction | compatible executable strategy |
+| `executableHeuristic_language_generic` | `LeanNbadetExec/HeuristicComposition/Executable.lean` | executable heuristics | admissible executable dispatch |
 | `executableHeuristic_language_generic_total_any` | same | same | every NBA, every admissible setup |
-| `nbaToDpa_language` | `Modular/NbaToDpa.lean` | consumer entry point | every finite NBA, compatible strategy |
+| `nbaToDpa_language` | `LeanNbadetExec/NbaToDpa.lean` | consumer entry point | every finite NBA, compatible strategy |
 | `nbaToDpaWithOptions_language` | same | `opt:447–617` | every toggle combination |
 
 `determinizeE_complete`/`determinizeG_complete` are the completeness halves
@@ -364,7 +366,7 @@ them for gaps.
    equivalent on final slices and keeps rank profiles defined on intermediate
    pre-slices.
 4. **Ranked SCC setup.**  The literal unranked rejecting buffer of
-   `opt:431–446` is unsound in the 0-based model (`ZeroRedBuffer.lean`).
+   `opt:431–446` is unsound in the 0-based model (`LeanNbadetExec/ZeroRedBuffer.lean`).
    `sccSetup`/`extSetup` are the sound ranked variants; `modular_language_scc`
    refers to `sccSetup`, not to the refuted construction.
 5. **Size bound.**  The delivered bound is `(|Q|²+1)^{|Q|}`, same
@@ -386,10 +388,10 @@ in the library.
 |---|---|---|
 | Shared kernel | `Automata/*`, `Prelim/*`, `Determinize/Data*`, `RankShift`, `Pipeline`, `MergeTheory`, `Normalize*`, `PruneFacts`, `Prune/*`, `MergeTransport`, `ComponentOf`, `StateCount`, `Modular/TimeShift` | data types, step/prune/merge/normalize, transport, counting, finite filter shifts |
 | Base specialization | `Correctness/ProfileTheory`, `Correctness/Profile/*`, `Correctness/RankTree*`, `Correctness/Hpsi`, `Correctness/StepCtx*`, `Correctness/Soundness*`, `Correctness/Completeness*`, `Correctness/Packaging`, `Correctness/ExecCorr`, `Modular/SingleBridge` | the classical profile/room-bound/completeness proof, the base soundness bridge, and executable correspondence |
-| Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMono*`, `TerminalRegime`, `RankProfile`, `RankEmbedding`, `RankPrune`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `ZeroRedBuffer`, `ModularLanguage` | macro-states, relocation, SCC responsibilities, shared profile infrastructure, public modular capstones |
-| Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Rule`, `Admissibility`, `AdmissibleLanguage`, `StoreFacts`, `RejectingBridge`, `RejectingTracking`, `EmptyStore`, `HeuristicFamily`, `HeuristicFamilyDefs` | rule interfaces, dispatch, admissibility, rejecting/background/empty store instances |
+| Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMono*`, `TerminalRegime`, `RankProfile`, `RankEmbedding`, `RankPrune`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `ModularLanguage` | macro-states, relocation, SCC responsibilities, shared profile infrastructure, public modular capstones |
+| Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Admissibility`, `AdmissibleLanguage`, `StoreFacts`, `RejectingBridge`, `RejectingTracking`, `EmptyStore`, `HeuristicFamily`, `HeuristicFamilyDefs` | rule interfaces, dispatch, admissibility, rejecting/background/empty store instances |
 | Heuristics | `Modular/DeterministicSCC`, `DeterministicCorrectness`, `BreakpointCorrectness*`, `HeuristicComposition/Generic/*`, `HeuristicComposition/AdmissibleConcrete` | deterministic-SCC and accepting-breakpoint rules and their transfer proofs |
-| Executable refinement | `Exec*`, `Modular/Exec`, `Modular/ExecGate`, `Modular/HeuristicSoundness*`, `Modular/HeuristicComposition/Executable`, `Modular/NbaToDpa`, `Modular/TotalizeStart` | `Finset` mirrors, correspondence, executable capstones, consumer API |
+| Executable refinement | `Exec*`, `LeanNbadetExec/Exec`, `LeanNbadetExec/ExecGate`, `LeanNbadetExec/HeuristicSoundness*`, `LeanNbadetExec/HeuristicComposition/Executable`, `LeanNbadetExec/NbaToDpa`, `Modular/TotalizeStart` | `Finset` mirrors, correspondence, executable capstones, consumer API |
 | Tests | `LeanNbadetTests/*` | running example, strategy demos, sanity/regression checks |
 
 ### Current module notes
@@ -397,7 +399,7 @@ in the library.
 The module map above is the current ownership boundary.  The following are
 optional reviewability improvements, not correctness obligations:
 
-* `Modular/HeuristicSoundness` owns the executable rule-kind data and
+* `LeanNbadetExec/HeuristicSoundness` owns the executable rule-kind data and
   correspondence, not the abstract soundness proof (which is in
   `HeuristicComposition/Generic`).  A name such as `ExecutableFamily` would
   describe it better.
@@ -405,9 +407,9 @@ optional reviewability improvements, not correctness obligations:
   bounds, the `TailSound`/`TailComplete` contracts, and the single-tuple
   bridge.  Splitting it would clarify ownership, but it is heavily imported
   and not required for the theorem.
-* `Modular/ExecGate.lean` is a library module used by the test suite; moving
-  it under `LeanNbadetTests` would make the base/modular library boundary
-  cleaner, at the cost of changing the test imports.
+* `LeanNbadetExec/ExecGate.lean` is the executable gate used by the test
+  suite.  It lives in the companion so the abstract library stays free of
+  `Finset`-level regression fixtures.
 * The generic child-slot geometry lives in
   `HeuristicComposition/Generic/ChildSlot.lean`; the deterministic and
   breakpoint tail engines remain rule-specific on purpose.

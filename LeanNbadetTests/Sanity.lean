@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.ExecGate
+public import LeanNbadetExec.ExecGate
 public import LeanNbadetTests.ExecGateRegression
 public import LeanNbadet.Determinize.Examples
 

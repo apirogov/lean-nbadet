@@ -91,7 +91,7 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
   SCCs in an *unranked* buffer (`opt:431–446`).  In the 0-based rank model that
   literal construction is unsound: when the active rank pool becomes empty,
   the fresh rank of a re-imported buffer state is `0`, which can create a
-  spurious green/red rank-`0` alternation.  `Modular/ZeroRedBuffer.lean`
+  spurious green/red rank-`0` alternation.  `LeanNbadetExec/ZeroRedBuffer.lean`
   contains a kernel-checked three-state counterexample in which the unranked
   construction accepts a word outside the NBA language.
 

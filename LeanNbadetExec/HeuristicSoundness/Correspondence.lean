@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Core
+public import LeanNbadetExec.HeuristicSoundness.Core
 
 /-!
 # Executable strategy correspondence

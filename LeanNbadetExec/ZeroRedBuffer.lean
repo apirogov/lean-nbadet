@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.Exec
+public import LeanNbadetExec.Exec
 public import LeanNbadet.Determinize.Prune.Absorption
 
 /-!
@@ -62,7 +62,7 @@ the former plugin API, which is `SCCPreserving`) avoids the phenomenon, and its
 language theorem is already available (`modular_language_of_nonempty_total`).
 
 All counterexample facts are machine-checked below against the executable
-mirror `MacroStateE`/`mTransitionE` of `Modular/Exec.lean`; its faithfulness to
+mirror `MacroStateE`/`mTransitionE` of `LeanNbadetExec/Exec.lean`; its faithfulness to
 the abstract `mRun`/`mPruneOf` is proved there (`mTransitionE_corr`,
 `pruneCompE_bridge`, `greenCompE_eq`, `redCompE_eq`).
 -/

@@ -53,16 +53,12 @@ public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.EmptyStore
-public import LeanNbadet.Determinize.Modular.Exec
-public import LeanNbadet.Determinize.Modular.ExecGate
-public import LeanNbadet.Determinize.Modular.ExecState
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.FamilyRegime
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Regime
@@ -91,14 +87,10 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundn
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Core
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Correspondence
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.LineageStep
 public import LeanNbadet.Determinize.Modular.ModularLanguage
-public import LeanNbadet.Determinize.Modular.NbaToDpa
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFamily
@@ -114,7 +106,6 @@ public import LeanNbadet.Determinize.Modular.RejectingBridge
 public import LeanNbadet.Determinize.Modular.RejectingTracking
 public import LeanNbadet.Determinize.Modular.Relocate
 public import LeanNbadet.Determinize.Modular.RightNoEntry
-public import LeanNbadet.Determinize.Modular.Rule
 public import LeanNbadet.Determinize.Modular.RuleDefs
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
@@ -129,7 +120,6 @@ public import LeanNbadet.Determinize.Modular.TotalizeStart
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Transport
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
-public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.Normalize.Defs
 public import LeanNbadet.Determinize.Normalize.Ranks

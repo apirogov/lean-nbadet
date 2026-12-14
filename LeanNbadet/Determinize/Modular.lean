@@ -10,25 +10,20 @@ public import LeanNbadet.Determinize.Modular.RankEmbedding
 import LeanNbadet.Determinize.Modular.RankPrune
 import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.Transition
-public import LeanNbadet.Determinize.Modular.Exec
-public import LeanNbadet.Determinize.Modular.ExecGate
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.SingleBridge
-public import LeanNbadet.Determinize.Modular.ZeroRedBuffer
 public import LeanNbadet.Determinize.Modular.PluginFinal
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
-public import LeanNbadet.Determinize.Modular.HeuristicSoundness
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.HeuristicFamily
 public import LeanNbadet.Determinize.Modular.FamilyRegime
 public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Executable
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.EmptyStore

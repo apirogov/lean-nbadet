@@ -7,10 +7,10 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.PluginFamily
-public import LeanNbadet.Determinize.Modular.Exec
+public import LeanNbadetExec.Exec
 public import LeanNbadet.Determinize.Modular.Transition
-public import LeanNbadet.Determinize.Modular.Rule
-public import LeanNbadet.Determinize.Modular.ExecState
+public import LeanNbadetExec.Rule
+public import LeanNbadetExec.ExecState
 
 /-!
 # Soundness of the deterministic and breakpoint component heuristics
