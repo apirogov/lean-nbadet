@@ -1,118 +1,71 @@
-# Deduplicating per-rule transfer and tail analysis
+# Per-rule transfer deduplication: implementation note
+
+Status: **partially implemented, stopped deliberately** (historical plan).
+The generic child-slot engine is in the tree; the proposed tail-soundness
+interface was rejected.
 
 ## Goal
 
-Replace the near-duplicate standard / deterministic / breakpoint transfer and
-tail-analysis lemmas by one rule-parametric engine, with small rule-specific
-obligations.  This is the remaining large proof mass after the store-hook
-unification.
+Replace the near-duplicate standard / deterministic / breakpoint transfer
+lemmas by one rule-parametric engine with small rule-specific obligations.
 
-## Duplication found
+## Implemented: `ChildSlotSpec`
 
-Parallel per-rule lemmas in:
+`Generic/ChildSlot.lean` defines `ChildSlotSpec`, a small description of a
+component rule's child geometry:
 
-- `Generic/DetTransfer/Core.lean`: `heuristicDetChildSlot`,
-  `heuristicDetGoodSetNotSnew`, `heuristicDetRelocRankKPosition`,
-  `heuristicDetRegimeOfTailCompleteFamOld`, `heuristicDetCompRankSetPred`, …
-- `Generic/BreakpointTransfer/Core.lean`: `heuristicBreakpointChildSlot`,
-  `heuristicBreakpointGoodSetNotLast`, `heuristicBreakpointRelocSetLeft/Right`,
-  `heuristicBreakpointGoodPred`, `heuristicBreakpointRightCore`, …
-- `Generic/Composition/Core.lean`: standard/composition counterparts.
-- `Generic/Soundness/Analysis.lean`: `detRunRankNonincreaseFromOfRule` vs
-  `heuristicBreakpointRankFrom`, `detTailSoundFamOfTracked` vs
-  `heuristicBreakpointTailSoundFamOfTracked`, …
+- `branchCount` and `slotOf : ℕ → Fin branchCount → ℕ`;
+- every reduced successor lies in some child slot;
+- a child slot either inherits the source rank or carries the position's fresh
+  rank.
 
-The statements differ only in the rule-specific slot shape: the standard and
-breakpoint rules split each entry into left/right children, while the
-deterministic rule keeps one inherited-rank successor per position.
+The three current instances are `standardChildSlotSpec`,
+`deterministicChildSlotSpec`, and `acceptingBreakpointChildSlotSpec`.  The
+generic lemma `heuristicChildSlotOfSpec` proves the child-slot membership and
+relocated-slot position once.  The standard, deterministic, and breakpoint
+transfer modules now call that generic lemma instead of repeating the
+arithmetic (`heuristicChildSlotOfStandard`, `heuristicDetChildSlot`,
+`heuristicBreakpointChildSlot`).
 
-## Interface: `ChildSlotSpec`
+This part removed the duplicated child-slot proofs without changing any public
+statement.
 
-Introduce a small specification of the rule's child-slot relation:
+## Rejected: a uniform `RuleTailSpec`
 
-```lean
-structure ChildSlotSpec (rule : ComponentRule Q Symbol) where
-  /-- The relocated rightmost slot for a source position. -/
-  slotOf : ℕ → ℕ
-  /-- The relocated slot of a reduced successor is the source position's set. -/
-  slot_mem : ∀ {poolSize} (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
-    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize')
-    (j : Fin c.arity) {q : Q} (hq : q ∈ c.reducedSucc nba j x),
-      q ∈ (rule.step nba c x off poolSize' h).sets ⟨slotOf j.val, by omega⟩
-  /-- The slot's rank is fresh. -/
-  slot_rank : ∀ (j : Fin c.arity),
-    ((rule.step nba c x off poolSize' h).rank ⟨slotOf j.val, by omega⟩).val
-      = poolSize + off + j.val
-```
+The next proposed step was a `RuleTailSpec` extending `ChildSlotSpec` with
+shared signal/green facts, so that the deterministic and breakpoint tail
+engines could be replaced by one case split.
 
-`slotOf` is `j` for deterministic, `2*j` or `2*j+1` for standard/breakpoint.
+That interface was investigated and rejected as not derivable: the
+deterministic rule's tail argument uses a frozen tracked set and inherited
+ranks, while the accepting-breakpoint rule needs the acceptance-aware green
+signal, the background store, and the relocation wall.  The rule-specific
+conclusions do not follow from a common set of slot/signal fields.  Forcing
+the abstraction would either hide the missing hypotheses or require
+rule-specific axioms.
 
-The spec lets one prove the child-slot fact, good-set membership, and final
-component rank equality once, with the three instances supplying the arithmetic.
+Consequences:
 
-## Work items
+- the deterministic and breakpoint tail engines remain separate
+  (`detTailSoundFamOfTracked` and
+  `heuristicBreakpointTailSoundFamOfTracked`);
+- rank stabilization and profile monotonicity keep their rule-specific
+  branches;
+- the per-rule transfer modules are **not** deleted.
 
-### D1. Prove the spec instances
+This is intentional, not unfinished work.  Do not re-attempt a single
+`RuleTailSpec` without a new mathematical argument.
 
-- standard: `slotOf j = 2*j+1` (right child), using `MComponent.stepSet` and
-  `standardRelocate` facts.
-- deterministic: `slotOf j = j`, using `deterministicComponentRule.step`.
-- accepting breakpoint: `slotOf j = 2*j` or `2*j+1`, using the same
-  `acceptingBreakpointComponentRule` shape.
+## Current result
 
-Commit `Add ChildSlotSpec and its three rule instances`.
+- Child-slot geometry: one generic engine plus three arithmetic instances.
+- Tail soundness: three rule-specific engines, sharing the generic composition
+  and profile layers.
+- Public language theorems: unchanged and green.
 
-### D2. Replace per-rule child-slot and good-set lemmas
+## Constraints retained
 
-Prove one generic `heuristicChildSlot` from `ChildSlotSpec`, then replace:
-
-- `heuristicDetChildSlot`
-- `heuristicBreakpointChildSlot`
-- the standard child-slot in `Composition/Core`
-
-with the generic statement.  Likewise genericize:
-
-- `heuristicDetGoodSetNotSnew` / `heuristicBreakpointGoodSetNotLast`
-- `heuristicDetRelocRankKPosition`
-- `heuristicDetRankIdxLtGrpMaxOfLastHne`
-- `heuristicBreakpointRankIdxLtGrpMaxOfLastHne`
-
-Commit `Unify per-rule child-slot and good-set lemmas`.
-
-### D3. Deduplicate the tail-soundness case splits
-
-Generalize the per-rule tail-soundness obligations to a `RuleTailSpec` extending
-`ChildSlotSpec` with the signal/green facts needed by `detTailSoundFamOfTracked`
-and `heuristicBreakpointTailSoundFamOfTracked`.  Replace the three tail-sound
-engines by one rule-parametric proof with rule-specific signal obligations.
-
-Commit `Unify tail-soundness case splits`.
-
-### D4. Apply to rank stabilization / profile monotonicity
-
-Use the same spec to share `ProfileMono/Mhpsi`, `RankStabilization/Core`, and
-`Engine/Core` case splits, replacing per-rule rank-profile and stabilization
-lemmas by the generic forms.
-
-Commit `Deduplicate rank stabilization and profile monotonicity`.
-
-### D5. Delete the superseded per-rule modules
-
-After the generic engine is used by `heuristicDPAFam_language_of_admissible` and
-the executable entry points, remove the per-rule `DetTransfer/Core` and
-`BreakpointTransfer/Core` specializations, keeping only the generic spec
-instances.
-
-Commit `Delete duplicated per-rule transfer engines`.
-
-## Expected reduction
-
-About **10–15k lines**, from the per-rule child-slot, good-set, tail-soundness,
-and stabilization duplications.  No change to public language theorems.
-
-## Constraints
-
-Build after every `.lean` edit, `scripts/check-quality.sh` at milestones, no
-`sorry`/`native_decide`/heartbeat overrides/`lake clean`.  Commit each green
-milestone.  If a rule instance cannot be discharged, report the exact failing
-slot/rank goal rather than forcing a false spec.
+Build after every `.lean` edit, run `scripts/check-quality.sh` at milestones,
+and do not introduce `sorry`/`native_decide`/heartbeat overrides.  If a new
+rule instance cannot be discharged, report the exact failing slot/rank goal
+rather than forcing a false spec.

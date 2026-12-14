@@ -3,8 +3,8 @@
 This is the high-level guide from the thesis construction to the Lean
 development.  It names the modules that own each idea, the capstone theorems,
 and the thesis sections they correspond to.  [`README.md`](./README.md) is the
-entry point; [`AUDIT.md`](./AUDIT.md) is the historical review log and is not
-kept in sync with module names.
+entry point; [`PLAN.md`](./PLAN.md) records the current architecture and the
+remaining CSLib integration work.
 
 Notation for thesis references: `det:NNN` is a line in
 `determinization.tex`, `opt:NNN` a line in `optimizations.tex`.  The main
@@ -119,7 +119,8 @@ are `exists_finite_dpa` (total, nonempty start), `exists_finite_dpa_all`
 (every NBA, via totalization and the empty-start case), and
 `exists_finite_dpa_card` (the explicit `(|Q|²+1)^{|Q|}` bound).  The bound is
 weaker than the thesis's optimal `O(n!²)` but has the same `2^{O(n log n)}`
-class; the gap and its cause are stated in `Completeness/Main.lean`.
+class; the gap and its cause are stated in
+`Correctness/Completeness/Main.lean`.
 
 ---
 
@@ -391,20 +392,12 @@ in the library.
 | Executable refinement | `Exec*`, `Modular/Exec`, `Modular/ExecGate`, `Modular/HeuristicSoundness*`, `Modular/HeuristicComposition/Executable`, `Modular/NbaToDpa`, `Modular/TotalizeStart` | `Finset` mirrors, correspondence, executable capstones, consumer API |
 | Tests | `LeanNbadetTests/*` | running example, strategy demos, sanity/regression checks |
 
-### Review notes
+### Current module notes
 
-Implemented in this cleanup:
+The module map above is the current ownership boundary.  The following are
+optional reviewability improvements, not correctness obligations:
 
-* Deleted `Modular/ProfileMonoKNeverRed.lean`.  After the dead-lemma purge only
-  `rankShift_le_pred_of_missing` was live; it moved to the shared kernel
-  `Determinize/RankShift.lean`, and the module's stale `EngineFrom` narrative
-  disappeared with it.
-* Renamed `Modular/PoolFrom.lean` to `Modular/ModularLanguage.lean`.  The file
-  is the modular language capstone interface, not a pool-transport module.
-
-Recommended, not implemented (subjective, larger blast radius):
-
-* `Modular/HeuristicSoundness` currently owns the executable rule-kind data and
+* `Modular/HeuristicSoundness` owns the executable rule-kind data and
   correspondence, not the abstract soundness proof (which is in
   `HeuristicComposition/Generic`).  A name such as `ExecutableFamily` would
   describe it better.
@@ -415,3 +408,6 @@ Recommended, not implemented (subjective, larger blast radius):
 * `Modular/ExecGate.lean` is a library module used by the test suite; moving
   it under `LeanNbadetTests` would make the base/modular library boundary
   cleaner, at the cost of changing the test imports.
+* The generic child-slot geometry lives in
+  `HeuristicComposition/Generic/ChildSlot.lean`; the deterministic and
+  breakpoint tail engines remain rule-specific on purpose (`DEDUP.md`).

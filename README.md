@@ -9,12 +9,13 @@ Automata"* (RWTH Aachen, 2020).
 **Start here:** [`THESIS_MAP.md`](./THESIS_MAP.md) maps the thesis construction
 (ranked slices, modular SCC tuples/relocation/store, both heuristics,
 executable refinement, merge strategies) to the Lean modules and capstone
-theorems.  This README is the build/status entry point; `AUDIT.md` is a
-historical review log.
+theorems.  This README is the build/status entry point; [`PLAN.md`](./PLAN.md)
+is the current architecture/remaining-work note.
 
 ## Status (Dec 14 2026)
 
-Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
+**77,479 lines across 144 library modules** (plus 7 test modules outside the
+library).  Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
 **0 errors, 0 warnings, 0 sorries, no project-specific axioms, zero
 `native_decide`**.  The pinned gate (`scripts/check-quality.sh`) also runs the
@@ -43,7 +44,8 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   (`exists_rank_witness`) → the run-DAG (`successor_coverage`, `E1`) →
   the interval/good-piece argument (`E2`: `kSlot_exists`, `mGoodReach`,
   `mLeftNoEntry`/`mRightCore`, `mUnmarkedLengthBound`) → the
-  checkpoint DAG and König finale in `Completeness/Main.lean`.
+  checkpoint DAG and König finale in
+  `Correctness/Completeness/Main.lean`.
 - **`determinizeE_accepts_iff`** (`Correctness/Completeness/Main.lean`): the
   automaton-level correctness of the executable construction
   `determinizeE : NBA → DPA` —
@@ -131,14 +133,15 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   language-equivalent modular DPAs.  `LeanNbadetTests/ModularDemo.lean`
   evaluates the corresponding modular priorities and transitions.
 
-**Optional items (not needed for the theorem):**
+**Additional results and hygiene:**
 
 - **Explicit size bounds (done):** priorities are bounded by `4|Q|+3`
   (`determinizeE_prioSeq_le`) and `exists_finite_dpa_card` packages the
   size-bounded DPA on a state type of at most `(|Q|²+1)^{|Q|}` states.  This
   has the same `2^{O(n log n)}` exponent class as the thesis's optimal
   `O(n!²)` but a larger polynomial factor; the source says so and cites
-  `thm:det_correctness` (`StateCount.lean`, `Completeness/Main.lean`).  The
+  `thm:det_correctness` (`StateCount.lean`,
+  `Correctness/Completeness/Main.lean`).  The
   thesis's `fig:concreteex` merge-strategy comparison (Muller–Schupp, Safra,
   maximal collapse on one NBA transition) is machine-checked in
   `Examples.lean`, together with an end-to-end determinization test
@@ -151,16 +154,16 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   the kernel-checked `ex_reach_two`.
 - **Structure/hygiene:** the former >2k-line files were split into aggregators
   over per-topic subtrees.  Several proof modules remain large (largest:
-  `Modular/ProfileMonoReloc.lean`, 4613 lines); the remaining duplication and
-  split plan is tracked in [`AUDIT.md`](./AUDIT.md).
+  `Modular/ProfileMonoReloc.lean`, 4613 lines); the optional split targets are
+  listed in [`PLAN.md`](./PLAN.md).
 - **`Examples.lean` abstract bridge (closed):** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), but `thesisPruned =
   expectedPruned` and `thesisNormalized = expectedNormalized` are
   machine-checked, via `prune_bridge` plus the executable `pruneE_thesis`
   computation.
 
-See **[`PLAN.md`](./PLAN.md)** for the current status and the deliverables
-inventory.
+See **[`PLAN.md`](./PLAN.md)** for the current architecture, the CSLib
+integration checklist, and the optional cleanup list.
 
 ## Build
 
@@ -186,7 +189,9 @@ lean-nbadet/
 ├── LeanNbadet.lean                   # root aggregator (imports every module)
 ├── THESIS_MAP.md                     # thesis → module/capstone map (start here)
 ├── AGENTS.md                         # build workflow rules for assistants
-├── AUDIT.md, PLAN.md, UNIFY.md       # historical review and planning notes
+├── PLAN.md, UNIFY.md, REFINE.md, DEDUP.md
+│                                     # roadmap, implementation notes, history
+├── DEVIATIONS.md, DEPS.md            # design deviations and dependency pins
 ├── scripts/                          # quality gate + init-import check
 ├── LeanNbadetTests/                  # executable demos + sanity/regression
 └── LeanNbadet/
