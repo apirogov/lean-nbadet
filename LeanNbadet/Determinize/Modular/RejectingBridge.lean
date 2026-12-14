@@ -72,13 +72,14 @@ lemma rejectingFamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
       reach := ?_
       step_eq_image := ?_
       carrier_eq := ?_ }
-  · intro _ s x dec σs q q' hq htr
-    exact rejecting_tracked_step nba dec σs s x hq htr
+  · intro _ dec σs w n q q' hq htr
+    simpa only [RawState.runFam_succ] using
+      rejecting_tracked_step nba dec σs _ (w n) hq htr
   · intro _ dec σs w n q hq
     exact rejecting_reach nba dec σs w n hq
-  · intro s x
-    exact rejectingStoreRule_step_eq_image nba s x
-  · intro st
+  · intro _ dec σs w n
+    rfl
+  · intro _ dec σs w n
     rfl
 
 /-- The rejecting family satisfies the obligations-based admissibility

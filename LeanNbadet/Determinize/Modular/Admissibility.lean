@@ -49,22 +49,36 @@ structure FamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) : Prop where
   /-- The initial family state tracks exactly the NBA start states. -/
   init_tracked : (RawState.initFam p.store nba σ).Tracked = nba.start
-  /-- The final step preserves the tracked set. -/
-  tracked_step : ∀ [Fintype Q] (s : RawState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {q q' : Q},
-    q ∈ s.Tracked → nba.Tr q x q' →
-      q' ∈ (s.finalStepFam p nba x dec σs).Tracked
+  /-- One run step preserves the tracked set.  Stated on the run (rather than
+      on an arbitrary raw state) because the empty store only has an empty
+      `store` field along its run. -/
+  tracked_step : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) {q q' : Q},
+    q ∈ (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).Tracked →
+    nba.Tr q (w n) q' →
+      q' ∈ (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w (n + 1)).Tracked
   /-- Every tracked run state is reachable from an NBA start state. -/
   reach : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) {q : Q},
     q ∈ (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n).Tracked →
       ∃ u : ℕ → Q, u 0 ∈ nba.start ∧
         (∀ k < n, nba.Tr (u k) (w k) (u (k + 1))) ∧ u n = q
-  /-- The store step is the successor image. -/
-  step_eq_image : ∀ (s : RawState Q σ) (x : Symbol),
-    s.stepStoreFam p nba x = nba.setImage s.store x
-  /-- The store carrier is the store itself. -/
-  carrier_eq : ∀ st : Set Q, p.store.carrier st = st
+  /-- Along the run, the store step is the successor image. -/
+  step_eq_image : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ),
+    (RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).stepStoreFam p nba (w n)
+      = nba.setImage ((RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).store) (w n)
+  /-- Along the run, the store carrier is the store itself. -/
+  carrier_eq : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ),
+    p.store.carrier ((RawState.runFam p nba dec σs
+      (RawState.initFam p.store nba σ) w n).stepStoreFam p nba (w n))
+      = (RawState.runFam p nba dec σs
+        (RawState.initFam p.store nba σ) w n).stepStoreFam p nba (w n)
 
 /-- Rule-generic structural obligations for one tuple rule.
 
@@ -345,8 +359,7 @@ lemma runFamTrackedOfFacts [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [RawState.runFam_zero, hfacts.init_tracked]
     exact hstart
   | succ n ih =>
-    rw [RawState.runFam_succ]
-    exact hfacts.tracked_step _ (w n) dec σs ih (hrun n)
+    exact hfacts.tracked_step dec σs w n ih (hrun n)
 
 /-- An accepting run settling in one responsibility is either tracked by that
 tuple or stored in the background, from the supplied obligations. -/

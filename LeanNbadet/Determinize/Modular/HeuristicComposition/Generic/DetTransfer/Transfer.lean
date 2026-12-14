@@ -966,6 +966,51 @@ private lemma ruleOb_det_region_of_cases (nba : NA.Buchi Q Symbol)
   intro x hdet
   exact AdmissibleRuleCases.detOnIn h x hdet
 
+/-- The standard-rule relocation stays in the stepped tuple or the wall, without
+    a store-carrier hypothesis (the empty store has no carrier contribution). -/
+private lemma ruleOb_reloc_Qt_subset_step_or_wall_of_standard
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (p : PluginFamily Q Symbol σ)
+    (hstd : ∀ i : Fin σ.m, p.component.ruleOf i = standardComponentRule)
+    (i : Fin σ.m) :
+    ∀ (s : RawState Q σ) (x : Symbol),
+      (s.relocCompFam p nba x i).Qt ⊆
+        (s.stepCompFam p nba x i).Qt ∪ s.WallFam p nba x := by
+  intro s x
+  rw [RawState.relocCompFam_eq, hstd i]
+  simp only [standardComponentRule]
+  rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
+    (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _]
+  intro q hq
+  rcases hq with ⟨hstep, _⟩ | hnew
+  · exact Or.inl hstep
+  · exact Or.inr hnew.1.1
+
+/-- The structural obligations of an all-standard family, including the empty
+    (no-buffer) store, where the store-carrier hypothesis of the three-rule
+    constructor does not apply. -/
+theorem ruleObligationsOfStandard (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (p : PluginFamily Q Symbol σ)
+    (hstd : ∀ i : Fin σ.m, p.component.ruleOf i = standardComponentRule) :
+    ∀ i : Fin σ.m, RuleObligations nba σ p i := by
+  have hrules : AdmissibleRuleCases nba σ p := ⟨fun i => Or.inl (hstd i)⟩
+  intro i
+  exact
+    { step_Qt := ruleOb_step_Qt_of_cases nba σ p hrules i
+      reloc_Qt_subset_prt := ruleOb_reloc_Qt_subset_prt_of_cases nba σ p hrules i
+      reloc_Qt_subset_step_or_wall :=
+        ruleOb_reloc_Qt_subset_step_or_wall_of_standard nba σ p hstd i
+      reloc_mem_of_mem_step_of_mem_prt :=
+        ruleOb_reloc_mem_of_mem_step_of_mem_prt_of_cases nba σ p hrules i
+      new_mem_reloc_or_store := ruleOb_new_mem_reloc_or_store_of_cases nba σ p hrules i
+      released_mem_reloc := ruleOb_released_mem_reloc_of_cases nba σ p hrules i
+      deferred_subset_step_or_new := ruleOb_deferred_subset_step_or_new_of_cases nba σ p hrules i
+      step_rank_mem := ruleOb_step_rank_mem_of_cases nba σ p hrules i
+      reloc_rank_mem := ruleOb_reloc_rank_mem_of_cases nba σ p hrules i
+      red_signal := ruleOb_red_signal_of_cases nba σ p hrules i
+      green_signal_mem_slice := ruleOb_green_signal_mem_slice_of_cases nba σ p hrules i
+      signal_bounded := ruleOb_signal_bounded_of_cases nba σ p hrules i
+      det_region := ruleOb_det_region_of_cases nba σ p hrules i }
+
 /-- The structural obligations of the three thesis rules. -/
 theorem ruleObligationsOfCases (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) (h : AdmissibleRuleCases nba σ p)
@@ -1030,14 +1075,15 @@ theorem backgroundFamilyFactsOfObligations (nba : NA.Buchi Q Symbol)
       reach := ?_
       step_eq_image := ?_
       carrier_eq := ?_ }
-  · intro _ s x dec σs q q' hq htr
-    exact trackedStepOfObligations nba hSCC hobl hstore s x dec σs hq htr
+  · intro _ dec σs w n q q' hq htr
+    simpa only [RawState.runFam_succ] using
+      trackedStepOfObligations nba hSCC hobl hstore _ (w n) dec σs hq htr
   · intro _ dec σs w n q hq
     exact heuristicTrackedRunReach nba p hobl hstore dec σs w n hq
-  · intro s x
+  · intro _ dec σs w n
     simp only [RawState.stepStoreFam, RawState.stepStoreOf, hstore,
       backgroundStoreRule_step, Set.inter_univ]
-  · intro st
+  · intro _ dec σs w n
     rw [hstore]
     rfl
 

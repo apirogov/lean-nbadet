@@ -1087,17 +1087,22 @@ lemma heuristicRelocQtOfMemStoreOfPrt (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
       (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hstepEq : s.stepStoreFam (heuristicFamily nba) nba x
+      = nba.setImage s.store x)
+    (hcarrierEq : (heuristicFamily nba).store.carrier
+      (s.stepStoreFam (heuristicFamily nba) nba x)
+      = s.stepStoreFam (heuristicFamily nba) nba x)
     {q q' : Q} (hstore : q ∈ s.store) (htr : nba.Tr q x q')
     (hprt : q' ∈ (extSetup nba).prt i) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
   have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
-    rw [(hfacts nba).step_eq_image]
+    rw [hstepEq]
     exact LTS.mem_setImage.mpr ⟨q, hstore, htr⟩
   have hU : q' ∈ Relocate.U (extSetup nba) := by
     rw [Relocate.U]
     exact Set.mem_iUnion.mpr ⟨i, hprt⟩
   have hwall : q' ∈ s.WallFam (heuristicFamily nba) nba x := by
-    rw [RawState.WallFam, (hfacts nba).carrier_eq]
+    rw [RawState.WallFam, hcarrierEq]
     exact Set.mem_union_left _ ⟨hstepStore, hU⟩
   by_cases hstep : q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt
   · rcases hrule with h | h
@@ -1154,7 +1159,9 @@ lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
       · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard (heuristicFamily nba) nba _
           (w N) i h (by simpa [heuristicRun] using hmem) (hrun N)
           (hprt (N + 1) (by omega))
-    · exact heuristicRelocQtOfMemStoreOfPrt nba _ (w N) i hrule
+    · exact heuristicRelocQtOfMemStoreOfPrt nba (heuristicRun nba dec σs w N) (w N) i
+        hrule ((hfacts nba).step_eq_image dec σs w N)
+        ((hfacts nba).carrier_eq dec σs w N)
         (by simpa [heuristicRun] using hstore) (hrun N) (hprt (N + 1) (by omega))
   exact heuristicRunMemCompOfMemPrtFrom nba dec σs w
     (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) i (N + 1) hbase
@@ -1553,11 +1560,13 @@ lemma heuristicStoreSuccMemRelocOfBreakpoint (nba : NA.Buchi Q Symbol)
     (hbrk : (heuristicFamily nba).component.ruleOf i
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
     (hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅)
+    (hstepEq : s.stepStoreFam (heuristicFamily nba) nba x
+      = nba.setImage s.store x)
     {q q' : Q} (hstore : q ∈ s.store) (htr : nba.Tr q x q')
     (hprt : q' ∈ (extSetup nba).prt i) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
   have hstepStore : q' ∈ s.stepStoreFam (heuristicFamily nba) nba x := by
-    rw [(hfacts nba).step_eq_image]
+    rw [hstepEq]
     exact LTS.mem_setImage.mpr ⟨q, hstore, htr⟩
   rw [heuristicRelocCompFam_Qt_breakpoint_of_empty nba (heuristicFamily nba) s x i hbrk hQt]
   exact Or.inr ⟨hstepStore, hprt⟩
@@ -1585,7 +1594,8 @@ lemma heuristicBreakpointTrackedFromBreakpoint [Fintype Q] (nba : NA.Buchi Q Sym
         heuristicStepCompOfMemComp nba _ (w n) i hmem (hrun n)
       rw [hQt] at hstep
       exact absurd hstep (by simp)
-    · exact heuristicStoreSuccMemRelocOfBreakpoint nba _ (w n) i hbrk hQt
+    · exact heuristicStoreSuccMemRelocOfBreakpoint nba (heuristicRun nba dec σs w n) (w n) i
+        hbrk hQt ((hfacts nba).step_eq_image dec σs w n)
         hstore (hrun n) (hprt (n + 1) (by omega))
   exact heuristicRunMemCompOfMemPrtFrom nba dec σs w
     (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) i (n + 1) hbase

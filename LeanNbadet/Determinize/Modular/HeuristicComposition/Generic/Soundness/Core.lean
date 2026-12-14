@@ -142,11 +142,15 @@ lemma heuristicStepCompOfMemComp (nba : NA.Buchi Q Symbol)
 
 lemma heuristicTrackedStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    {q q' : Q} (hq : q ∈ s.Tracked) (htr : nba.Tr q x q') :
-    q' ∈ (s.finalStepFam (heuristicFamily nba) nba x dec σs).Tracked :=
-  (hfacts nba).tracked_step s x dec σs hq htr
+    (w : ωSequence Symbol) (n : ℕ)
+    {q q' : Q}
+    (hq : q ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
+      (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).Tracked)
+    (htr : nba.Tr q (w n) q') :
+    q' ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
+      (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w (n + 1)).Tracked :=
+  (hfacts nba).tracked_step dec σs w n hq htr
 
 
 lemma heuristicRelocCompQtSubsetPrt (nba : NA.Buchi Q Symbol)

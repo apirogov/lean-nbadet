@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Ambient
+public import LeanNbadet.Determinize.Modular.EmptyStore
 public import LeanNbadet.Determinize.Modular.RejectingBridge
 public import LeanNbadet.Determinize.Modular.SccSetup
 
@@ -54,14 +55,15 @@ theorem modular_language_scc [Fintype Q] (nba : NA.Buchi Q Symbol)
   modular_language_of_nonempty_total nba (sccSetup nba) σs w hne htotal
     (sccSetup_sccPreserving nba)
 
-/-- The single-tuple modular DPA with identity merge recognizes the NBA language. -/
+/-- The single-tuple modular DPA with identity merge recognizes the NBA language,
+    through the empty-store (no-buffer/base) admissibility instance. -/
 theorem mDPA_single_language (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q)) (singleDec Q)
         (identityMergeStrategy Q)) w
       ↔ ωAcceptor.Accepts nba w :=
-  modular_language_of_nonempty_total nba (ModularSetup.single (Q := Q))
+  modular_language_of_base nba (ModularSetup.single (Q := Q))
     (identityMergeStrategy Q) w hne htotal (by
       intro c
       refine ⟨⟨0, by simp [ModularSetup.single]⟩, ?_⟩

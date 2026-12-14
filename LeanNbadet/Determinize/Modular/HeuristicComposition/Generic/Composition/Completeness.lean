@@ -229,7 +229,7 @@ lemma heuristicRunTrackedNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   | succ n ih =>
     obtain ⟨q, hq⟩ := ih
     obtain ⟨q', htr⟩ := htotal q (w n)
-    exact ⟨q', heuristicTrackedStep nba (heuristicRun nba dec σs w n) (w n) dec σs hq htr⟩
+    exact ⟨q', heuristicTrackedStep nba dec σs w n hq htr⟩
 
 
 
