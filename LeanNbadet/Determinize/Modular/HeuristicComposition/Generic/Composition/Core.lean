@@ -1899,6 +1899,47 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
+/-- **The relocated right child at flat position `2 * j + 1` inherits the
+source rank.**  Only the prefix shape of the relocation and the stepped-entry
+rank are needed, so this covers every left/right-splitting rule. -/
+lemma heuristicRelocRightChildRankOfShape (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
+    (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
+    {extra : PreSlice Q}
+    (hpre : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      = ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)))
+        ++ extra)
+    (j : Fin (s.comps i).arity)
+    (hstep : 2 * (j : ℕ) + 1
+      < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length)
+    (hrank : (((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).get
+      ⟨2 * (j : ℕ) + 1, hstep⟩).r = ((s.comps i).rank j).val) :
+    ∃ (p_k : ℕ) (hp_k : p_k < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length),
+      p_k = 2 * (j : ℕ) + 1
+      ∧ (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[p_k]'hp_k).r
+          = ((s.comps i).rank j).val) := by
+  classical
+  let F : PreEntry Q → PreEntry Q :=
+    fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
+  have hpE : 2 * (j : ℕ) + 1
+      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
+    rw [hpre]
+    simp only [List.length_append, List.length_map]
+    omega
+  refine ⟨2 * (j : ℕ) + 1, hpE, rfl, ?_⟩
+  have hchain : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      2 * (j : ℕ) + 1]'hpE
+      = F ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
+          2 * (j : ℕ) + 1]'hstep) :=
+    (List.getElem_of_eq hpre hpE).trans <|
+      (List.getElem_append_left (as := List.map F
+        (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice) (bs := extra)
+        (by simp only [List.length_map]; exact hstep)).trans
+        (List.getElem_map F)
+  rw [hchain]
+  exact hrank
+
 /-- The relocated pre-slice position of the rank-`k` right child (family). -/
 lemma heuristicRelocRightChildRankK (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1912,27 +1953,17 @@ lemma heuristicRelocRightChildRankK (nba : NA.Buchi Q Symbol)
   classical
   have harity : (s.stepCompFam (heuristicFamily nba) nba x i).arity = (s.comps i).arity * 2 := by
     rw [RawState.stepCompFam, RawState.stepCompOf, hstd]; rfl
-  have hpE : 2 * (j : ℕ) + 1
-      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
-    rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd]
-    simp only [List.length_append, List.length_map, MComponent.toPreSlice_length,
-      RawState.stepCompFam, RawState.stepCompOf, hstd, standardComponentRule, MComponent.step]
-    have := j.isLt; omega
-  refine ⟨2 * (j : ℕ) + 1, hpE, rfl, ?_⟩
-  have hstepArity : 2 * (j : ℕ) + 1
-      < (s.stepCompFam (heuristicFamily nba) nba x i).arity := by
-    rw [harity]
-    have := j.isLt; omega
-  have hrelocRank := heuristicStandardRelocPreSliceRank nba s x i hstd
-    (2 * (j : ℕ) + 1) hstepArity hpE
-  rw [hrelocRank]
-  have hstepLen : 1 + 2 * (j : ℕ)
+  have hstep : 2 * (j : ℕ) + 1
       < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length, harity]
     have := j.isLt; omega
-  rw [getElem_congr_idx (by omega : 2 * (j : ℕ) + 1 = 1 + 2 * (j : ℕ))
-    (by rw [MComponent.toPreSlice_length]; exact hstepArity) hstepLen]
-  exact heuristicStepPreSliceRightRank nba s x i hstd j
+  have hrank : ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
+      2 * (j : ℕ) + 1]'hstep).r = ((s.comps i).rank j).val := by
+    rw [getElem_congr_idx (by omega : 2 * (j : ℕ) + 1 = 1 + 2 * (j : ℕ)) hstep
+      (by rw [MComponent.toPreSlice_length, harity]; have := j.isLt; omega)]
+    exact heuristicStepPreSliceRightRank nba s x i hstd j
+  exact heuristicRelocRightChildRankOfShape nba s x i
+    (heuristicStandardRelocPreSliceOfRule nba s x i hstd) j hstep hrank
 
 
 

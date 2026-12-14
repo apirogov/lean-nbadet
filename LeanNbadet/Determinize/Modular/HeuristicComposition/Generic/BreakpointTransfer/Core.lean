@@ -667,10 +667,7 @@ lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
   let stepC : MComponent Q s.stepPool :=
     MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i) s.stepPool hstepb
   have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i = stepC := by
-    simp only [stepC,
-      RawState.stepCompFam,
-      RawState.stepCompOf,
-      hbrk,
+    simp only [stepC, RawState.stepCompFam, RawState.stepCompOf, hbrk,
       acceptingBreakpointComponentRule]
   let F : PreEntry Q → PreEntry Q :=
     fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)
@@ -696,61 +693,16 @@ lemma heuristicBreakpointRelocRightChildRankK (nba : NA.Buchi Q Symbol)
           ((s.comps i).rank j).val⟩ : PreEntry Q) := by
     rw [List.getElem_of_eq hstepPre hlenStep]
     exact hstepEntryC
+  have hrank : (((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).get
+      ⟨2 * (j : ℕ) + 1, hlenStep⟩).r = ((s.comps i).rank j).val := by
+    rw [List.get_eq_getElem, hstepEntry]
   by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
-  · have hpre := heuristicToPreSliceOfEmpty nba s x i hbrk hQt
-    have hpre' : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F
-          ++ [(⟨s.SnewFam (heuristicFamily nba) nba x i
-                ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
-              s.stepPool + (i : ℕ)⟩ : PreEntry Q)] := by
-      simpa only [F] using hpre
-    have hlen : 2 * (j : ℕ) + 1
-        < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
-      rw [hpre']
-      simp only [List.length_append, List.length_map, MComponent.toPreSlice_length,
-        RawState.stepCompFam,
-          RawState.stepCompOf,
-          hbrk,
-          acceptingBreakpointComponentRule,
-          MComponent.step]
-      have := j.isLt; omega
-    refine ⟨2 * (j : ℕ) + 1, hlen, rfl, ?_⟩
-    have hget : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
-        2 * (j : ℕ) + 1]'hlen
-        = F ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
-            2 * (j : ℕ) + 1]'hlenStep) := by
-      rw [List.getElem_of_eq hpre' hlen]
-      rw [List.getElem_append_left (by rw [List.length_map]; exact hlenStep)]
-      rw [List.getElem_map]
-    rw [hget]
-    change ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
-      2 * (j : ℕ) + 1]'hlenStep).r = ((s.comps i).rank j).val
-    rw [hstepEntry]
-  · have hpre := heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt
-    have hpre' : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map F := by
-      simpa only [F] using hpre
-    have hlen : 2 * (j : ℕ) + 1
-        < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
-      rw [hpre']
-      simp only [List.length_map, MComponent.toPreSlice_length,
-        RawState.stepCompFam,
-          RawState.stepCompOf,
-          hbrk,
-          acceptingBreakpointComponentRule,
-          MComponent.step]
-      have := j.isLt; omega
-    refine ⟨2 * (j : ℕ) + 1, hlen, rfl, ?_⟩
-    have hget : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
-        2 * (j : ℕ) + 1]'hlen
-        = F ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
-            2 * (j : ℕ) + 1]'hlenStep) := by
-      rw [List.getElem_of_eq hpre' hlen]
-      rw [List.getElem_map]
-    rw [hget]
-    change ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[
-      2 * (j : ℕ) + 1]'hlenStep).r = ((s.comps i).rank j).val
-    rw [hstepEntry]
+  · exact heuristicRelocRightChildRankOfShape nba s x i
+      (by simpa only [F] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt) j hlenStep hrank
+  · exact heuristicRelocRightChildRankOfShape (extra := []) nba s x i
+      (by simpa only [F, List.append_nil] using
+        heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt)
+      j hlenStep hrank
 
 
 
