@@ -6,6 +6,7 @@ Authors: Anton Pirogov
 
 module
 
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition
 
 /-!
@@ -238,45 +239,33 @@ lemma heuristicBreakpointChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
       ∧ (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get u).s
           = ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[pE]'hpE).s) := by
   classical
-  have hqW : q ∉ s.WiFam (heuristicFamily nba) nba x i := by
-    intro hW; exact hW.2 hqprt
-  have hlen2 : 2 * (j : ℕ)
-      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
-    rcases heuristicBreakpointRelocLen nba s x i hbrk with h | h <;> omega
-  have hlen2' : 2 * (j : ℕ) + 1
-      < (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
-    rcases heuristicBreakpointRelocLen nba s x i hbrk with h | h <;> omega
-  by_cases hacc : q ∈ nba.accept
-  · have hleft : q ∈ MComponent.leftChild nba (s.comps i) j x := ⟨hq, hacc⟩
-    have hset := heuristicBreakpointRelocSetLeft nba s x i hbrk j hlen2
-    have hqE : q ∈ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
-        2 * (j : ℕ)]'hlen2).s := by
-      rw [hset]; exact ⟨hleft, hqW⟩
-    obtain ⟨u, hu, huset, -⟩ := prune_slice_getElem_of_nonempty
-      (dec := dec) (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-      (2 * (j : ℕ)) hlen2 ⟨q, hqE⟩
-    refine ⟨2 * (j : ℕ), hlen2, ⟨u, hu⟩, Or.inl rfl, ?_, ?_⟩
-    · change q ∈ ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        (dec := dec)).slice.get ⟨u, hu⟩).s
-      rw [List.get_eq_getElem, huset]; exact hqE
-    · change ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        (dec := dec)).slice.get ⟨u, hu⟩).s = _
-      rw [List.get_eq_getElem]; exact huset
-  · have hright : q ∈ MComponent.rightChild nba (s.comps i) j x := ⟨hq, hacc⟩
-    have hset := heuristicBreakpointRelocSetRight nba s x i hbrk j hlen2'
-    have hqE : q ∈ ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice[
-        2 * (j : ℕ) + 1]'hlen2').s := by
-      rw [hset]; exact ⟨hright, hqW⟩
-    obtain ⟨u, hu, huset, -⟩ := prune_slice_getElem_of_nonempty
-      (dec := dec) (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-      (2 * (j : ℕ) + 1) hlen2' ⟨q, hqE⟩
-    refine ⟨2 * (j : ℕ) + 1, hlen2', ⟨u, hu⟩, Or.inr rfl, ?_, ?_⟩
-    · change q ∈ ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        (dec := dec)).slice.get ⟨u, hu⟩).s
-      rw [List.get_eq_getElem, huset]; exact hqE
-    · change ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-        (dec := dec)).slice.get ⟨u, hu⟩).s = _
-      rw [List.get_eq_getElem]; exact huset
+  have hpre : ∃ extra : PreSlice Q,
+      (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+        = (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map
+            (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q))
+          ++ extra := by
+    by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
+    · exact ⟨[(⟨s.SnewFam (heuristicFamily nba) nba x i
+          ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
+            s.stepPool + (i : ℕ)⟩ : PreEntry Q)],
+        heuristicToPreSliceOfEmpty nba s x i hbrk hQt⟩
+    · exact ⟨[], by simpa using heuristicBreakpointToPreSliceOfNonempty nba s x i hbrk hQt⟩
+  obtain ⟨pE, hpE, b, hpEeq, hqE⟩ := heuristicChildSlotOfSpec nba s x i
+    (acceptingBreakpointComponentRule ((extSetup nba).prt i)) hbrk
+    (acceptingBreakpointChildSlotSpec ((extSetup nba).prt i)) hpre j hqprt hq
+  obtain ⟨u, hu, huset, -⟩ := prune_slice_getElem_of_nonempty
+    (dec := dec) (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice pE hpE ⟨q, hqE⟩
+  refine ⟨pE, hpE, ⟨u, hu⟩, ?_, ?_, ?_⟩
+  · rw [hpEeq]
+    fin_cases b
+    · left; simp [acceptingBreakpointChildSlotSpec, splitSlotOf]
+    · right; simp [acceptingBreakpointChildSlotSpec, splitSlotOf]
+  · change q ∈ ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec)).slice.get ⟨u, hu⟩).s
+    rw [List.get_eq_getElem, huset]; exact hqE
+  · change ((prune (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      (dec := dec)).slice.get ⟨u, hu⟩).s = _
+    rw [List.get_eq_getElem]; exact huset
 
 /-- **The rank-`k` slot is before the last slot when the breakpoint last entry
 (`S_new ∪ store ∩ prt`) is nonempty.** -/
@@ -296,45 +285,16 @@ lemma heuristicBreakpointKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symb
     kSlot < ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1, by
       have := kSlot.isLt; omega⟩ := by
   classical
-  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
   let e : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i
       ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
     s.stepPool + (i : ℕ)⟩
-  let front : PreSlice Q := ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).map
-    (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q))
-  have hps : ps = front ++ [e] := by
-    simpa only [ps, front, e] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
+  have hps : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      = ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)))
+        ++ [e] := by
+    simpa only [e] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
   obtain ⟨q, hqS⟩ := hne
-  have hhne' : e.s.Nonempty := ⟨q, hqS⟩
-  have hhead := pruneWalk_append_singleton_head front e hhne' none [] ⟨[], [], []⟩
-  have hlast? : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.getLast? = some e := by
-    change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
-    rw [List.getLast?_reverse, hps, hhead]
-  set lastFin : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) :=
-    ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1,
-      by have := kSlot.isLt; omega⟩
-  have hlastval : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get lastFin).r
-      = s.stepPool + (i : ℕ)) := by
-    have h1 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.getLast? = some e := hlast?
-    have h2 := List.getLast?_eq_getElem?
-      (l := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice)
-    have h3 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[lastFin.val]? = some e := by
-      rw [← h2]; exact h1
-    have h4 : (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[lastFin.val]'lastFin.isLt
-        = e := by
-      have := List.getElem?_eq_getElem lastFin.isLt
-      rw [this] at h3; exact Option.some.inj h3
-    rw [List.get_eq_getElem, h4]
-  have hne_last : kSlot ≠ lastFin := by
-    intro heq
-    have h1 : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r
-        = s.stepPool + (i : ℕ)) := by rw [heq]; exact hlastval
-    rw [hslot] at h1; omega
-  exact Fin.lt_def.mpr (by
-    have hval : (kSlot : ℕ)
-        ≠ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1 := by
-      intro hv; exact hne_last (Fin.ext hv)
-    exact lt_of_le_of_ne (Nat.le_pred_of_lt kSlot.isLt) hval)
+  exact heuristicKSlotLtLastOfRelocLast nba s x dec i hps ⟨q, hqS⟩ (by rfl) kSlot hslot hklt
 
 end LeanNbadet.Determinize.GenericHeuristic
 
@@ -595,60 +555,22 @@ lemma heuristicBreakpointGoodSetNotLast [Fintype Q] (nba : NA.Buchi Q Symbol)
       ∪ ((heuristicRun nba dec σs w t).stepStoreFam (heuristicFamily nba) nba (w t)
           ∩ (extSetup nba).prt i) := by
   classical
-  intro hqU
   let s := heuristicRun nba dec σs w t
   let x := w t
-  let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
-    (s.greenFam (heuristicFamily nba) nba x dec) hm
-  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
   let e : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i
       ∪ (s.stepStoreFam (heuristicFamily nba) nba x ∩ (extSetup nba).prt i),
     s.stepPool + (i : ℕ)⟩
-  let front : PreSlice Q := ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).map
-    (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q))
-  have hps : ps = front ++ [e] := by
-    simpa only [ps, front, e, s, x] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
-  have hne : e.s.Nonempty := ⟨q, by simpa only [e] using hqU⟩
-  have hhead := pruneWalk_append_singleton_head front e hne none [] ⟨[], [], []⟩
-  have hlast? : sl.getLast? = some e := by
-    change (pruneWalk ps none [] ⟨[], [], []⟩).sliceRev.reverse.getLast? = some e
-    rw [List.getLast?_reverse, hps, hhead]
-  let lastFin : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) :=
-    ⟨(s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length - 1,
-      by
-        have hm' : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := hm
-        omega⟩
-  have hlast_entry : sl.get lastFin = e := by
-    have h2 : sl[lastFin.val]? = some e := by
-      rw [← List.getLast?_eq_getElem?]; exact hlast?
-    have h4 : sl[lastFin.val]'lastFin.isLt = e := by
-      have := List.getElem?_eq_getElem lastFin.isLt
-      rw [this] at h2; exact Option.some.inj h2
-    rw [List.get_eq_getElem, h4]
-  have hq_last : q ∈ (sl.get lastFin).s := by
-    rw [hlast_entry]
-    exact hqU
-  have hlast_r : (sl.get lastFin).r = s.stepPool + (i : ℕ) := by
-    rw [hlast_entry]
-  have hgrp := heuristicFinalCompSetsEqGrp nba s x dec σs i hm lastFin
-    (by simpa only [sl] using hq_last) j' hqj'
-  obtain ⟨hg, hj_eq⟩ := hgrp
-  have hval : (j' : ℕ) = σm.grpMax := by
-    have h := congrArg Fin.val hj_eq
-    rw [show (j' : ℕ) = (⟨(σm.grp lastFin : ℕ), hg⟩ : Fin
-        (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity).val from h]
-    change (σm.grp lastFin : ℕ) = σm.grpMax
-    rfl
-  have hlt := heuristicBreakpointRankIdxLtGrpMaxOfLastHne nba dec σs w i hbrk hQt
+  have hps : (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+      = ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map
+          (fun e => (⟨e.s \ s.WiFam (heuristicFamily nba) nba x i, e.r⟩ : PreEntry Q)))
+        ++ [e] := by
+    simpa only [e, s, x] using heuristicToPreSliceOfEmpty nba s x i hbrk hQt
+  intro hqU
+  exact heuristicGoodSetNotLastOfRelocLast nba dec σs w i
     (by simpa only [s, x] using hm) (by simpa only [s, x] using hk_le)
-    (by simpa only [s, x] using hfrozen) (by simpa only [s, x] using kSlot)
-    (by simpa only [s, x] using hslot) (by simpa only [s, x] using hk')
-    (by simpa only [s, x] using hklt) (by simpa only [e, s, x] using hne)
-  have hlt' : (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ) < (j' : ℕ) := by
-    rw [hval]
-    exact hlt
-  omega
+    (by simpa only [s, x] using hfrozen) kSlot (by simpa only [s, x] using hslot) hk'
+    (by simpa only [s, x] using hklt) hps (by rfl) j' hj' hqj'
+    (by simpa only [e, s, x] using hqU)
 
 
 
