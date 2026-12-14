@@ -598,66 +598,6 @@ lemma normalize_dense_rank_eq_count (ps : PreSlice Q)
   rw [h_b_eq_zero]
   omega
 
-/-- **The dense rerank drops when a smaller rank is missing** (k-never-red
-    engine, det:1528–1532): if the pruned slice's ranks are distinct, slot `i`
-    carries pruned rank `r`, and some `k < r` is missing from the pruned ranks
-    (the rank-k entry was pruned away), then the dense rerank at `i` is at most
-    `r - 1`: the ranks below `r` occupy at most `r - 1` values since `k` is
-    skipped. -/
-lemma normalize_dense_rank_le_of_missing (ps : PreSlice Q)
-        (h_inj : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
-      (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (i : ℕ) (hi : i < ps.length) (r : ℕ) (hr : (ps[i]'hi).r = r)
-    (k : ℕ) (hklt : k < r) (hkmiss : k ∉ ps.map (·.r)) :
-    ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r ≤ r - 1 := by
-  classical
-  rw [normalize_dense_rank_eq_count ps h_inj i hi, hr]
-  -- the filter's rank-image is a nodup subset of [0, r) \ {k}
-  have h_ps_nodup : (ps.map (·.r)).Nodup := by
-    rw [List.nodup_iff_injective_getElem]
-    intro j j' h_eq
-    have h_j_lt : ↑j < ps.length := by
-      have : (ps.map (·.r)).length = ps.length := by simp
-      omega
-    have h_j'_lt : ↑j' < ps.length := by
-      have : (ps.map (·.r)).length = ps.length := by simp
-      omega
-    have h_ranks : (ps[↑j]'h_j_lt).r = (ps[↑j']'h_j'_lt).r := by
-      have h1 : (ps.map (·.r))[↑j]'(j.is_lt) = (ps[↑j]'h_j_lt).r := by simp
-      have h2 : (ps.map (·.r))[↑j']'(j'.is_lt) = (ps[↑j']'h_j'_lt).r := by simp
-      rw [← h1, ← h2]; exact h_eq
-    have hjeq : (↑j : ℕ) = (↑j' : ℕ) := by
-      by_contra h_ne
-      exact h_inj ↑j ↑j' h_j_lt h_j'_lt h_ne h_ranks
-    exact Fin.ext hjeq
-  have hfil_sub : (ps.filter (fun e' => e'.r < r)).Sublist ps := List.filter_sublist
-  have hfil_nodup : ((ps.filter (fun e' => e'.r < r)).map (·.r)).Nodup :=
-    h_ps_nodup.sublist (List.Sublist.map (·.r) hfil_sub)
-  have hsub : ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset
-      ⊆ (Finset.range r).erase k := by
-    intro v hv
-    have hv' : v ∈ (ps.filter (fun e' => e'.r < r)).map (·.r) :=
-      List.mem_toFinset.mp hv
-    obtain ⟨e', he'_mem, he'_r⟩ := List.mem_map.mp hv'
-    obtain ⟨he'_ps, he'_lt⟩ := List.mem_filter.mp he'_mem
-    refine Finset.mem_erase.mpr ⟨?_, ?_⟩
-    · intro hvk
-      exact hkmiss (List.mem_map.mpr ⟨e', he'_ps, hvk ▸ he'_r⟩)
-    · have hlt : e'.r < r := by simpa using he'_lt
-      have hrv : e'.r = v := he'_r
-      simp only [Finset.mem_range]
-      omega
-  have hlen_eq : (ps.filter (fun e' => e'.r < r)).length
-      = ((ps.filter (fun e' => e'.r < r)).map (·.r)).toFinset.card := by
-    rw [List.toFinset_card_of_nodup hfil_nodup]
-    simp
-  have hcard_le := Finset.card_le_card hsub
-  have herase : ((Finset.range r).erase k).card = r - 1 := by
-    rw [Finset.card_erase_of_mem]
-    · simp
-    · simp only [Finset.mem_range]; exact hklt
-  omega
-
 /-- **Normalize ranks are surjective onto `[0, length)`** (counting kill
     asset): with pairwise-distinct ranks (the pruned slice invariant), the
     dense rerank is injective (normalize_rank_injective) and bounded

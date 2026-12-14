@@ -73,42 +73,15 @@ lemma emptyStoreRule_init_unmanaged {σ : ModularSetup Q}
   rw [hU, Set.sdiff_univ]
   rfl
 
-/-- Initial tracking for the background store. -/
-lemma initFam_tracked_background {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) :
-    (RawState.initFam
-      (backgroundStoreRule (Q := Q) (Symbol := Symbol) (Set.univ : Set Q)) nba σ).Tracked
-      = nba.start :=
-  initFam_tracked_of_init _ nba (backgroundStoreRule_init_unmanaged nba)
-
 /-- Initial tracking for the rejecting store. -/
 lemma initFam_tracked_rejecting {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) :
     (RawState.initFam rejectingStoreRule nba σ).Tracked = nba.start :=
   initFam_tracked_of_init _ nba (rejectingStoreRule_init_unmanaged nba)
 
-/-- Initial tracking for the empty store under full coverage. -/
-lemma initFam_tracked_empty {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) (hU : ⋃ i, σ.prt i = (Set.univ : Set Q)) :
-    (RawState.initFam (emptyStoreRule (Q := Q) (Symbol := Symbol)) nba σ).Tracked = nba.start :=
-  initFam_tracked_of_init _ nba (emptyStoreRule_init_unmanaged nba hU)
-
 /-- The rejecting store's step is the successor image. -/
 lemma rejectingStoreRule_step_eq_image {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) :
     s.stepStoreOf rejectingStoreRule nba x = nba.setImage s.store x := rfl
-
-/-- The rejecting store's carrier is the store itself. -/
-lemma rejectingStoreRule_carrier_eq {σ : ModularSetup Q}
-    (s : RawState Q σ) :
-    (rejectingStoreRule (Q := Q) (Symbol := Symbol)).carrier s.store = s.store := rfl
-
-/-- The background store's step is the successor image. -/
-lemma backgroundStoreRule_step_eq_image {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) :
-    s.stepStoreOf (backgroundStoreRule (Q := Q) (Symbol := Symbol) (Set.univ : Set Q)) nba x
-      = nba.setImage s.store x := by
-  rw [RawState.stepStoreOf]
-  simp only [backgroundStoreRule, Set.inter_univ]
 
 end LeanNbadet.Determinize

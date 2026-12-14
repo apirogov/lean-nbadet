@@ -112,56 +112,6 @@ lemma mPrune_green_rank_of (c : MComponent Q ps)
   obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
   exact ⟨k, by rw [← her, ← hk]⟩
 
-/-- **Cross-tuple green/red disjointness** (general σ): a rank red in tuple `i`
-    is never green in a different tuple `j`, because both would be ranks of
-    positions in the two relocated components, whose rank sets are disjoint. -/
-lemma mPruneOf_not_green_of_red_of_ne (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {i j : Fin σ.m} (hij : i ≠ j)
-    {r : ℕ} (hred : r ∈ (mPruneOf nba s x dec i).red) :
-    r ∉ (mPruneOf nba s x dec j).green := by
-  intro hgreen
-  obtain ⟨a, ha⟩ := mPrune_red_rank_of ((mReloc nba s x).comps i) hred
-  obtain ⟨b, hb⟩ := mPrune_green_rank_of ((mReloc nba s x).comps j) hgreen
-  have heq : ((mReloc nba s x).comps i).rank a = ((mReloc nba s x).comps j).rank b := by
-    apply Fin.ext
-    omega
-  exact (Set.disjoint_left.mp ((mReloc nba s x).rank_disjoint i j hij))
-    (Set.mem_range.mpr ⟨a, heq⟩) (Set.mem_range.mpr ⟨b, rfl⟩)
-
-/-- **Per-tuple green/red disjointness** (general σ): a rank cannot be both
-    green and red in the same tuple's prune (the relocated component's
-    pre-slice). -/
-lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
-    (h : r ∈ (mPruneOf nba s x dec i).red) :
-    r ∉ (mPruneOf nba s x dec i).green :=
-  not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
-
-/-- **Green/red disjointness for the single setup**: the fresh rank left in red
-    by `relocate` is not a base green rank (green ranks are ranks of the base
-    step, all below `ps + arity`). -/
-lemma single_not_mem_mGreen_of_mem_mRed (nba : NA.Buchi Q Symbol)
-    (c : Component Q ps) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
-    (hred : r ∈ mRed nba (MacroState.single ps c) x dec) :
-    r ∉ mGreen nba (MacroState.single ps c) x dec := by
-  rw [single_mRed] at hred
-  rw [single_mGreen]
-  rw [Set.mem_union] at hred
-  rcases hred with hbase | hfresh
-  · exact not_mem_green_of_mem_red (LeanNbadet.Determinize.step nba c x) hbase
-  · rw [Set.mem_singleton_iff] at hfresh
-    rw [hfresh]
-    intro hg
-    have hmem : ps + c.arity
-        ∈ (prune (LeanNbadet.Determinize.step nba c x)).slice.map (·.r) := by
-      rw [prune_green] at hg
-      rw [Set.mem_ofPred_eq] at hg
-      exact (List.mem_filter.mp hg).1
-    have hlt := prune_slice_ranks_lt (LeanNbadet.Determinize.step nba c x) (ps + c.arity)
-      (step_ranks_lt nba c x) (ps + c.arity) hmem
-    omega
-
 /-- The global dominating rank is at most any event rank (it is the infimum of
     the event set). -/
 lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
@@ -171,44 +121,6 @@ lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : S
   unfold mK
   rw [dite_eq_left ⟨r, h⟩]
   exact Nat.sInf_le h
-
-/-- The global dominating rank is at most tuple `i`'s own dominating rank
-    (a genuine event, i.e. the `A ≠ ∅` regime). -/
-lemma mK_le_mPruneOf_domRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hA : pruneA ((mReloc nba s x).comps i).toPreSlice ≠ []) :
-    mK nba s x dec ≤ (mPruneOf nba s x dec i).domRank := by
-  apply mK_le_of_mem_events
-  rw [mEvents, Set.mem_union, mGreen, mRed]
-  have hmem : (mPruneOf nba s x dec i).domRank
-      ∈ (mPruneOf nba s x dec i).green ∪ (mPruneOf nba s x dec i).red := by
-    have h1 : (mPruneOf nba s x dec i).domRank
-        ∈ pruneA ((mReloc nba s x).comps i).toPreSlice := by
-      rw [show (mPruneOf nba s x dec i).domRank
-          = (pruneA ((mReloc nba s x).comps i).toPreSlice).minD (2 * Fintype.card Q + 1)
-          from prune_domRank' _]
-      exact minD_mem_of_ne_nil hA
-    exact (mem_pruneA ((mReloc nba s x).comps i).toPreSlice _).mp h1
-  rcases hmem with hg | hr
-  · left; rw [Set.mem_iUnion]; exact ⟨i, hg⟩
-  · right; rw [Set.mem_iUnion]; exact ⟨i, hr⟩
-
-/-- An event rank below `k` yields a priority at most `2k+2` (so it can never
-    be the even min-i.o. witness `2r+2` with `r > k`). -/
-lemma mPrio_le_two_mul_add_two_of_mem_events (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    {r : ℕ} (h : r ∈ mEvents nba s x dec) :
-    mPrio nba s x dec ≤ 2 * r + 2 := by
-  have hk := mK_le_of_mem_events nba s x dec h
-  have hm : max 1 (mK nba s x dec) ≤ max 1 r := max_le_max_left _ hk
-  have hr : max 1 r ≤ r + 1 := by omega
-  unfold mPrio
-  dsimp only
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
-  · rw [ite_eq_left hg]
-    omega
-  · rw [ite_eq_right hg]
-    omega
 
 /-- The modular priority when `k` is not green: `2k+1` (odd). -/
 lemma mPrio_eq_of_not_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
@@ -354,29 +266,6 @@ def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
           k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
 
-/-- **Soundness-analysis reduction:** under SCC preservation, `TailSound` reduces
-    to the event conjunct (the accepting run supplies tracking via
-    `mRun_final_tuple`).  This isolates `Accepts nba w → ∃ i N, TailSound` to
-    producing the `mK`/`mGreen` event facts. -/
-lemma tailSound_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ)
-    (haccept : ωAcceptor.Accepts nba w)
-    (hevent : ∃ k : ℕ, k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
-      (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-        k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)) :
-    ∃ i : Fin σ.m, ∃ N : ℕ, TailSound nba σ dec σs w i N := by
-  obtain ⟨N, i, htrack⟩ := mRun_final_tuple nba σ σs dec hSCC
-    (Soundness.acceptingRun_start nba w haccept)
-    (fun n => Soundness.acceptingRun_trans nba w haccept n)
-  exact ⟨i, N, ⟨⟨Soundness.acceptingRun nba w haccept,
-    Soundness.acceptingRun_start nba w haccept,
-    fun n => Soundness.acceptingRun_trans nba w haccept n,
-    Soundness.acceptingRun_inf_accept nba w haccept, htrack⟩, hevent⟩⟩
-
-
 /-- **Event-conjunct, first half:** the modular dominating-rank sequence has an
     eventual lower bound `k < rankBound` that it attains infinitely often
     (`exists_smallest_io_of_bounded` on the bounded `mK` sequence). -/
@@ -394,31 +283,6 @@ lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
   obtain ⟨N, hN⟩ := hdom
   exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
 
-
-/-- **Event conjunct from eventual non-redness.**  Given that the minimum event
-    `mK` is eventually not red and the event set is nonempty at its `k`-hits,
-    the whole event conjunct follows from `exists_mK_event` and
-    `mem_mGreen_of_mK_eq`.  Event nonemptiness is needed only at hits. -/
-lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (k : ℕ)
-    (hklt : k < rankBound Q σ)
-    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k)
-    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-        ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (hev : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-      (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
-    ∃ k : ℕ, k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
-      (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-        k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) := by
-  refine ⟨k, hklt, hdom, hhits, ?_⟩
-  refine (hnred.and hev).mono ?_
-  rintro n ⟨hnr, hnev⟩ hmk
-  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ (hnr hmk)) (hnev hmk)
 
 /-- **Completeness tail condition, base-engine form**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
@@ -514,23 +378,6 @@ private lemma exists_frequently_of_frequently_exists_finset {ι : Type*} (s : Fi
     · exact ⟨a, Finset.mem_insert_self a t, ha⟩
     · obtain ⟨i, hi, hf⟩ := ih ht
       exact ⟨i, Finset.mem_insert_of_mem hi, hf⟩
-
-/-- If the dominating rank `r` is globally green infinitely often, one tuple
-    carries it as a green rank infinitely often (finitely many tuples). -/
-lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {r : ℕ}
-    (h : ∃ᶠ n in atTop,
-      r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) :
-    ∃ i : Fin σ.m, ∃ᶠ n in atTop,
-      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
-  have h' : ∃ᶠ n in atTop, ∃ i ∈ (Finset.univ : Finset (Fin σ.m)),
-      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
-    h.mono fun n hn => by
-      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hn
-      exact ⟨i, Finset.mem_univ i, hi⟩
-  obtain ⟨i, _, hfreq⟩ := exists_frequently_of_frequently_exists_finset _ h'
-  exact ⟨i, hfreq⟩
 
 /-- `TailComplete`'s greenness makes the tracked set nonempty at every level of
     its tail. -/
@@ -778,30 +625,6 @@ theorem mRun_single_corr (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence S
         Option.some.injEq] at hget
       rw [LeanNbadet.Determinize.toPreSlice_getElem] at hget
       exact congrArg PreEntry.r hget
-
-/-- **Single-setup tracking conjunct**: the accepting run's states are tracked
-    by the single tuple of the modular run (identity strategy, classical
-    oracle), at every step.  This is the run-containment part of
-    `TailSound` for `σ = single`, via `mRun_single_corr` + `run_containmentσ`. -/
-lemma single_tracks (nba : NA.Buchi Q Symbol) [Fintype Q] (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (haccept : ωAcceptor.Accepts nba w) :
-    ∀ n, (Soundness.acceptingRun nba w haccept) n ∈
-      ((mRun nba (identityMergeStrategy Q) (fun s => Classical.propDecidable s.Nonempty)
-        (mInit nba (ModularSetup.single (Q := Q))) w n).comps 0).Qt := by
-  intro n
-  obtain ⟨p, c, hrun, -, har, hsets, -⟩ := mRun_single_corr nba w hne htotal n
-  have hbase := Soundness.run_containmentσ nba (identityMergeStrategy Q) w haccept
-    (Packaging.initialMacroState nba hne)
-    (Packaging.initialMacroState_hinit nba hne (Soundness.acceptingRun_start nba w haccept))
-    (Packaging.htrans_of_total nba htotal w) n
-  rw [RankTuple.Qt, Set.mem_iUnion] at hbase
-  rw [hrun, MComponent.mem_Qt]
-  obtain ⟨j, hj⟩ := hbase
-  have h₁ : (j : ℕ) < c.arity := by omega
-  refine ⟨⟨(j : ℕ), h₁⟩, ?_⟩
-  rw [← hsets (j : ℕ) h₁ j.isLt] at hj
-  exact hj
 
 /-- The base macro-state sequence for the single setup (identity strategy,
     initial macro-state, totalized transition oracle), as a named function. -/

@@ -350,28 +350,6 @@ theorem heuristicDetRegimeOfTailCompleteFamOld [Fintype Q]
 
 
 
-/-- **`S_new` states land in the last merge group** (deterministic rule): the
-relocated pre-slice ends with the `S_new` entry of fresh rank
-`stepPool + i`. -/
-lemma heuristicDetSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (s : RawState Q (extSetup nba)) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin (extSetup nba).m)
-    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
-    {q : Q}
-    (hqSnew : q ∈ s.SnewFam (heuristicFamily nba) nba x i)
-    (j : Fin ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity))
-    (hqj : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j) :
-    (j : ℕ) = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
-        (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax := by
-  let e : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i, s.stepPool + (i : ℕ)⟩
-  exact heuristicLastMemImpliesGrpMax nba s x dec σs i hm
-    (by simpa only [e] using detRelocPreSliceOfRule (heuristicFamily nba) nba s x i hdet)
-    (by simpa only [e] using hqSnew) j hqj
-
 /-- **The rank-`k` slot is before the last slot when the deterministic
 `S_new` entry is nonempty.** -/
 lemma heuristicDetKSlotLtLastOfLastHne [Fintype Q] (nba : NA.Buchi Q Symbol)

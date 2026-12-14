@@ -28,13 +28,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- Rejecting-store wrong sets are the generic relocation wrong sets. -/
-lemma rejecting_Wi_eq_raw {σ : ModularSetup Q} (s : RawState Q σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) :
-    s.Wi (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
-      = Relocate.Wi σ (fun j => s.stepComp
-          (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x j) i := rfl
-
 /-- Rejecting-store wall is the generic relocation wall. -/
 lemma rejecting_Wall_eq_raw {σ : ModularSetup Q} (s : RawState Q σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol) :
@@ -42,15 +35,6 @@ lemma rejecting_Wall_eq_raw {σ : ModularSetup Q} (s : RawState Q σ)
       = Relocate.Wall σ (fun j => s.stepComp
           (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x j)
           (s.stepStore (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x) := rfl
-
-/-- Rejecting-store fresh sets are the generic fresh sets. -/
-lemma rejecting_Snew_eq_raw {σ : ModularSetup Q} (s : RawState Q σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol) (i : Fin σ.m) :
-    s.Snew (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x i
-      = Relocate.Snew σ (fun j => s.stepComp
-          (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x j)
-          (s.stepStore (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x) i := by
-  simp only [RawState.Snew, RawState.SnewOf, Relocate.Snew, rejecting_Wall_eq_raw]
 
 /-- The rejecting plugin's initial raw state is the abstract initial
     macro-state. -/

@@ -787,55 +787,6 @@ lemma count_le_kSlot_of_nonempty_lt [Fintype Q] (ps : PreSlice Q)
     exact le_of_lt hlt'
   · rw [heq, hcount]
 
-/-- **The count of merged ranks below `k` equals `k`** when every value below
-    `k` occurs in the (distinct-rank) pre-slice and the threshold is `≥ k`. -/
-lemma merged_lt_k_count_eq {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
-    {k : ℕ} (hK : k ≤ K)
-    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
-      (ps[a]'ha).r ≠ (ps[b]'hb).r)
-    (h_all : ∀ v, v < k → ∃ (l : ℕ) (hl : l < ps.length), (ps[l]'hl).r = v) :
-    ((mergeSlice ps σ).filter (·.r < k)).length = k := by
-  have hnod := mergeSlice_ranks_nodup σ h_dist
-  have hnodf : (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).Nodup :=
-    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
-      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < k))
-        (l := mergeSlice ps σ)))
-  have hmapval : ∀ x ∈ ((mergeSlice ps σ).filter (·.r < k)).map (·.r), x < k := by
-    intro x hx
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
-    rw [List.mem_filter] at he
-    exact decide_eq_true_iff.mp he.2
-  refine le_antisymm ?_ ?_
-  · -- upper: distinct values strictly below `k`
-    have hcard : (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).toFinset.card ≤ k := by
-      have hsub : (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).toFinset
-          ⊆ Finset.range k := by
-        intro x hx
-        rw [Finset.mem_range]
-        exact hmapval x (List.mem_toFinset.mp hx)
-      have h1 := Finset.card_le_card hsub
-      rwa [Finset.card_range] at h1
-    rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
-    exact hcard
-  · -- lower: every value below `k` occurs as a merged rank
-    have hsub : Finset.range k ⊆ (((mergeSlice ps σ).filter (·.r < k)).map (·.r)).toFinset := by
-      intro v hv
-      rw [Finset.mem_range] at hv
-      obtain ⟨l, hl, hlr⟩ := h_all v hv
-      -- the group of `l` has merged rank `v`
-      refine List.mem_toFinset.mpr (List.mem_map.mpr ⟨mergedEntry ps σ
-        ⟨σ.grp ⟨l, hl⟩, mergeSlotOf_lt_grpMax σ ⟨l, hl⟩⟩, ?_, ?_⟩)
-      · rw [List.mem_filter]
-        refine ⟨?_, ?_⟩
-        · rw [mergeSlice_eq]
-          exact List.mem_ofFn.mpr ⟨⟨σ.grp ⟨l, hl⟩, mergeSlotOf_lt_grpMax σ ⟨l, hl⟩⟩, rfl⟩
-        · rw [decide_eq_true_iff, mergedEntry_rank_eq_of_member σ (by omega : v ≤ K) ⟨l, hl⟩ hlr]
-          exact hv
-      · exact mergedEntry_rank_eq_of_member σ (by omega : v ≤ K) ⟨l, hl⟩ hlr
-    have h1 := Finset.card_le_card hsub
-    rw [Finset.card_range, List.toFinset_card_of_nodup hnodf, List.length_map] at h1
-    exact h1
-
 /-- **Every value below `k` occurs in the pruned step-slice** (the frozen
     zone): the count is exactly `k`, and the distinct surviving ranks below
     `k` must then be all of `{0, …, k-1}`. -/
@@ -978,32 +929,6 @@ lemma k_not_green_of_rightChild_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     subst hab
     rfl
   exact hemp (by rw [hee]; exact hne_rc)
-
-
-/-- The number of merged ranks below `d` is at most `d` (distinct values in
-    `{0, …, d-1}`). -/
-lemma merged_rank_below_count_le {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
-    {d : ℕ}
-    (h_dist : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
-      (ps[a]'ha).r ≠ (ps[b]'hb).r) :
-    ((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).length ≤ d := by
-  have hnod := mergeSlice_ranks_nodup σ h_dist
-  have hnodf : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map (·.r)).Nodup :=
-    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
-      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < d)) (l := _)))
-  have hcard : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map
-      (·.r)).toFinset.card ≤ d := by
-    have hsub : (((mergeSlice ps σ).filter (fun e : PreEntry Q => e.r < d)).map
-        (·.r)).toFinset ⊆ Finset.range d := by
-      intro x hx
-      rw [Finset.mem_range]
-      obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
-      rw [List.mem_filter] at he
-      exact decide_eq_true_iff.mp he.2
-    have h1 := Finset.card_le_card hsub
-    rwa [Finset.card_range] at h1
-  rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
-  exact hcard
 
 
 end LeanNbadet.Determinize.Completeness

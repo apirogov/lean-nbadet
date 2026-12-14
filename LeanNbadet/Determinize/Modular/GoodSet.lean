@@ -147,18 +147,6 @@ lemma mGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   unfold mGoodSet
   rw [mRankIdx_eq_of_heq nba σ σs dec w t i k hk1 hk2]
 
-/-- The good set is non-empty: it contains the rank-`k` set. -/
-lemma mGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
-    (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
-      (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k)
-    (hne : ∀ j, (((mRun nba σs dec (mInit nba σ) w t).comps i).sets j).Nonempty) :
-    (mGoodSet nba σ σs dec w t i k hk).Nonempty := by
-  obtain ⟨q, hq⟩ := hne (mRankIdx nba σ σs dec w t i k hk)
-  exact ⟨q, mRankIdx nba σ σs dec w t i k hk,
-    fun l hl => mGoodLeft_lt nba σ σs dec w t i k hk hl, le_rfl, hq⟩
-
 /-- `mGoodLeft` is (the position of) a bad path: this is the modular
     `goodLeft_bad`, feeding the `left_no_entry` interval argument. -/
 lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)

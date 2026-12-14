@@ -32,17 +32,4 @@ lemma frequently_add_iff (p : ℕ → Prop) (N : ℕ) :
     rw [Nat.sub_add_cancel (by omega)]
     exact hmp
 
-/-- A finite time shift does not change eventual occurrence. -/
-lemma eventually_add_iff (p : ℕ → Prop) (N : ℕ) :
-    (∀ᶠ n in Filter.atTop, p (n + N)) ↔ (∀ᶠ n in Filter.atTop, p n) := by
-  rw [Filter.eventually_atTop, Filter.eventually_atTop]
-  constructor
-  · rintro ⟨a, ha⟩
-    refine ⟨a + N, fun b hb => ?_⟩
-    have hbN : b - N ≥ a := by omega
-    have h := ha (b - N) hbN
-    rwa [Nat.sub_add_cancel (by omega)] at h
-  · rintro ⟨a, ha⟩
-    exact ⟨a, fun b hb => ha (b + N) (by omega)⟩
-
 end LeanNbadet.Determinize

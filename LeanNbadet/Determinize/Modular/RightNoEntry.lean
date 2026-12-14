@@ -241,43 +241,6 @@ lemma mem_reloc_preSlice_of_comp_rank (nba : NA.Buchi Q Symbol)
   change (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩).r = ((s.comps i).rank j).val
   rw [List.get_eq_getElem, hrank]
 
-/-- **Existence persists across a step:** if rank `r` is a component rank at
-state `s` and `r` is not red at the step (`r ∉ red_i`), then rank `r` is again a
-component rank of `finalComp` (the successor component), using `r ≤ mK` and
-frozenness.  (The right child inherits the rank `r`; `r ∉ red` keeps it in the
-pruned slice.) -/
-lemma exists_comp_rank_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
-    (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
-    (hred : r ∉ (mPruneOf nba s x dec i).red)
-    (hk_le : r ≤ mK nba s x dec)
-    (hfrozen : rankShift (allRanks nba s x dec σs) r = r) :
-    ∃ p : Fin (finalComp nba s x dec σs i).arity,
-      ((finalComp nba s x dec σs i).rank p).val = r := by
-  classical
-  obtain ⟨j, hj⟩ := hex
-  obtain ⟨hstep, hrank⟩ := mStep_rightChild_rank nba σ s x i j
-  let F : PreEntry Q → PreEntry Q :=
-    fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)
-  have hreloc : r ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r) := by
-    rw [mReloc_toPreSlice, List.map_append]
-    apply List.mem_append_left
-    refine List.mem_map.mpr ⟨F (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩),
-      List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩, ?_⟩
-    change (((mStep nba s x).comps i).toPreSlice.get ⟨_, hstep⟩).r = r
-    rw [List.get_eq_getElem, hrank, hj]
-  have hsl_mem := not_red_mem_slice_of_rank nba σ s x dec i hreloc hred
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl_mem
-  obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp he
-  let slF : Fin (mPruneOf nba s x dec i).slice.length := ⟨sl, hsl_idx⟩
-  have hm : 0 < (mPruneOf nba s x dec i).slice.length :=
-    List.length_pos_iff_exists_mem.mpr ⟨e, he⟩
-  have hsl_r : ((mPruneOf nba s x dec i).slice.get slF).r = r := by
-    change ((mPruneOf nba s x dec i).slice[sl]'hsl_idx).r = r
-    rw [hsl_eq]; exact her
-  exact finalComp_exists_rank_of_slice nba σ σs dec s x i hm hk_le hfrozen slF hsl_r
-
 lemma finProdFinEquiv_val_one {m : ℕ} (j : Fin m) :
     (finProdFinEquiv (m := m) (n := 2) (j, (1 : Fin 2))).val = 2 * (j : ℕ) + 1 := by
   simp [finProdFinEquiv]; omega
@@ -650,16 +613,5 @@ lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact List.mem_ofFn.mpr ⟨⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩, rfl⟩
   rw [allRanks, List.mem_flatten]
   exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
-
-/-- **The important rank is stabilized:** if `r ≤ mK` and no rank `< r` is an
-event, then the global renumbering fixes `r` (`rankShift (allRanks) r = r`). -/
-lemma rankShift_allRanks_eq_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n r : ℕ}
-    (hn : 0 < n) (hrB : r < (mState nba σ σs w n).stepPool + σ.m)
-    (hk_le : r ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
-    rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) r = r :=
-  rankShift_allRanks_eq_of_density nba _ (w n) (ambientDec Q) σs
-    (allRanks_dense_below_of_no_events nba σ σs w hn hrB hk_le hno)
 
 end LeanNbadet.Determinize

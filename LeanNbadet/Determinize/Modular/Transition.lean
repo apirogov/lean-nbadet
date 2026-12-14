@@ -465,18 +465,6 @@ noncomputable def mGreen (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sy
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
   ⋃ i, (mPruneOf nba s x dec i).green
 
-/-- A green rank of a tuple's prune is the rank of a nonempty entry of the
-    pruned slice (the rank survives and marked an emptied position). -/
-lemma exists_slice_entry_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
-    (h : r ∈ (mPruneOf nba s x dec i).green) :
-    ∃ e ∈ (mPruneOf nba s x dec i).slice, e.r = r ∧ e.s.Nonempty := by
-  have hgi : r ∈ (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).green := h
-  have hslice := (green_iff_in_slice_and_ranksAtEmpty
-    ((mReloc nba s x).comps i).toPreSlice (dec := dec) r).mp hgi |>.1
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hslice
-  exact ⟨e, he, her, prune_keeps_nonempty _ (dec := dec) e he⟩
-
 /-- Global red ranks `R = ⋃ᵢ Rᵢ` (opt:238–241). -/
 noncomputable def mRed (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
@@ -1044,18 +1032,6 @@ lemma mPrio_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
   by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
   · rw [ite_eq_left hg]; omega
   · rw [ite_eq_right hg]; omega
-
-/-- **`mK` is at least `k` from the emitted priority:** if `2k+2 ≤ mPrio`
-    then `k ≤ mK`.  The `+2` is the faithful green offset at the dominating
-    rank; the red branch is `2·mK + 1`, which is even stronger. -/
-lemma le_mK_of_mPrio_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
-    (h : 2 * k + 2 ≤ mPrio nba s x dec) : k ≤ mK nba s x dec := by
-  unfold mPrio at h
-  dsimp only at h
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
-  · rw [ite_eq_left hg] at h; omega
-  · rw [ite_eq_right hg] at h; omega
 
 end MacroState
 
@@ -2495,15 +2471,6 @@ lemma finalComp_rank_lt_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
   · intro h
     rw [Fin.lt_def, finalComp_rank_val, finalComp_rank_val]
     exact (rankShift_lt_iff_of_mem hj hk).mpr h
-/-- **`finalComp`'s ranks are below the global pool size** (`rankShift` image
-    length). -/
-lemma finalComp_rank_lt_pool (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) (j : Fin (finalComp nba s x dec σs i).arity) :
-    ((finalComp nba s x dec σs i).rank j).val < mPool nba s x dec σs := by
-  rw [finalComp_rank_val]
-  exact rankShift_lt_length (mem_allRanks_get nba s x dec σs i j)
-
 namespace MacroState
 
 end MacroState

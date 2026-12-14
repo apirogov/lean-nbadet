@@ -1748,27 +1748,6 @@ lemma finalComp_rank_eq_merged_of_lt_k (nba : NA.Buchi Q Symbol)
   exact rankShift_allRanks_eq_of_density nba s x dec σs
     (fun v hv => hdense v (lt_trans hv hg))
 
-/-- **ψ preserves rank identity below `k`:** for a `< k` position `p`, the
-    `finalComp` global rank of `mhpsiF p` is *exactly* `(s.comps i).rank p`
-    (given global density below `k`).  This is the "surviving set keeps its rank
-    across the step" identity used to link global rank pools. -/
-lemma mhpsiF_finalComp_rank_eq (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
-    (hk : k ≤ mK nba s x dec)
-    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
-    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
-    (p : Fin (s.comps i).arity)
-    (hne : (MComponent.rightChild nba (s.comps i) p x
-      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty)
-    (hjk : ((s.comps i).rank p : ℕ) < k) :
-    ((finalComp nba s x dec σs i).rank (mhpsiF nba s x dec σs i p hne)).val
-      = ((s.comps i).rank p : ℕ) := by
-  have hme := mhpsiF_mergedEntry_rank nba s x dec σs i hk kdom p hne hjk
-  rw [finalComp_rank_eq_merged_of_lt_k nba s x dec σs i hdense
-    (mhpsiF nba s x dec σs i p hne) (by rw [hme]; exact hjk)]
-  exact hme
-
 /-- **`finalComp` rank reflection `≥ k` (global):** if `allRanks` is dense below
     `k` and an entry's merged rank is `≥ k`, then its `finalComp` global rank is
     also `≥ k`.  Global replacement for the base's per-tuple

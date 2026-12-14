@@ -261,28 +261,6 @@ lemma priority_pos (ps : PreSlice Q) [Fintype Q]
     · rw [ite_eq_right hg]
       omega
 
-/-- **Priority lower bound (off the default):** if the dominating rank is not
-    the `A = ∅` default `2|Q|+1`, then `priority ≥ 2 * domRank + 1`.
-    From the formula: if green, `priority = 2*domRank + 2`; if red,
-    `priority = 2*domRank + 1`.  The `A = ∅` case is excluded by the
-    hypothesis: there the dominating rank equals the default. -/
-lemma priority_ge_two_domRank_add_one (ps : PreSlice Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hnd : (prune ps).domRank < 2 * Fintype.card Q + 1) :
-    2 * (prune ps).domRank + 1 ≤ (prune ps).priority := by
-  rw [prune_priority]
-  by_cases hA : pruneA ps = []
-  · exfalso
-    have : (prune ps).domRank = 2 * Fintype.card Q + 1 := by
-      rw [prune_domRank', hA]
-      rfl
-    omega
-  · rw [ite_eq_right hA]
-    by_cases hg : (prune ps).domRank ∈ pruneG ps
-    · simp only [hg, ↓reduceIte]; omega
-    · simp only [hg, ↓reduceIte]; omega
-
 /-- **Priority upper bound (off the default):** if some rank is active
     (`green` or `red`), then `priority ≤ 2 * domRank + 2`.  From the formula:
     if green, `priority = 2*domRank + 2`; if red,
@@ -487,47 +465,6 @@ lemma active_rank_lt_step (nba : NA.Buchi Q Symbol)
   · rw [prune_red, Set.mem_ofPred_eq] at hv
     obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps v (List.mem_filter.mp hv).1
     rw [← he_r]; exact mem_step_rank_lt nba c x e he_mem
-
-/-- **At an `A = ∅` step the priority exceeds `2 · poolSize + 2`:** with no
-    active rank the priority takes the `A = ∅` branch
-    `2·(max img(α̂)+1)+1`, and the left-child rank `poolSize + 0` appears in
-    `img(α̂)` unconditionally (`imgAlphaHat` records every pre-slice rank).
-    Feeds GOAL-2's `A = ∅` case via `k ≤ poolSize`. -/
-lemma priority_gt_two_poolSize_add_two_of_A_empty (nba : NA.Buchi Q Symbol)
-    [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hG : (prune (step nba c x)).green = ∅)
-    (hR : (prune (step nba c x)).red = ∅) :
-    2 * poolSize + 2 < (prune (step nba c x)).priority := by
-  set ps := step nba c x with hps
-  have hG_nil : pruneG ps = [] := pruneG_eq_nil_of_green_eq_empty ps hG
-  have hR_nil : pruneR ps = [] := pruneR_eq_nil_of_red_eq_empty ps hR
-  -- the LC(0) rank is in img(α̂) (every pre-slice rank is recorded)
-  have hlc0 : ⟨leftChild nba c ⟨0, c.arity_pos⟩ x, (poolSize + 0 : ℕ)⟩ ∈ ps :=
-    leftChild_rank_is_fresh nba c ⟨0, c.arity_pos⟩ x
-  have hmem : (poolSize + 0 : ℕ) ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat :=
-    imgAlphaHat_mem_of_mem ps _ hlc0
-  have hmax : poolSize ≤ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat.foldl max 0 := by
-    have := foldl_max_ge_of_mem _ (poolSize + 0) hmem 0
-    omega
-  rw [prune_priority, show pruneA ps = [] by rw [pruneA, hG_nil, hR_nil]; rfl]
-  simp only [ite_true]
-  omega
-
-/-- **The dominating rank is bounded by `poolSize + arity` when some rank is
-    red** (a red rank is active and `< poolSize + arity`; the dominating rank
-    is at most every active rank). -/
-lemma domRank_le_poolSize_plus_arity_of_red_ne (nba : NA.Buchi Q Symbol)
-    [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hR : (prune (step nba c x)).red ≠ ∅) :
-    (prune (step nba c x)).domRank ≤ poolSize + c.arity := by
-  obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr hR
-  have hvlt := active_rank_lt_step nba c x v (Or.inr hv)
-  have hle := domRank_le_of_red (step nba c x) v hv
-  omega
 
 /-- **The dominating rank is bounded by `poolSize + arity`, unless it is the
     `A = ∅` default** (the dominating-rank sequence takes finitely many

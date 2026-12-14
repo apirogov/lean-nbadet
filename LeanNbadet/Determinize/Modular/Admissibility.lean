@@ -525,33 +525,6 @@ lemma runFamTrackedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [RawState.runFam_succ]
     exact trackedStepOfAdmissible nba hSCC h _ (w n) dec σs ih (hrun n)
 
-/-- An accepting run settling in one responsibility is either tracked by that
-tuple or stored in the background. -/
-lemma runFamMemCompOrStoreOfMemPrtOfAdmissible [Fintype Q]
-    (nba : NA.Buchi Q Symbol) {σ : ModularSetup Q}
-    {p : PluginFamily Q Symbol σ} (hSCC : SCCPreserving nba σ)
-    (h : AdmissibleFamily nba σ p) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (i : Fin σ.m) (N : ℕ) (hprt : ∀ n ≥ N, u n ∈ σ.prt i) :
-    ∀ n ≥ N,
-      u n ∈ ((RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).comps i).Qt ∨
-      u n ∈ (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).store := by
-  intro n hn
-  have htr := runFamTrackedOfAdmissible nba hSCC h dec σs w hstart hrun n
-  rw [RawState.mem_tracked] at htr
-  rcases htr with hst | ⟨j, hj⟩
-  · exact Or.inr hst
-  · left
-    have hjprt := runFamCompsQtSubsetPrtOfAdmissible nba h dec σs w j n hj
-    have hji : j = i := by
-      by_contra hne
-      exact (Set.disjoint_left.mp (σ.prt_disjoint j i hne) hjprt) (hprt n hn)
-    subst hji
-    exact hj
-
 /-- A tracked successor that stays in its responsibility survives relocation
 for any admissible rule. -/
 lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible

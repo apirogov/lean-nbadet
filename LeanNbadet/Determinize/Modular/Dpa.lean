@@ -179,46 +179,6 @@ end MacroState
 
 namespace MacroState
 
-/-- **The dominating rank is time-shift invariant.** -/
-lemma mK_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
-    mK nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
-      = mK nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
-          ((ωSequence.drop N w) t) dec := by
-  rw [mRun_shift]
-  simp [ωSequence.drop, Nat.add_comm]
-
-/-- **The global red signal is time-shift invariant.** -/
-lemma mRed_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
-    mRed nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
-      = mRed nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
-          ((ωSequence.drop N w) t) dec := by
-  rw [mRun_shift]
-  simp [ωSequence.drop, Nat.add_comm]
-
-/-- **The global event set is time-shift invariant.** -/
-lemma mEvents_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
-    mEvents nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
-      = mEvents nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
-          ((ωSequence.drop N w) t) dec := by
-  rw [mRun_shift]
-  simp [ωSequence.drop, Nat.add_comm]
-
-/-- **The emitted priority is time-shift invariant.** -/
-lemma mPrio_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
-    mPrio nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
-      = mPrio nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
-          ((ωSequence.drop N w) t) dec := by
-  rw [mRun_shift]
-  simp [ωSequence.drop, Nat.add_comm]
-
 /-- **Run tracking from an arbitrary start macro-state:** every state of an NBA
     run is tracked by the corresponding modular run (globally, and by tuple `j`
     whenever it belongs to `prt j`). -/
