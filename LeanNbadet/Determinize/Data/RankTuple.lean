@@ -256,20 +256,6 @@ lemma rankProfileOf_eq_of_mem (q : Q) (hq : q ∈ c.Qt) (i : Fin c.arity)
   unfold rankProfileOf
   rw [hidx]
 
-/-- An arity-one tuple has the singleton walk at its unique position. -/
-lemma walkUp_arity_one (c : RankTuple Q poolSize) (h1 : c.arity = 1)
-    (i : Fin c.arity) (hi : (i : ℕ) = 0) :
-    c.walkUp c.arity i = [((c.rank i : Fin poolSize) : ℕ)] := by
-  have har : c.arity = (c.arity - 1) + 1 := by omega
-  rw [har, RankTuple.walkUp_succ]
-  have hnone : c.parent i = none := by
-    unfold RankTuple.parent
-    rw [dite_eq_right]
-    rintro ⟨j, hij, _hr, _hmin⟩
-    have hj := j.isLt
-    omega
-  rw [hnone]
-
 end RankTuple
 
 end LeanNbadet.Determinize

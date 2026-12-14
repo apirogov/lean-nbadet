@@ -649,39 +649,6 @@ lemma runFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol
 
 end RawState
 
-/-- For a constant family induced by a `Plugin`, the family DPA's priority
-    sequence is exactly the plugin DPA's priority sequence. -/
-theorem pluginDPAFam_ofPlugin_prioSeq [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (n : ℕ) :
-    (pluginDPAFam (PluginFamily.ofPlugin (σ := σ) p) nba dec σs).prioSeq w n
-      = (pluginDPA p nba σ dec σs).prioSeq w n := by
-  rw [pluginDPAFam_prioSeq, pluginDPA_prioSeq]
-  rw [PluginFamily.ofPlugin_store, RawState.initFam_ofPlugin, RawState.runFam_ofPlugin]
-  exact RawState.prioFam_ofPlugin _ p nba (w n) dec
-
-
-/-- A constant family has exactly the acceptance of the underlying plugin DPA. -/
-theorem pluginDPAFam_ofPlugin_accepts_iff [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) :
-    ωAcceptor.Accepts (pluginDPAFam (PluginFamily.ofPlugin (σ := σ) p) nba dec σs) w
-      ↔ ωAcceptor.Accepts (pluginDPA p nba σ dec σs) w := by
-  change (∃ e : ℕ, Even e ∧
-      (∃ᶠ n in atTop,
-        (pluginDPAFam (PluginFamily.ofPlugin (σ := σ) p) nba dec σs).prioSeq w n = e) ∧
-      ∀ p_1 < e, ¬ ∃ᶠ n in atTop,
-        (pluginDPAFam (PluginFamily.ofPlugin (σ := σ) p) nba dec σs).prioSeq w n = p_1)
-    ↔ (∃ e : ℕ, Even e ∧
-      (∃ᶠ n in atTop, (pluginDPA p nba σ dec σs).prioSeq w n = e) ∧
-      ∀ p_1 < e, ¬ ∃ᶠ n in atTop, (pluginDPA p nba σ dec σs).prioSeq w n = p_1)
-  have h : (fun n => (pluginDPAFam (PluginFamily.ofPlugin (σ := σ) p)
-      nba dec σs).prioSeq w n)
-      = fun n => (pluginDPA p nba σ dec σs).prioSeq w n :=
-    funext (pluginDPAFam_ofPlugin_prioSeq p nba σ dec σs w)
-  simp only [h]
 
 
 /-- Thesis accepting-SCC breakpoint family: every tuple uses the breakpoint

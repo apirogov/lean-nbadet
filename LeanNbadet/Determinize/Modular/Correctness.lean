@@ -40,32 +40,6 @@ namespace MacroState
 
 variable [Fintype Q]
 
-/-- **Parity of the modular priority** (opt:241–244, the acceptance-relevant
-    statement): the priority is even exactly when the global dominating rank
-    `k` is green. -/
-lemma mPrio_even_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    Even (mPrio nba s x dec) ↔ mK nba s x dec ∈ mGreen nba s x dec := by
-  unfold mPrio
-  dsimp only
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
-  · rw [ite_eq_left hg]
-    exact ⟨fun _ => hg, fun _ => ⟨mK nba s x dec + 1, by omega⟩⟩
-  · rw [ite_eq_right hg]
-    refine ⟨fun he => absurd he ?_, fun h => absurd h hg⟩
-    obtain ⟨m, hm⟩ := he
-    have hge : 1 ≤ max 1 (mK nba s x dec) := Nat.le_max_left 1 _
-    omega
-
-/-- The modular priority when `k` is green: `2k+2`. -/
-lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h : mK nba s x dec ∈ mGreen nba s x dec) :
-    mPrio nba s x dec = 2 * mK nba s x dec + 2 := by
-  unfold mPrio
-  dsimp only
-  rw [ite_eq_left h]
-
 /-- If every priority `< 2r+2` occurs only finitely often, then eventually the
     emitted priority is at least `2r+2`. -/
 lemma eventually_two_mul_add_two_le_of_forall_lt_not_frequently (u : ℕ → ℕ) {r : ℕ}
@@ -88,15 +62,6 @@ lemma eventually_two_mul_add_two_le_of_forall_lt_not_frequently (u : ℕ → ℕ
   by_contra hlt
   push Not at hlt
   exact hn (u n) (Finset.mem_range.mpr hlt) rfl
-
-/-- The modular priority when `k` is not green: `2k+1` (odd). -/
-lemma mPrio_eq_of_not_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h : mK nba s x dec ∉ mGreen nba s x dec) :
-    mPrio nba s x dec = 2 * mK nba s x dec + 1 := by
-  unfold mPrio
-  dsimp only
-  rw [ite_eq_right h]
 
 /-- The initial macro-state's total arity is at most `m * max 1 |Q|`. -/
 lemma mInit_totalArity_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
@@ -157,56 +122,6 @@ end MacroState
 
 open MacroState
 
-/-- **The modular transition preserves `Qs`-nonemptiness**: any state of `s.Qs`
-    has a successor (totality) which is tracked in the successor's tuples or
-    buffer (`mTransition_tracks`). -/
-lemma mTransition_Qs_nonempty (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
-    (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (h : s.Qs.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    (mTransition nba s x dec σs).Qs.Nonempty := by
-  obtain ⟨q, hq⟩ := h
-  obtain ⟨q', htr⟩ := htotal q x
-  have ht := mTransition_tracks nba s x dec σs hq htr
-  by_cases hU : q' ∈ Relocate.U σ
-  · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hU
-    exact ⟨q', Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨j, ht.1 j hj⟩)⟩
-  · exact ⟨q', Set.mem_union_left _ (ht.2 hU)⟩
-
-/-- **The modular run's `Qs` is always nonempty** (from the nonempty start set
-    by the transition invariant). -/
-theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ∀ n, ((mRun nba σs dec (mInit nba σ) w n).Qs).Nonempty := by
-  intro n
-  induction n with
-  | zero =>
-    have hinit : (mInit nba σ).Qs = nba.start := by
-      ext q
-      rw [MacroState.mem_Qs]
-      constructor
-      · rintro (hb | ⟨i, hi⟩)
-        · exact hb.1
-        · obtain ⟨k, hk⟩ := (MComponent.mem_Qt (c := (mInit nba σ).comps i)).mp hi
-          simp only [MacroState.mInit] at hk
-          exact hk.1
-      · intro hq
-        by_cases hU : q ∈ Relocate.U σ
-        · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hU
-          exact Or.inr ⟨i, (MComponent.mem_Qt (c := (mInit nba σ).comps i)).mpr
-            ⟨⟨0, by simp only [MacroState.mInit]; omega⟩, by
-              simp only [MacroState.mInit]
-              exact ⟨hq, hi⟩⟩⟩
-        · exact Or.inl ⟨hq, hU⟩
-    change (mInit nba σ).Qs.Nonempty
-    rw [hinit]
-    exact hne
-  | succ n ih =>
-    rw [MacroState.mRun_succ]
-    exact mTransition_Qs_nonempty nba _ (w n) dec σs ih htotal
-
 /-- A uniform bound on the modular dominating rank along a run: it exceeds the
     sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
@@ -253,149 +168,8 @@ def TailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   (∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p)
 
-/-- If the emitted priority is `2r+2`, the dominating rank is exactly `r`
-    (and green). -/
-lemma mK_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
-    (h : mPrio nba s x dec = 2 * r + 2) :
-    mK nba s x dec = r ∧ mK nba s x dec ∈ mGreen nba s x dec := by
-  have heven : Even (mPrio nba s x dec) := ⟨r + 1, by omega⟩
-  have hg := (mPrio_even_iff nba s x dec).mp heven
-  have h2 := mPrio_eq_of_green nba s x dec hg
-  exact ⟨by omega, hg⟩
-
-/-- **Completeness analysis, parity part**: if the modular DPA accepts `w`,
-    then the even min-i.o. priority is `2r+2` where the dominating rank `r`
-    is globally green infinitely often, and every smaller priority occurs only
-    finitely often. -/
-theorem exists_green_frequently_of_accepts (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
-    (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w) :
-    ∃ r : ℕ,
-      (∃ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-          ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
-        mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) := by
-  obtain ⟨e, heven, hefreq, hemin⟩ := hacc
-  obtain ⟨R, hR⟩ := heven
-  have hRpos : 0 < R := by
-    obtain ⟨n, hnprio⟩ := hefreq.exists
-    have hpos : 0 < (mDPA nba σ dec σs).prioSeq w n := by
-      rw [MacroState.mDPA_prioSeq]
-      exact mPrio_pos nba _ (w n) dec
-    omega
-  let r := R - 1
-  have hprio_eq : 2 * r + 2 = 2 * R := by omega
-  have hfreq : ∃ᶠ n in atTop,
-      mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r + 2 := by
-    apply hefreq.mono
-    intro n hn
-    rw [MacroState.mDPA_prioSeq] at hn
-    omega
-  refine ⟨r, ?_, ?_⟩
-  · apply hfreq.mono
-    intro n hn
-    exact mK_eq_of_mPrio_eq nba σ _ (w n) dec hn
-  · intro p hp hf
-    apply hemin p (by omega)
-    apply hf.mono
-    intro n hn
-    rwa [← MacroState.mDPA_prioSeq] at hn
-
-/-- `TailComplete`'s greenness makes the tracked set nonempty at every level of
-    its tail. -/
-lemma Qs_nonempty_of_tailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {i : Fin σ.m} {j r : ℕ}
-    (hT : TailComplete nba σ dec σs w i j r) :
-    ∀ k : ℕ, ((mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs).Nonempty :=
-  fun k => hT.2.1 (j + 1 + k) (by omega)
 
 
-/-- **König extraction (completeness-transfer groundwork)**: if every level of
-    the tail of the modular run tracks a state, then there is an NBA run along
-    that tail whose states stay tracked. -/
-theorem exists_tracked_run (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (n0 : ℕ)
-    (hne : ∀ i, ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs).Nonempty) :
-    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (n0 + k)) (u (k + 1))) ∧
-      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (n0 + k)).Qs := by
-  have hR : ∀ i q', q' ∈ (mRun nba σs dec (mInit nba σ) w (n0 + (i + 1))).Qs →
-      ∃ q ∈ (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs,
-        nba.Tr q (w (n0 + i)) q' := by
-    intro i q' hq'
-    have hsub := mTransition_Qs_subset_image nba
-      (mRun nba σs dec (mInit nba σ) w (n0 + i)) (w (n0 + i)) dec σs
-    have hmem : q' ∈ nba.setImage
-        ((mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs) (w (n0 + i)) := by
-      apply hsub
-      have hidx : n0 + (i + 1) = n0 + i + 1 := by omega
-      rw [hidx, MacroState.mRun_succ] at hq'
-      exact hq'
-    rw [LTS.mem_setImage] at hmem
-    obtain ⟨q, hq, htr⟩ := hmem
-    exact ⟨q, hq, htr⟩
-  obtain ⟨f, hfS, hfR⟩ := konig_finite
-    (fun i => (mRun nba σs dec (mInit nba σ) w (n0 + i)).Qs)
-    (fun i q q' => nba.Tr q (w (n0 + i)) q')
-    hne
-    (fun _ => (Set.finite_univ (α := Q)).subset (Set.subset_univ _))
-    hR
-  exact ⟨f, hfR, hfS⟩
-
-
-/-- The tracked NBA run extracted from a `TailComplete` tail. -/
-theorem exists_tracked_run_of_tailComplete (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) [Fintype Q] (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
-    {i : Fin σ.m} {j r : ℕ} (hT : TailComplete nba σ dec σs w i j r) :
-    ∃ u : ℕ → Q, (∀ k, nba.Tr (u k) (w (j + 1 + k)) (u (k + 1))) ∧
-      ∀ k, u k ∈ (mRun nba σs dec (mInit nba σ) w (j + 1 + k)).Qs :=
-  exists_tracked_run nba σ σs dec w (j + 1)
-    (Qs_nonempty_of_tailComplete nba σ σs dec w hT)
-
-
-/-- **Soundness transfer:** an eventually-always-green dominating rank makes
-    the minimum infinitely-often priority even. -/
-theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) {i : Fin σ.m} {N : ℕ}
-    (h : TailSound nba σ dec σs w i N) :
-    ωAcceptor.Accepts (mDPA nba σ dec σs) w := by
-  obtain ⟨⟨u, _hstart, _hrun, _hacc, _htrack⟩, k, hk_lt, hdom, hhits, hgen⟩ := h
-  refine ⟨2 * k + 2, ⟨k + 1, by omega⟩, ?_, ?_⟩
-  · -- the even priority `2k+2` occurs infinitely often
-    have hfreq2 : ∃ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
-          ∧ k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
-      (hhits.and_eventually hgen).mono (fun n hn => ⟨hn.1, hn.2 hn.1⟩)
-    refine hfreq2.mono ?_
-    rintro n ⟨hmeq, hg⟩
-    rw [MacroState.mDPA_prioSeq,
-      MacroState.mPrio_eq_of_green nba _ (w n) dec (hmeq ▸ hg), hmeq]
-  · -- no smaller priority occurs infinitely often
-    intro p hp hp_freq
-    have hevent : ∀ᶠ n in atTop,
-        (mDPA nba σ dec σs).prioSeq w n ≠ p := by
-      refine (hdom.and hgen).mono ?_
-      rintro n ⟨hdomn, hgenn⟩ hpeq
-      rw [MacroState.mDPA_prioSeq] at hpeq
-      by_cases hkg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-          ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
-      · rw [MacroState.mPrio_eq_of_green nba _ (w n) dec hkg] at hpeq
-        omega
-      · rw [MacroState.mPrio_eq_of_not_green nba _ (w n) dec hkg] at hpeq
-        by_cases hmk : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
-        · rw [hmk] at hkg
-          exact absurd (hgenn hmk) hkg
-        · omega
-    obtain ⟨n, hn1, hn2⟩ := (hp_freq.and_eventually hevent).exists
-    exact hn2 hn1
 
 /-- The classical nonemptiness oracle, as a named function. -/
 noncomputable def singleDec (Q : Type*) : ∀ s : Set Q, Decidable s.Nonempty :=
@@ -407,25 +181,6 @@ noncomputable def singleRun (nba : NA.Buchi Q Symbol) [Fintype Q]
     (w : ωSequence Symbol) : ℕ → MacroState Q (ModularSetup.single (Q := Q)) :=
   fun n => mRun nba (identityMergeStrategy Q) (singleDec Q)
     (mInit nba (ModularSetup.single (Q := Q))) w n
-
-/-- **Parity part for the single setup** (compact form of
-    `exists_green_frequently_of_accepts`): an accepting modular single run has
-    the even min-i.o. rank `r` green infinitely often, with no smaller
-    priority infinitely often. -/
-theorem single_green_frequently_of_accepts (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (w : ωSequence Symbol)
-    (hacc : ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q))
-      (singleDec Q) (identityMergeStrategy Q)) w) :
-    ∃ r : ℕ,
-      (∃ᶠ n in atTop,
-        mK nba (singleRun nba w n) (w n) (singleDec Q) = r ∧
-        mK nba (singleRun nba w n) (w n) (singleDec Q)
-          ∈ mGreen nba (singleRun nba w n) (w n) (singleDec Q)) ∧
-      (∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
-        mPrio nba (singleRun nba w n) (w n) (singleDec Q) = p) := by
-  simpa only [singleRun, singleDec] using
-    exists_green_frequently_of_accepts nba (ModularSetup.single (Q := Q))
-      (identityMergeStrategy Q) (singleDec Q) w hacc
 
 /-- **The base correspondence invariant** (part 2b): every modular single-setup
     run state (identity strategy, classical oracle) is the abstract base

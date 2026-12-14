@@ -627,43 +627,5 @@ theorem breakpointDPA_language_total_all_accept [Fintype Q]
       htotal hstart
 
 
-/-- **Completeness from an eventually-holding invariant.**  It is enough that
-    the first-position invariant holds eventually; then the priority sequence
-    is eventually `2` and the DPA accepts. -/
-theorem breakpointDPA_accepts_of_eventually_invariant [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (A : Set Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (i : Fin σ.m)
-    (hprt : σ.prt i = (Set.univ : Set Q))
-    (hacc : nba.accept = Set.univ)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hInv : ∀ᶠ n in Filter.atTop, ∃ har : 0 < ((RawState.runFam
-        (acceptingBreakpointFamily σ A) nba dec σs
-        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).arity,
-      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
-          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).sets
-            ⟨0, har⟩).Nonempty ∧
-      (((RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
-          (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n).comps i).rank
-            ⟨0, har⟩).val = 0) :
-    ωAcceptor.Accepts (breakpointDPA nba σ A dec σs) w := by
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hInv
-  have hprio : ∀ n, N ≤ n → (breakpointDPA nba σ A dec σs).prioSeq w n = 2 := by
-    intro n hn
-    obtain ⟨har, hne, hr0⟩ := hN n hn
-    rw [breakpointDPA_prioSeq]
-    exact RawState.prioFamFaithful_eq_two_of_first_rank_zero nba
-      (RawState.runFam (acceptingBreakpointFamily σ A) nba dec σs
-        (RawState.initFam (backgroundStoreRule (Set.univ : Set Q)) nba σ) w n)
-      A (w n) dec i hprt hacc htotal har hne hr0
-  have hev : ∀ᶠ n in Filter.atTop, (breakpointDPA nba σ A dec σs).prioSeq w n = 2 :=
-    Filter.eventually_atTop.mpr ⟨N, hprio⟩
-  refine ⟨2, ⟨1, by omega⟩, hev.frequently, ?_⟩
-  intro p hp hf
-  rw [Filter.frequently_atTop] at hf
-  obtain ⟨n, hn, hpn⟩ := hf N
-  rw [hprio n hn] at hpn
-  omega
-
 
 end LeanNbadet.Determinize

@@ -14,7 +14,7 @@ is the current architecture/remaining-work note.
 
 ## Status (Dec 14 2026)
 
-**77,479 lines across 144 library modules** (plus 7 test modules outside the
+**76,271 lines across 145 library modules** (plus 7 test modules outside the
 library).  Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
 **0 errors, 0 warnings, 0 sorries, no project-specific axioms, zero
@@ -32,12 +32,16 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
 - The pipeline (`step → prune → merge → normalize`), the macro-state data
   structures, the reduced split-tree/rank-tree theory, and the profile
   (k-cut) order theory — all sorry-free.
-- **Base soundness** (`Modular/SingleBridge.lean`, det:1423–1537):
-  `determinizeG_accepts` and `determinizeG_accepts_iff_any` prove that the
-  executable base DPA is language-correct by specializing the modular
-  single-tuple theorem `modular_language_of_nonempty_total`.  There is no
-  separate base soundness engine; the priority-sequence bridge
-  `mDPA_single_prioSeq_eq_determinizeG_any` supplies the correspondence.
+- **Base soundness** (`Modular/SingleBridge.lean`, det:1423–1537, and
+  `Modular/EmptyStore.lean`): `determinizeG_accepts` and
+  `determinizeG_accepts_iff_any` prove that the executable base DPA is
+  language-correct.  The no-buffer construction is the empty-store instance of
+  the same obligations interface: `baseFamily_admissible` discharges
+  `AdmissibleFamily` for the standard-rule family, `modular_language_of_base`
+  runs it through the generic engine, and `mDPA_single_language` is derived
+  from that instance.  There is no separate base soundness engine; the
+  priority-sequence bridge `mDPA_single_prioSeq_eq_determinizeG_any` supplies
+  the correspondence.
 - **`determinizeE_complete`** (`Correctness/Completeness/Main.lean`,
   `lem:dpa_to_nba`, det:1916): if the determinized DPA accepts `w`, then
   the NBA accepts `w`.  Route: E0 witness extraction
@@ -189,8 +193,7 @@ lean-nbadet/
 ├── LeanNbadet.lean                   # root aggregator (imports every module)
 ├── THESIS_MAP.md                     # thesis → module/capstone map (start here)
 ├── AGENTS.md                         # build workflow rules for assistants
-├── PLAN.md, UNIFY.md, REFINE.md, DEDUP.md
-│                                     # roadmap, implementation notes, history
+├── PLAN.md                           # roadmap and architecture notes
 ├── DEVIATIONS.md, DEPS.md            # design deviations and dependency pins
 ├── scripts/                          # quality gate + init-import check
 ├── LeanNbadetTests/                  # executable demos + sanity/regression

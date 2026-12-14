@@ -115,24 +115,6 @@ lemma mem_reducedSucc_or_buffer_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q S
       obtain ⟨p, hp⟩ := hImg
       exact Or.inl ⟨i1, p, hp⟩
 
-/-- **Cross-tuple coverage:** every state of the successor component's set `j'`
-    (tuple `i₂`) has a predecessor `p` in *some* tuple `i₁` of the current
-    macro-state such that `q` is a reduced successor of `p` under `x`.  This is
-    the faithful modular `pred_of_mem_nextComp`: no `S_new = ∅` assumption; the
-    fresh-set states are chased back to the tuple they were relocated from. -/
-lemma mem_reducedSucc_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    (hbuffer : s.buffer = ∅) (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity)
-    {q : Q} (hq : q ∈ (finalComp nba s x dec σs i2).sets j') :
-    ∃ (i1 : Fin σ.m) (p : Fin (s.comps i1).arity),
-      q ∈ (s.comps i1).reducedSucc nba p x := by
-  rcases mem_reducedSucc_or_buffer_of_mem_finalComp nba σ σs dec s x i2 j' hq with
-    ⟨i1, p, hp⟩ | ⟨p, hpbuf, _⟩
-  · exact ⟨i1, p, hp⟩
-  · rw [hbuffer] at hpbuf
-    exact absurd hpbuf (Set.notMem_empty p)
-
 /-- **Same-tuple predecessor:** if `q ∉ S_new`, its `finalComp` predecessor is
 in the same tuple. -/
 lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol)

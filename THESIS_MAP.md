@@ -169,7 +169,7 @@ constructions are all instances of one **store-parametric plugin family**:
 | Generic analysis engine | `Modular/HeuristicComposition/Generic/*` | profile monotonicity, rank stabilization, soundness, deterministic/breakpoint transfer, composition |
 | Abstract language theorem | `Modular/AdmissibleLanguage.lean` | `heuristicDPAFam_language_of_admissible` |
 | Rejecting-store instance | `Modular/RejectingBridge.lean` | `modular_language_of_admissible_rejecting` |
-| Public modular capstones | `Modular/ModularLanguage.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `mDPA_single_language` |
+| Public modular capstones | `Modular/ModularLanguage.lean`, `Modular/EmptyStore.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `modular_language_of_base`, `mDPA_single_language` |
 
 `HeuristicData` bundles the setup, its plugin family (per-tuple rules and
 store), the SCC-preservation proof, the admissibility proof, and the family
@@ -387,7 +387,7 @@ in the library.
 | Shared kernel | `Automata/*`, `Prelim/*`, `Determinize/Data*`, `RankShift`, `Pipeline`, `MergeTheory`, `Normalize*`, `PruneFacts`, `Prune/*`, `MergeTransport`, `ComponentOf`, `StateCount`, `Modular/TimeShift` | data types, step/prune/merge/normalize, transport, counting, finite filter shifts |
 | Base specialization | `Correctness/ProfileTheory`, `Correctness/Profile/*`, `Correctness/RankTree*`, `Correctness/Hpsi`, `Correctness/StepCtx*`, `Correctness/Soundness*`, `Correctness/Completeness*`, `Correctness/Packaging`, `Correctness/ExecCorr`, `Modular/SingleBridge` | the classical profile/room-bound/completeness proof, the base soundness bridge, and executable correspondence |
 | Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMono*`, `TerminalRegime`, `RankProfile`, `RankEmbedding`, `RankPrune`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `ZeroRedBuffer`, `ModularLanguage` | macro-states, relocation, SCC responsibilities, shared profile infrastructure, public modular capstones |
-| Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Rule`, `Admissibility`, `AdmissibleLanguage`, `StoreFacts`, `RejectingBridge`, `RejectingTracking`, `HeuristicFamily`, `HeuristicFamilyDefs` | rule interfaces, dispatch, admissibility, store instances |
+| Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Rule`, `Admissibility`, `AdmissibleLanguage`, `StoreFacts`, `RejectingBridge`, `RejectingTracking`, `EmptyStore`, `HeuristicFamily`, `HeuristicFamilyDefs` | rule interfaces, dispatch, admissibility, rejecting/background/empty store instances |
 | Heuristics | `Modular/DeterministicSCC`, `DeterministicCorrectness`, `BreakpointCorrectness*`, `HeuristicComposition/Generic/*`, `HeuristicComposition/AdmissibleConcrete` | deterministic-SCC and accepting-breakpoint rules and their transfer proofs |
 | Executable refinement | `Exec*`, `Modular/Exec`, `Modular/ExecGate`, `Modular/HeuristicSoundness*`, `Modular/HeuristicComposition/Executable`, `Modular/NbaToDpa`, `Modular/TotalizeStart` | `Finset` mirrors, correspondence, executable capstones, consumer API |
 | Tests | `LeanNbadetTests/*` | running example, strategy demos, sanity/regression checks |
@@ -410,4 +410,4 @@ optional reviewability improvements, not correctness obligations:
   cleaner, at the cost of changing the test imports.
 * The generic child-slot geometry lives in
   `HeuristicComposition/Generic/ChildSlot.lean`; the deterministic and
-  breakpoint tail engines remain rule-specific on purpose (`DEDUP.md`).
+  breakpoint tail engines remain rule-specific on purpose.

@@ -27,21 +27,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- The store facts of an admissible family. -/
-lemma backgroundFamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (p : PluginFamily Q Symbol σ) (hadm : AdmissibleFamily nba σ p) :
-    FamilyFacts nba σ p :=
-  hadm.toFamilyFacts
-
-/-- A background-store family whose rule dispatch satisfies the concrete
-three-rule obligations is admissible. -/
-lemma backgroundFamilyAdmissible (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (p : PluginFamily Q Symbol σ) (hSCC : SCCPreserving nba σ)
-    (hrules : AdmissibleRuleCases nba σ p)
-    (hstore : p.store = backgroundStoreRule (Set.univ : Set Q)) :
-    AdmissibleFamily nba σ p :=
-  GenericHeuristic.admissibleFamilyOfCases nba σ p hSCC hrules hstore
-
 /-- **Setup-generic admissible heuristic language theorem.**  For every finite
 total NBA, every SCC-preserving modular setup, every plugin family satisfying the
 obligations-based admissibility interface, and every merge strategy, the

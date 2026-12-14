@@ -2,7 +2,7 @@
 
 ## Status (Dec 14 2026)
 
-- **77,479 lines across 144 library modules** in `LeanNbadet/`.
+- **76,271 lines across 145 library modules** in `LeanNbadet/`.
 - **7 test modules, 1,410 lines**, in the separate `LeanNbadetTests/` library.
 - `scripts/check-quality.sh` is green: 0 errors, 0 warnings, 0 sorries, no
   project-specific axioms, no `native_decide`, and no `maxHeartbeats`
@@ -37,7 +37,8 @@ HeuristicComposition/Generic    -- ONE proof engine
         +-- rejecting store  -> modular_language_of_nonempty_total
         |                          -> SingleBridge -> determinizeG
         +-- background store -> heuristicDPAFam_language(_total_any)
-        +-- empty store      -> single-tuple/base regression gate
+        +-- empty store      -> baseFamily -> modular_language_of_base
+        |                          -> mDPA_single_language / SingleBridge
         |
         v
 executable correspondence -> mDPAE / executableHeuristic -> nbaToDpa
@@ -115,12 +116,12 @@ intended surface, so the stricter `--add-public` flattening is not adopted.
 ### Optional further cleanup
 
 - **Large modules.**  The largest remaining files are
-  `Modular/ProfileMonoReloc.lean` (4,613 lines), `Modular/Transition.lean`
-  (2,583), `Generic/Composition/Core.lean` (2,283), and
-  `Generic/Soundness/Analysis.lean` (1,879).  Splitting them is a reviewability
+  `Modular/ProfileMonoReloc.lean` (4,318 lines), `Modular/Transition.lean`
+  (2,384), `Generic/Composition/Core.lean` (2,283), and
+  `Generic/Soundness/Analysis.lean` (1,815).  Splitting them is a reviewability
   improvement, not a proof obligation.
-- **Per-rule transfer duplication.**  `DEDUP.md` records the completed
-  child-slot unification.  The remaining deterministic/breakpoint tail engines
+- **Per-rule transfer duplication.**  The child-slot unification is complete.
+  The remaining deterministic/breakpoint tail engines
   are kept separate: a uniform `RuleTailSpec` was investigated and rejected
   because the rule-specific green/rank conclusions are not derivable from one
   shared interface.  Do not force that abstraction again.

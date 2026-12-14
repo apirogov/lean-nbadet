@@ -136,19 +136,6 @@ open LeanNbadet.Determinize.Exec
 
 variable {Q Symbol : Type*}
 
-/-- **Totalized SCC regression:** the modular SCC DPA for the totalized NBA is
-    language-equivalent to the original NBA.  No totality hypothesis remains. -/
-theorem modular_language_scc_total [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol)
-    (hne : nba.start.Nonempty) :
-    ωAcceptor.Accepts
-        (MacroState.mDPA (Packaging.totalize nba) (sccSetup (Packaging.totalize nba))
-          (ambientDec (Option Q)) σs) w ↔
-      ωAcceptor.Accepts nba w :=
-  (modular_language_scc (Packaging.totalize nba) σs w
-    (Packaging.totalize_start_nonempty nba hne) (Packaging.totalize_total nba)).trans
-    (Packaging.totalize_accepts_iff nba w)
-
 end LeanNbadet.Determinize
 
 namespace LeanNbadet.Determinize
@@ -157,19 +144,5 @@ open Set Cslib Automata
 open LeanNbadet.Determinize.Exec
 
 variable {Q Symbol : Type*}
-
-/-- **Unconditional SCC modular theorem (modulo choosing the totalized
-    automaton):** every finite NBA, including empty start and non-total
-    transitions, is handled by `totalizeStart`, and the modular SCC DPA for
-    that automaton is language-equivalent to the original NBA. -/
-theorem modular_language_scc_total_any [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σs : MergeStrategy (Option Q)) (w : ωSequence Symbol) :
-    ωAcceptor.Accepts
-        (MacroState.mDPA (totalizeStart nba) (sccSetup (totalizeStart nba))
-          (ambientDec (Option Q)) σs) w ↔
-      ωAcceptor.Accepts nba w :=
-  (modular_language_scc (totalizeStart nba) σs w
-    (totalizeStart_start_nonempty nba) (totalizeStart_total nba)).trans
-    (totalizeStart_accepts_iff nba w)
 
 end LeanNbadet.Determinize

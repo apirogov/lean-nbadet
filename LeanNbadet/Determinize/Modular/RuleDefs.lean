@@ -26,10 +26,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- All ranks of a component lie in the half-open interval `[lo, hi)`. -/
-def RankBlock {poolSize : ℕ} (c : MComponent Q poolSize) (lo hi : ℕ) : Prop :=
-  ∀ j, lo ≤ (c.rank j).val ∧ (c.rank j).val < hi
-
 /-- A pluggable rule for one managed determinization tuple.
 
 `step` is intentionally stated in the same form as `MComponent.step`: the

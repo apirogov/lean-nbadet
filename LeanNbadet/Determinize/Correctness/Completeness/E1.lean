@@ -224,49 +224,4 @@ lemma successor_coverage [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-! ## E1 σ-general — the run-DAG over an arbitrary merge strategy -/
 
-/-- The `j`-th set of the `i`-th σ-general macro state. -/
-def Sσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i : ℕ)
-    (j : Fin (pipeSeqσ nba σs hne htotal w i).comp.arity) : Set Q :=
-  (pipeSeqσ nba σs hne htotal w i).comp.sets j
-
-/-- The piece of reduced successors of `Sσ i j` landing in `Sσ (i+1) j'`. -/
-def dagPieceσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i : ℕ)
-    (j : Fin (pipeSeqσ nba σs hne htotal w i).comp.arity)
-    (j' : Fin (pipeSeqσ nba σs hne htotal w (i + 1)).comp.arity) : Set Q :=
-  reducedSucc nba (pipeSeqσ nba σs hne htotal w i).comp j (w i)
-    ∩ Sσ nba σs hne htotal w (i + 1) j'
-
-/-- A σ-general run-DAG edge: the piece is nonempty. -/
-def dagEdgeσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i : ℕ)
-    (j : Fin (pipeSeqσ nba σs hne htotal w i).comp.arity)
-    (j' : Fin (pipeSeqσ nba σs hne htotal w (i + 1)).comp.arity) : Prop :=
-  (dagPieceσ nba σs hne htotal w i j j').Nonempty
-
-/-- A σ-general marked edge: only accepting successors land in the target. -/
-def dagMarkedσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i : ℕ)
-    (j : Fin (pipeSeqσ nba σs hne htotal w i).comp.arity)
-    (j' : Fin (pipeSeqσ nba σs hne htotal w (i + 1)).comp.arity) : Prop :=
-  dagPieceσ nba σs hne htotal w i j j' ⊆ nba.accept
-
-/-- A σ-general bad path: every edge along it is unmarked. -/
-def BadPathσ [Fintype Q] (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) : Prop :=
-  ∃ (p : ℕ → ℕ) (hp : ∀ i, p i < (pipeSeqσ nba σs hne htotal w i).comp.arity),
-    (∀ i, dagEdgeσ nba σs hne htotal w i ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
-    ∧ (∀ i, ¬ dagMarkedσ nba σs hne htotal w i ⟨p i, hp i⟩ ⟨p (i + 1), hp (i + 1)⟩)
-
 end LeanNbadet.Determinize.Completeness

@@ -14,7 +14,9 @@ public import LeanNbadet.Determinize.Modular.PluginFamily
 
 Basic facts shared by the empty, background, and rejecting store rules.  These
 are the first layer of the store-parametric interface used to unify the base,
-modular, and heuristic constructions.  See `UNIFY.md`.
+modular, and heuristic constructions.  The empty-store admissibility instance
+lives in `Modular/EmptyStore.lean`; the rejecting and background instances are
+in `Modular/RejectingBridge.lean` and the generic heuristic layer.
 -/
 
 @[expose] public section
@@ -62,10 +64,5 @@ lemma initFam_tracked_rejecting {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) :
     (RawState.initFam rejectingStoreRule nba σ).Tracked = nba.start :=
   initFam_tracked_of_init _ nba (rejectingStoreRule_init_unmanaged nba)
-
-/-- The rejecting store's step is the successor image. -/
-lemma rejectingStoreRule_step_eq_image {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) :
-    s.stepStoreOf rejectingStoreRule nba x = nba.setImage s.store x := rfl
 
 end LeanNbadet.Determinize

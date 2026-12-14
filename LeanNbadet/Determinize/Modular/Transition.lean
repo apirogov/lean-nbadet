@@ -967,54 +967,6 @@ lemma mTransition_totalArity_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (mTransition nba s x dec σs).totalArity ≤ σ.m * Fintype.card Q :=
   offsetNat_le_mul _ (fun i => finalComp_arity_le_card nba s x dec σs i) σ.m le_rfl
 
-/-- **Backward coverage of the modular transition**: every tracked state of
-    the successor is the `x`-successor of a tracked state of the current
-    macro-state (the reverse of `mTransition_tracks`, used by the König
-    extraction). -/
-lemma mTransition_Qs_subset_image (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    (mTransition nba s x dec σs).Qs ⊆ nba.setImage s.Qs x := by
-  have hbuf : nba.setImage s.buffer x ⊆ nba.setImage s.Qs x := by
-    intro q' hq'
-    rw [LTS.mem_setImage] at hq' ⊢
-    obtain ⟨q, hq, htr⟩ := hq'
-    exact ⟨q, Set.mem_union_left _ hq, htr⟩
-  have hcomp : ∀ i : Fin σ.m, nba.setImage ((s.comps i).Qt) x ⊆ nba.setImage s.Qs x := by
-    intro i q' hq'
-    rw [LTS.mem_setImage] at hq' ⊢
-    obtain ⟨q, hq, htr⟩ := hq'
-    exact ⟨q, Set.mem_union_right _ (Set.mem_iUnion.mpr ⟨i, hq⟩), htr⟩
-  have hstep : ∀ i : Fin σ.m, ((mStep nba s x).comps i).Qt ⊆ nba.setImage s.Qs x := by
-    intro i
-    unfold mStep
-    rw [MComponent.step_Qt]
-    exact hcomp i
-  intro q' hq'
-  rw [MacroState.mem_Qs] at hq'
-  rcases hq' with hb | hcomp'
-  · have hb' : q' ∈ Relocate.Bcircle σ (mStep nba s x).comps (mStep nba s x).buffer := hb
-    rw [Relocate.Bcircle, Set.mem_union] at hb'
-    rcases hb' with hbt | hwu
-    · exact hbuf hbt.1
-    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hwu.1
-      exact hstep i hi.1
-  · obtain ⟨i, hi⟩ := hcomp'
-    have h1 := finalComp_Qt_subset nba s x dec σs i hi
-    have h2 : q' ∈ ((mStep nba s x).comps i).Qt
-        ∪ Relocate.Wall σ (mStep nba s x).comps (mStep nba s x).buffer := by
-      have h := h1
-      change q' ∈ ((mStep nba s x).relocatedComp i).Qt at h
-      rw [StepState.relocatedComp_Qt] at h
-      exact h.1
-    rw [Set.mem_union] at h2
-    rcases h2 with hs | hw
-    · exact hstep i hs
-    · rw [Relocate.Wall, Set.mem_union] at hw
-      rcases hw with hw0 | hwi
-      · exact hbuf hw0.1
-      · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hwi
-        exact hstep j hj.1
-
 /-- **The modular transition's priority** (opt:241–244): `2k+2` if the global
     dominating rank `k` is green, `2k+1` otherwise (the faithful 0-based
     translation of the thesis `2k`/`2k-1` formula). -/
@@ -1023,15 +975,6 @@ noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   classical
   exact let k := mK nba s x dec
     if k ∈ mGreen nba s x dec then 2 * k + 2 else 2 * k + 1
-
-/-- Every modular priority is positive. -/
-lemma mPrio_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) : 0 < mPrio nba s x dec := by
-  unfold mPrio
-  dsimp only
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
-  · rw [ite_eq_left hg]; omega
-  · rw [ite_eq_right hg]; omega
 
 end MacroState
 
@@ -1234,74 +1177,6 @@ lemma mem_pruneR_snoc_empty (ps : PreSlice Q) (r : ℕ) [Fintype Q]
       intro hc
       have hxr := hlt x hc
       omega
-
-/-- Membership in `pruneA (ps ++ [⟨∅, r⟩])`: the old signal ranks plus `r`. -/
-lemma mem_pruneA_snoc_empty (ps : PreSlice Q) (r : ℕ) [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hbig : ∀ e ∈ ps, e.r < r) (x : ℕ) :
-    x ∈ pruneA (ps ++ [⟨∅, r⟩]) ↔ x ∈ pruneA ps ∨ x = r := by
-  have hgreen := (prune_snoc_empty_slice_green ps r hbig).2
-  have hred := mem_pruneR_snoc_empty ps r hbig x
-  rw [mem_pruneA, mem_pruneA, hgreen]
-  constructor
-  · rintro (hg | hr)
-    · exact Or.inl (Or.inl hg)
-    · rcases hred.mp hr with hr | rfl
-      · exact Or.inl (Or.inr hr)
-      · exact Or.inr rfl
-  · rintro ((hg | hr) | rfl)
-    · exact Or.inl hg
-    · exact Or.inr (hred.mpr (Or.inl hr))
-    · exact Or.inr (hred.mpr (Or.inr rfl))
-
-/-- **Dominating rank of `prune (ps ++ [⟨∅, r⟩])`**: unchanged when the input
-    already had a genuine event (`domRank` below the `2|Q|+1` sentinel). -/
-lemma prune_snoc_empty_domRank (ps : PreSlice Q) (r : ℕ) [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hbig : ∀ e ∈ ps, e.r < r)
-    (hnd : (prune ps).domRank < 2 * Fintype.card Q + 1) :
-    (prune (ps ++ [⟨∅, r⟩])).domRank = (prune ps).domRank := by
-  set d : ℕ := 2 * Fintype.card Q + 1 with hd
-  rw [show (prune (ps ++ [⟨∅, r⟩])).domRank =
-      (pruneA (ps ++ [⟨∅, r⟩])).minD d from prune_domRank' _,
-    show (prune ps).domRank = (pruneA ps).minD d from prune_domRank' _]
-  have hmem := mem_pruneA_snoc_empty ps r hbig
-  have hnd' : (pruneA ps).minD d < d := by
-    rw [← prune_domRank' ps]; exact hnd
-  have hAne : pruneA ps ≠ [] := by
-    intro hnil
-    rw [hnil] at hnd'
-    simp [List.minD] at hnd'
-  have hltA : ∀ x ∈ pruneA ps, x < r := by
-    intro x hx
-    have hx' : x ∈ (prune ps).green ∪ (prune ps).red := (mem_pruneA ps x).mp hx
-    rcases hx' with hg | hr
-    · rw [prune_green, Set.mem_ofPred_eq] at hg
-      rw [List.mem_filter] at hg
-      exact prune_slice_ranks_lt ps r hbig x hg.1
-    · rw [prune_red, Set.mem_ofPred_eq] at hr
-      rw [List.mem_filter] at hr
-      have hx2 := pruneWalk_imgAlphaHat_subset ps none [] ⟨[], [], []⟩ x hr.1
-      rcases hx2 with hx2 | hx2
-      · simp at hx2
-      · obtain ⟨e', he', hxe⟩ := List.mem_map.mp hx2
-        rw [← hxe]
-        exact hbig e' he'
-  have hmod_ne : pruneA (ps ++ [⟨∅, r⟩]) ≠ [] := by
-    intro hnil
-    obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ hAne
-    have : a ∈ pruneA (ps ++ [⟨∅, r⟩]) := (hmem a).mpr (Or.inl ha)
-    rw [hnil] at this
-    exact absurd this (by simp)
-  apply le_antisymm
-  · have hm := minD_mem_of_ne_nil (d := d) hAne
-    exact List.minD_le_of_mem d _ _ ((hmem _).mpr (Or.inl hm))
-  · have hm' := minD_mem_of_ne_nil (d := d) hmod_ne
-    rcases (hmem _).mp hm' with hbase | hr
-    · exact List.minD_le_of_mem d _ _ hbase
-    · rw [hr]
-      obtain ⟨a0, ha0⟩ := List.exists_mem_of_ne_nil _ hAne
-      exact le_of_lt (lt_of_le_of_lt (List.minD_le_of_mem d _ _ ha0) (hltA a0 ha0))
 
 /-! ## The `MacroState.single` bridge (M3c(3))
 
@@ -2177,40 +2052,6 @@ theorem single_finalComp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q p
       rfl
     rw [hlhs, allRanks_single, hrank, ← normalize_get_s _ _ hn]
 
-/-- **One-step slice bridge for the identity strategy**: the modular single
-    successor is `normalize ∘ mergeSlice ∘ prune ∘ step` at any dominating
-    rank (the identity merge ignores the rank), for any `Decidable` oracle. -/
-theorem single_finalComp_toPreSlice_identity (nba : NA.Buchi Q Symbol)
-    (c : Component Q poolSize) (x : Symbol) [Fintype Q]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hpos : 0 < (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length) :
-    (finalComp nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q) 0).toPreSlice
-      = normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice
-          ((identityMergeStrategy Q).choose
-            (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice
-            (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).domRank
-            (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).green
-            (by simpa only [normalize_length] using hpos))) := by
-  rw [single_finalComp_toPreSlice]
-  by_cases hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length
-  · have h1 : mergeSlice (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
-          ((identityMergeStrategy Q).choose
-            (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
-            (mK nba (MacroState.single poolSize c) x dec)
-            (mGreen nba (MacroState.single poolSize c) x dec) hm)
-          = (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice :=
-      identityMergeStrategy_mergeSlice _ _ _ hm
-    rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec (identityMergeStrategy Q) 0 hm,
-      h1,
-      show (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
-          = (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice from
-        (single_mPruneOf_slice_green nba c x (dec := dec)).1,
-      identityMergeStrategy_mergeSlice]
-  · have hzero : (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice.length = 0 := by
-      rw [← (single_mPruneOf_slice_green nba c x (dec := dec)).1]
-      exact Nat.eq_zero_of_not_pos hm
-    exact absurd hpos (by rw [hzero]; exact Nat.not_lt_zero 0)
-
 /-- **Component equality from data** (same pool): arity, pointwise set equality
     and pointwise rank-value equality determine the component. -/
 lemma component_eq_of_data {poolSize : ℕ} {c₁ c₂ : Component Q poolSize}
@@ -2332,46 +2173,6 @@ lemma mTransition_single_eq_single (nba : NA.Buchi Q Symbol) (c : Component Q po
         σs).buffer
         = (mReloc nba (MacroState.single poolSize c) x).buffer from rfl, hbcirc]
     rfl
-
-/-- The **successor-is-base** bridge. -/
-theorem single_finalComp_toPreSlice_base (nba : NA.Buchi Q Symbol)
-    (c : Component Q poolSize) (x : Symbol) [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (σs : MergeStrategy Q)
-    (hne : 0 < (prune (LeanNbadet.Determinize.step nba c x)).slice.length)
-    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
-      < 2 * Fintype.card Q + 1) :
-    (finalComp nba (MacroState.single poolSize c) x dec σs 0).toPreSlice
-      = normalize (mergeSlice (prune (LeanNbadet.Determinize.step nba c x)).slice
-          (σs.choose (prune (LeanNbadet.Determinize.step nba c x)).slice
-            (prune (LeanNbadet.Determinize.step nba c x)).domRank
-            (prune (LeanNbadet.Determinize.step nba c x)).green hne)) := by
-  rw [single_finalComp_toPreSlice, single_mergedSlices nba c x σs hne hnd]
-
-/-- **The single-setup priority has the base priority's parity** (the
-    acceptance-relevant statement): both are even exactly when the base
-    dominating rank is green. -/
-theorem single_mPrio_even_iff (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
-    (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
-      < 2 * Fintype.card Q + 1) :
-    Even (mPrio nba (MacroState.single poolSize c) x dec)
-      ↔ (prune (LeanNbadet.Determinize.step nba c x)).domRank
-          ∈ (prune (LeanNbadet.Determinize.step nba c x)).green := by
-  have hk := single_mK nba c x (dec := dec) hnd
-  have hgreen := single_mGreen nba c x (dec := dec)
-  have heven : ∀ n : ℕ, Even (2 * n + 2) := fun n => ⟨n + 1, by omega⟩
-  have hodd : ∀ n : ℕ, ¬ Even (2 * n + 1) := by
-    intro n hn
-    obtain ⟨m, hm⟩ := hn
-    omega
-  unfold mPrio
-  rw [hk, hgreen]
-  by_cases hg : (prune (LeanNbadet.Determinize.step nba c x)).domRank
-      ∈ (prune (LeanNbadet.Determinize.step nba c x)).green
-  · rw [ite_eq_left hg]
-    exact ⟨fun _ => hg, fun _ => heven _⟩
-  · rw [ite_eq_right hg]
-    exact ⟨fun he => absurd he (hodd _), fun h => absurd h hg⟩
 
 end SingleBridge
 

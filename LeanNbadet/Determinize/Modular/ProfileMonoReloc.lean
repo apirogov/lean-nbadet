@@ -287,30 +287,6 @@ theorem hmono_step_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   exact profileLEk_trans k h_step_mono h_pos_mono
 
 
-/-- **Global-dense `hmono`:** iterating `hmono_step_global`, the run's global
-    rank-profile at any later time is `profileLEk k`-dominated by its profile at
-    time `N`. -/
-theorem hmono_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i)
-    (k N : ℕ)
-    (hstep_mono : ∀ n p, u (n + 1) ∈ MComponent.reducedSucc nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) →
-        profileLEk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
-          (RankTuple.rankProfile
-            ((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple p)) :
-    ∀ m, profileLEk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (N + m))
-      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt N) := by
-  intro m
-  induction m with
-  | zero => exact Or.inr rfl
-  | succ m ih =>
-    exact profileLEk_trans k
-      (hmono_step_global nba σ σs dec w u i hstart hrun hprt k (N + m)
-        (hstep_mono (N + m))) ih
-
 end MacroState
 
 /-- **Weakened right-child survivor position** (with rank bound): the
@@ -1170,38 +1146,6 @@ lemma mhpsiF_subset (nba : NA.Buchi Q Symbol)
   apply Fin.ext
   rw [mhpsiF_val, hg0]
 
-/-- **Successor profile: right-child case.**  If `u (n+1)` lies in the weakened
-    right child of `p` (hence is tracked by tuple `i`, so not relocated), then
-    the successor's global profile is exactly the `finalComp` rank profile at
-    `mhpsiF p`. -/
-lemma profileAtGlobal_succ_eq_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ)
-    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hne : (MComponent.rightChild nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)
-      \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Nonempty)
-    (hu : u (n + 1) ∈ MComponent.rightChild nba
-      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n))
-    (huW : u (n + 1) ∉ Relocate.Wi σ
-      (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i) :
-    profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)
-      = RankTuple.rankProfile
-          (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple
-          (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) := by
-  obtain ⟨h, heq⟩ := profileAtGlobal_succ_eq nba σ σs dec w u i hstart hrun hprt n
-  rw [heq]
-  have hmem : u (n + 1) ∈
-      (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).sets
-        (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) :=
-    mhpsiF_subset nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne ⟨hu, huW⟩
-  exact RankTuple.rankProfileOf_eq_of_mem
-    (c := (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple)
-    (u (n + 1)) h
-    (mhpsiF nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i p hne) hmem
-
 /-- **Total `mhpsiF` with a default.**  Unlike `mhpsiF` (which needs a proof
     that the weakened right child is nonempty), this is defined for *every*
     position by falling back to `dflt` when the weakened right child is empty.
@@ -1433,35 +1377,6 @@ lemma mhpsiFOr_parent (nba : NA.Buchi Q Symbol)
       h_psi_lt h_rk_q_lt_j hmin]
     simp only [hpsiOr_q]
 
-/-- **One-step profile non-worsening via the total `mhpsiFOr`** (no global
-    nonemptiness hypothesis): the `finalComp` successsor's rank profile at the
-    `mhpsiFOr`-image of a `< k` position is `profileLEk`-dominated by the original
-    position's rank profile.  `hne` is derived from rank via
-    `rc_weakened_nonempty_of_rank_lt`. -/
-lemma step_profile_mono_mhpsiFOr (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
-    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
-    (dflt : Fin (finalComp nba s x dec σs i).arity)
-    (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k) :
-    profileLEk k
-      (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
-        (mhpsiFOr nba s x dec σs i dflt p))
-      (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
-  RankTuple.cross_component_profileLEk_chain (s.comps i).toRankTuple
-    (finalComp nba s x dec σs i).toRankTuple
-    (fun q => mhpsiFOr nba s x dec σs i dflt q)
-    (fun q => ((s.comps i).rank q : ℕ) < k)
-    (fun q hq => by
-      have hne_q := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom q hq
-      rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt q hne_q]
-      exact mhpsiF_rank_le nba s x dec σs i hk kdom q hne_q hq)
-    (fun q hq => mhpsiFOr_parent nba s x dec σs i hk kdom dflt hq)
-    (fun q hq q' hq' => by
-      have hlt := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hq'
-      rw [Fin.lt_def] at hlt; omega)
-    k p hp
-
 omit [Fintype Q] in
 /-- **Relocated component left-child set at `2j`:** `leftChild(j) \ Wᵢ`. -/
 lemma relocated_sets_leftChild (nba : NA.Buchi Q Symbol)
@@ -1625,70 +1540,6 @@ lemma leftChild_profile_le (nba : NA.Buchi Q Symbol)
     mhpsiFOr_of_nonempty nba s x dec σs i dflt p ⟨elem, helem⟩
   rw [hor, ← helem_prof]
   exact hmono
-
-/-- **Successor profile after an accepting (left-child) run step.** -/
-lemma profileAtGlobal_succ_le_leftChild (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
-    (dflt : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
-    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hp : (((mRun nba σs dec (mInit nba σ) w n).comps i).rank p : ℕ) < k)
-    (hu : u (n + 1) ∈ MComponent.leftChild nba
-      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n))
-    (huW : u (n + 1) ∉ Relocate.Wi σ
-      (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i) :
-    profileLEk k
-      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
-      (RankTuple.rankProfile
-        (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).toRankTuple
-        (mhpsiFOr nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i dflt p)) := by
-  obtain ⟨h, heq⟩ := profileAtGlobal_succ_eq nba σ σs dec w u i hstart hrun hprt n
-  rw [heq]
-  exact leftChild_profile_le nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
-    kdom dflt p hp (u (n + 1)) h hu huW
-
-/-- **One-step successor profile monotonicity, `< k` case** (both accepting and
-    non-accepting successors), via the left- and right-child bridges. -/
-lemma step_profile_mono_succ_of_rank_lt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
-    (dflt : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
-    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hp : (((mRun nba σs dec (mInit nba σ) w n).comps i).rank p : ℕ) < k)
-    (hu : u (n + 1) ∈ MComponent.reducedSucc nba
-      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)) :
-    profileLEk k
-      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
-      (RankTuple.rankProfile (((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple) p) := by
-  have huW : u (n + 1) ∉ Relocate.Wi σ
-      (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i := by
-    rw [Relocate.Wi_eq]
-    exact fun h => h.2 (hprt (n + 1))
-  have hne : (MComponent.rightChild nba ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)
-      \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Nonempty :=
-    rc_weakened_nonempty_of_rank_lt nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i kdom p hp
-  have hstep := step_profile_mono_mhpsiFOr nba (mRun nba σs dec (mInit nba σ) w n)
-    (w n) dec σs i hk kdom dflt p hp
-  by_cases hacc : u (n + 1) ∈ nba.accept
-  · have hl : u (n + 1) ∈ MComponent.leftChild nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) := ⟨hu, hacc⟩
-    exact profileLEk_trans k
-      (profileAtGlobal_succ_le_leftChild nba σ σs dec w u i hstart hrun hprt n k kdom
-        dflt p hp hl huW)
-      hstep
-  · have hr : u (n + 1) ∈ MComponent.rightChild nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) := ⟨hu, hacc⟩
-    rw [profileAtGlobal_succ_eq_rightChild nba σ σs dec w u i hstart hrun hprt n p hne hr huW]
-    rw [mhpsiFOr_of_nonempty nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i dflt p hne]
-      at hstep
-    exact hstep
 
 /-- **`mhpsiF` rank `≤` old rank, unconditionally** (no `< k` hypothesis):
     the merged rank at `mhpsiF p` is at most the (surviving) old rank
@@ -4460,154 +4311,8 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
           (mhpsiF_bundle_D_le nba s x dec σs i hm) hq.symm hall_ge hge hslot_ω hJ hJne hJp₁ hJp₂
 
 
-/-- **Left-child `≥k` seam, `hneP`-free (both RC cases).**  For an accepting
-    successor `q ∈ leftChild p \ Wᵢ` and `c.rank p ≥ k`,
-    `profileLEk k (rankProfileOf finalComp q) (rankProfile c p)`:
-    if the right child is nonempty, route through `mhpsiF p`; if empty, the left
-    survivor absorbs the empty right-child entry (`mlpsiF_profileLEk_ge`). -/
-theorem leftChild_profileLEk_ge (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
-    (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
-    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
-    (dlt : Fin (finalComp nba s x dec σs i).arity)
-    (p : Fin (s.comps i).arity)
-    (hge : k ≤ ((s.comps i).rank p : ℕ))
-    (q : Q) (hqt : q ∈ (finalComp nba s x dec σs i).Qt)
-    (hq : q ∈ MComponent.leftChild nba (s.comps i) p x)
-    (hqW : q ∉ Relocate.Wi σ (mStep nba s x).comps i) :
-    profileLEk k
-      (RankTuple.rankProfileOf (finalComp nba s x dec σs i).toRankTuple q hqt)
-      (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
-  have hne : (MComponent.leftChild nba (s.comps i) p x
-      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty := ⟨q, hq, hqW⟩
-  by_cases hrc : (MComponent.rightChild nba (s.comps i) p x
-      \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty
-  · exact mhpsiF_profileLEk_ge_leftChild nba s x dec σs i hk kdom hdense dlt p hrc hge q hqt hq hqW
-  · -- RC empty: q lies in the mlpsiF group; rewrite to the group profile.
-    have hqset : q ∈ (finalComp nba s x dec σs i).sets (mlpsiF nba s x dec σs i p hne) :=
-      mlpsiF_subset nba s x dec σs i p hne ⟨hq, hqW⟩
-    have hprof : RankTuple.rankProfileOf (finalComp nba s x dec σs i).toRankTuple q hqt
-        = RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
-          (mlpsiF nba s x dec σs i p hne) :=
-      RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba s x dec σs i).toRankTuple)
-        q hqt (mlpsiF nba s x dec σs i p hne) hqset
-    rw [hprof]
-    exact mlpsiF_profileLEk_ge nba s x dec σs i hk kdom hdense dlt p hne hrc hge
 
 
-/-- **One-step successor monotonicity, `≥k` case** (right child derives `hneP`
-    from `u(n+1)`; left child given `hneP`). -/
-lemma step_profile_mono_succ_of_rank_ge (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
-    (hdense : ∀ v : ℕ, v < k →
-      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
-    (dlt : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
-    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hge : k ≤ (((mRun nba σs dec (mInit nba σ) w n).comps i).rank p : ℕ))
-    (hu : u (n + 1) ∈ MComponent.reducedSucc nba
-      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)) :
-    profileLEk k
-      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
-      (RankTuple.rankProfile (((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple) p) := by
-  have huW : u (n + 1) ∉ Relocate.Wi σ
-      (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i := by
-    rw [Relocate.Wi_eq]
-    exact fun h => h.2 (hprt (n + 1))
-  by_cases hacc : u (n + 1) ∈ nba.accept
-  · have hl : u (n + 1) ∈ MComponent.leftChild nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) := ⟨hu, hacc⟩
-    obtain ⟨h, heq⟩ := profileAtGlobal_succ_eq nba σ σs dec w u i hstart hrun hprt n
-    rw [heq]
-    exact leftChild_profileLEk_ge nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
-      hk kdom hdense dlt p hge (u (n + 1)) h hl huW
-  · have hr : u (n + 1) ∈ MComponent.rightChild nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n) := ⟨hu, hacc⟩
-    have hneP : (MComponent.rightChild nba
-        ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)
-        \ Relocate.Wi σ (mStep nba (mRun nba σs dec (mInit nba σ) w n) (w n)).comps i).Nonempty :=
-      ⟨u (n + 1), hr, huW⟩
-    rw [profileAtGlobal_succ_eq_rightChild nba σ σs dec w u i hstart hrun hprt n p hneP hr huW]
-    exact mhpsiF_profileLEk_ge nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i
-      hk kdom hdense dlt p hneP hge
-
-/-- **Full one-step successor monotonicity** (`<k` + `≥k`), `hneP`-free: the
-    right-child case derives nonemptiness from the tracked successor; the
-    accepting case uses the `hneP`-free left-child seam `leftChild_profileLEk_ge`. -/
-lemma step_profile_mono_succ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
-    (hdense : ∀ v : ℕ, v < k →
-      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
-    (dlt : Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity)
-    (p : Fin ((mRun nba σs dec (mInit nba σ) w n).comps i).arity)
-    (hu : u (n + 1) ∈ MComponent.reducedSucc nba
-      ((mRun nba σs dec (mInit nba σ) w n).comps i) p (w n)) :
-    profileLEk k
-      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1))
-      (RankTuple.rankProfile (((mRun nba σs dec (mInit nba σ) w n).comps i).toRankTuple) p) := by
-  by_cases hpk : (((mRun nba σs dec (mInit nba σ) w n).comps i).rank p : ℕ) < k
-  · exact step_profile_mono_succ_of_rank_lt nba σ σs dec w u i hstart hrun hprt n k
-      hk kdom dlt p hpk hu
-  · exact step_profile_mono_succ_of_rank_ge nba σ σs dec w u i hstart hrun hprt n k
-      hk kdom hdense dlt p (Nat.le_of_not_lt hpk) hu
-
-
-/-- **Unconditional global-dense `hmono`:** the per-step successor monotonicity
-    `hstep_mono` is discharged by `step_profile_mono_succ`, so the run's global
-    rank-profile is `profileLEk k`-monotone from time `N` onward, given the
-    per-step domination/density data. -/
-theorem hmono_global_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i)
-    (k N : ℕ)
-    (hk : ∀ n, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (kdom : ∀ n, k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
-    (hdense : ∀ n v, v < k →
-      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
-    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity) :
-    ∀ m, profileLEk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (N + m))
-      (profileAtGlobal nba σ σs dec w u i hstart hrun hprt N) := by
-  apply hmono_global nba σ σs dec w u i hstart hrun hprt k N
-  intro n p hp
-  exact step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
-    (hk n) (kdom n) (hdense n) (dlt n) p hp
-
-
-/-- **Modular Step 2 (profile stabilization) from eventual dense data:** given the
-    per-step domination/domain/density data from threshold `M` on, the global
-    profile's `k`-cut is eventually constant.  Consumes `step_profile_mono_succ`
-    (Step 1) + the generic `profile_stabilizes`. -/
-theorem profileAtGlobal_stabilizes_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
-    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (kdom : ∀ n, M ≤ n →
-      k ≤ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).domRank)
-    (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
-      v ∈ allRanks nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs)
-    (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec σs i).arity) :
-    ∃ i₀, ∀ n ≥ i₀,
-      profileEqk k (profileAtGlobal nba σ σs dec w u i hstart hrun hprt n)
-        (profileAtGlobal nba σ σs dec w u i hstart hrun hprt (n + 1)) := by
-  apply profileAtGlobal_stabilizes nba σ σs dec w u i hstart hrun hprt k M
-  intro n hn
-  exact hmono_step_global nba σ σs dec w u i hstart hrun hprt k n
-    (fun p hp => step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
-      (hk n hn) (kdom n hn) (hdense n hn) (dlt n) p hp)
 
 
 end LeanNbadet.Determinize

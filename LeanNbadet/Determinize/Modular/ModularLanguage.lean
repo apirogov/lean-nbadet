@@ -19,10 +19,12 @@ SCC-preserving theorem `modular_language_of_nonempty_total`, its canonical
 `sccSetup` instance `modular_language_scc`, and the one-tuple regression gate
 `mDPA_single_language`.
 
-All three are specializations of the store-parametric heuristic engine at the
-rejecting store (`modular_language_of_admissible_rejecting`).  This module
-contains no separate correctness engine; the executable and packaging layers
-depend only on these names.
+`modular_language_of_nonempty_total` and `modular_language_scc` are
+specializations at the rejecting store
+(`modular_language_of_admissible_rejecting`); the single-tuple gate
+`mDPA_single_language` is the empty-store instance (`modular_language_of_base`
+in `Modular/EmptyStore.lean`).  This module contains no separate correctness
+engine; the executable and packaging layers depend only on these names.
 -/
 
 @[expose] public section

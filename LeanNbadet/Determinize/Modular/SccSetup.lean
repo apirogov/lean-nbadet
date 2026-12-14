@@ -76,13 +76,6 @@ lemma activeSCCSetup_covers [Fintype Q] (nba : NA.Buchi Q Symbol) :
     exact hq
 
 
-/-- The initial raw state of the rejecting-SCC plugin: active SCC tuples plus
-    the initial rejecting states in the buffer. -/
-noncomputable def activeRejectingInit [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    RawState Q (activeSCCSetup (Q := Q) (Symbol := Symbol) nba) :=
-  RawState.init (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba
-    (activeSCCSetup (Q := Q) (Symbol := Symbol) nba)
-
 
 /-- The deterministic rule marks a rank green exactly when its pruned set
     contains an accepting state. -/
@@ -129,17 +122,9 @@ lemma activeSCCSetup_prt_subset_nonrejecting [Fintype Q] (nba : NA.Buchi Q Symbo
 def AcceptingSCC (nba : NA.Buchi Q Symbol) (c : NbaSCC nba) : Prop :=
   ∀ q : Q, (q : NbaSCC nba) = c → q ∈ nba.accept
 
-/-- The states belonging to accepting SCCs. -/
-def acceptingStates (nba : NA.Buchi Q Symbol) : Set Q :=
-  {q : Q | AcceptingSCC nba (q : NbaSCC nba)}
-
 
 /-- Non-rejecting SCCs as a subtype. -/
 abbrev ActiveSCC (nba : NA.Buchi Q Symbol) := {c : NbaSCC nba // ¬ RejectingSCC nba c}
-
-/-- Rejecting SCCs as a subtype. -/
-abbrev RejectingSCCSubtype (nba : NA.Buchi Q Symbol) :=
-  {c : NbaSCC nba // RejectingSCC nba c}
 
 /-- Embed an active-tuple index into the extended (active-first) index type. -/
 noncomputable def extActiveIndex [Fintype Q] (nba : NA.Buchi Q Symbol)

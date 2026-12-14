@@ -71,8 +71,10 @@ Selected contents:
   infrastructure used by the generic heuristic engine.
 - `Modular/ModularLanguage`: the public modular language capstones, derived
   from the store-parametric heuristic engine at the rejecting store
-  (`modular_language_of_nonempty_total`, `modular_language_scc`,
-  `mDPA_single_language`).
+  (`modular_language_of_nonempty_total`, `modular_language_scc`) and the
+  empty store (`mDPA_single_language`).
+- `Modular/EmptyStore`: the no-buffer/base empty-store admissibility instance
+  (`baseFamily_admissible`, `modular_language_of_base`).
 -/
 
 @[expose] public section

@@ -1206,13 +1206,6 @@ open Classical in
 def safraGreen (k : ℕ) (G : Set ℕ) (r : ℕ) : Prop := r ∈ G ∧ k ≤ r
 
 open Classical in
-/-- The Safra subtree coverage: position `i` lies in the subtree interval
-    of a green rank (det:1273–1281). -/
-noncomputable def safraCovered (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (i : ℕ) : Prop :=
-  ∃ l : Fin ps.length, safraGreen k G (ps[l]'l.isLt).r
-    ∧ safraStart ps l ≤ i ∧ i ≤ (l : ℕ)
-
-open Classical in
 /-- A boundary `(b-1 | b)` is cut when no green subtree spans it — the
     interval boundaries of the Safra grouping. -/
 noncomputable def safraCut (ps : PreSlice Q) (k : ℕ) (G : Set ℕ) (b : ℕ) : Prop :=

@@ -32,43 +32,6 @@ variable {Q Symbol : Type*}
 def DeterministicOn (nba : NA.Buchi Q Symbol) (D : Set Q) : Prop :=
   ∀ q ∈ D, ∀ x q1 q2, nba.Tr q x q1 → nba.Tr q x q2 → q1 = q2
 
-/-- Inside a deterministic region, the successor set of a tracked subset does
-    not increase in cardinality. -/
-theorem setImage_inter_ncard_le_of_deterministicOn [Finite Q]
-    (nba : NA.Buchi Q Symbol) {D S : Set Q}
-    (hD : DeterministicOn nba D) (hS : S ⊆ D) (x : Symbol) :
-    (nba.setImage S x ∩ D).ncard ≤ S.ncard := by
-  classical
-  let T : Set Q := nba.setImage S x ∩ D
-  let f : Q → Q := fun q' =>
-    if h : ∃ q ∈ S, nba.Tr q x q' then Classical.choose h else q'
-  have hf : ∀ q' ∈ T, f q' ∈ S := by
-    intro q' hq'
-    have hpre : ∃ q ∈ S, nba.Tr q x q' := by
-      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
-        Set.mem_ofPred_eq] using hq'.1
-    simp only [f, dite_eq_left hpre]
-    exact (Classical.choose_spec hpre).1
-  have hinj : Set.InjOn f T := by
-    intro q1 hq1 q2 hq2 heq
-    have hpre1 : ∃ q ∈ S, nba.Tr q x q1 := by
-      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
-        Set.mem_ofPred_eq] using hq1.1
-    have hpre2 : ∃ q ∈ S, nba.Tr q x q2 := by
-      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
-        Set.mem_ofPred_eq] using hq2.1
-    have hf1 : f q1 = Classical.choose hpre1 := by simp only [f, dite_eq_left hpre1]
-    have hf2 : f q2 = Classical.choose hpre2 := by simp only [f, dite_eq_left hpre2]
-    have hsame : Classical.choose hpre1 = Classical.choose hpre2 := by
-      rw [← hf1, ← hf2]
-      exact heq
-    have hc1 := Classical.choose_spec hpre1
-    have hc2 := Classical.choose_spec hpre2
-    have htr2 : nba.Tr (Classical.choose hpre1) x q2 := by
-      simpa [hsame] using hc2.2
-    exact hD (Classical.choose hpre1) (hS hc1.1) x q1 q2 hc1.2 htr2
-  exact Set.ncard_le_ncard_of_injOn f hf hinj
-
 
 /-- Iterated successor set inside `D` under a fixed letter. -/
 def iterImage (nba : NA.Buchi Q Symbol) (D S : Set Q) (x : Symbol) : ℕ → Set Q
@@ -100,66 +63,12 @@ theorem exists_run_of_iterImage_nonempty [Finite Q]
       simpa only [iterImage] using h.2
 
 
-/-- In a deterministic region, two runs with the same start and the same letters
-    are equal at every time. -/
-theorem eq_of_deterministicOn_runs (nba : NA.Buchi Q Symbol) {D : Set Q}
-    (hD : DeterministicOn nba D) {u v : ℕ → Q} {xs ys : ℕ → Symbol}
-    (huD : ∀ n, u n ∈ D)
-    (hletter : ∀ n, xs n = ys n) (hstart : u 0 = v 0)
-    (hu : ∀ n, nba.Tr (u n) (xs n) (u (n + 1)))
-    (hv : ∀ n, nba.Tr (v n) (ys n) (v (n + 1))) :
-    u = v := by
-  funext n
-  induction n with
-  | zero => exact hstart
-  | succ n ih =>
-    have htrv : nba.Tr (u n) (xs n) (v (n + 1)) := by
-      simpa [ih, hletter n] using hv n
-    exact hD (u n) (huD n) (xs n) (u (n + 1)) (v (n + 1)) (hu n) htrv
-
 
 /-- At most one successor **inside `D`** per state of `D` (the thesis notion for
     a deterministic SCC; successors outside `D` are not tracked). -/
 def DeterministicOnIn (nba : NA.Buchi Q Symbol) (D : Set Q) : Prop :=
   ∀ q ∈ D, ∀ x q1 q2, q1 ∈ D → q2 ∈ D →
     nba.Tr q x q1 → nba.Tr q x q2 → q1 = q2
-
-/-- Inside a deterministic region (successors restricted to `D`), the successor
-    set of a tracked subset does not increase in cardinality. -/
-theorem setImage_inter_ncard_le_of_deterministicOnIn [Finite Q]
-    (nba : NA.Buchi Q Symbol) {D S : Set Q}
-    (hD : DeterministicOnIn nba D) (hS : S ⊆ D) (x : Symbol) :
-    (nba.setImage S x ∩ D).ncard ≤ S.ncard := by
-  classical
-  let T : Set Q := nba.setImage S x ∩ D
-  let f : Q → Q := fun q' =>
-    if h : ∃ q ∈ S, nba.Tr q x q' then Classical.choose h else q'
-  have hf : ∀ q' ∈ T, f q' ∈ S := by
-    intro q' hq'
-    have hpre : ∃ q ∈ S, nba.Tr q x q' := by
-      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
-        Set.mem_ofPred_eq] using hq'.1
-    simp only [f, dite_eq_left hpre]
-    exact (Classical.choose_spec hpre).1
-  have hinj : Set.InjOn f T := by
-    intro q1 hq1 q2 hq2 heq
-    have hpre1 : ∃ q ∈ S, nba.Tr q x q1 := by
-      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
-        Set.mem_ofPred_eq] using hq1.1
-    have hpre2 : ∃ q ∈ S, nba.Tr q x q2 := by
-      simpa only [LTS.setImage, Set.mem_iUnion, exists_prop, LTS.image,
-        Set.mem_ofPred_eq] using hq2.1
-    have hf1 : f q1 = Classical.choose hpre1 := by simp only [f, dite_eq_left hpre1]
-    have hf2 : f q2 = Classical.choose hpre2 := by simp only [f, dite_eq_left hpre2]
-    have hsame : Classical.choose hpre1 = Classical.choose hpre2 := by
-      rw [← hf1, ← hf2]
-      exact heq
-    have hc1 := Classical.choose_spec hpre1
-    have hc2 := Classical.choose_spec hpre2
-    have htr2 : nba.Tr (Classical.choose hpre1) x q2 := by
-      simpa [hsame] using hc2.2
-    exact hD (Classical.choose hpre1) (hS hc1.1) x q1 q2 hq1.2 hq2.2 hc1.2 htr2
-  exact Set.ncard_le_ncard_of_injOn f hf hinj
 
 /-- Word-dependent iterated successor set inside `D`. -/
 def iterImageSeq (nba : NA.Buchi Q Symbol) (D S : Set Q) (w : ℕ → Symbol) :

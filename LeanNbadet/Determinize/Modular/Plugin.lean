@@ -449,11 +449,6 @@ lemma breakpointRelocateStore_rank_old_or_fresh (c : MComponent Q poolSize)
     left
     exact MComponent.removeWrong_rank_old_or_fresh c hle wrong j
 
-/-- The deterministic-SCC plugin: no-split managed tuples and an empty store. -/
-def deterministicPlugin : Plugin Q Symbol where
-  component := deterministicComponentRule
-  store := emptyStoreRule
-
 
 /-- Corrected accepting-SCC breakpoint rule: acceptance-aware green signal and
     stepped store release (the global core passes the stepped store to

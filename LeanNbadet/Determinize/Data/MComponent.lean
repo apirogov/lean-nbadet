@@ -92,14 +92,6 @@ def reducedSucc (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
   RankTuple.reducedSucc nba c.toRankTuple i x
 
 /-- Reduced successors at distinct positions are disjoint (det:391). -/
-lemma reducedSucc_disjoint_of_lt (nba : NA.Buchi Q Symbol)
-    (c : MComponent Q poolSize) (i j : Fin c.arity) (x : Symbol)
-    (hij : (i : ℕ) < (j : ℕ)) :
-    Disjoint (c.reducedSucc nba i x) (c.reducedSucc nba j x) :=
-  RankTuple.reducedSucc_disjoint nba c.toRankTuple i j x
-    (fun h => Nat.ne_of_lt hij (congrArg Fin.val h))
-
-/-- Reduced successors at distinct positions are disjoint (det:391). -/
 lemma reducedSucc_disjoint (nba : NA.Buchi Q Symbol)
     (c : MComponent Q poolSize) (i j : Fin c.arity) (x : Symbol)
     (hij : i ≠ j) :
@@ -348,11 +340,6 @@ noncomputable def toComponent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).None
 
 @[simp] lemma toComponent_Qt (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
     (c.toComponent hpos hne).Qt = c.Qt := rfl
-
-/-- `toComponent` commutes with the rank-tree parent. -/
-lemma toComponent_parent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
-    (i : Fin c.arity) :
-    (c.toComponent hpos hne).parent i = c.parent i := rfl
 
 end MComponent
 

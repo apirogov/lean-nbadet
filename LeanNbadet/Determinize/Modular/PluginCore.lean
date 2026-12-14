@@ -597,11 +597,6 @@ noncomputable def prio [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbo
   exact let k := s.mK p nba x dec
     if k ∈ s.green p nba x dec then 2 * k + 2 else 2 * k + 1
 
-/-- The plugin event set unfolds to the green/red union. -/
-lemma events_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    s.events p nba x dec = s.green p nba x dec ∪ s.red p nba x dec := rfl
-
 /-- Per-component merged slice from a pruned tuple, dominating rank, and
     green set. -/
 noncomputable def mergedOf (pruneComp : PruneResult Q) (mK : ℕ)
@@ -733,13 +728,6 @@ noncomputable def finalComp [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q 
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) : RawComp Q :=
   finalCompOf (s.merged p nba x dec σs) (s.allRanks p nba x dec σs) i
-
-/-- The plugin final component unfolds to the generic constructor. -/
-lemma finalComp_eq [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    s.finalComp p nba x dec σs i =
-      finalCompOf (s.merged p nba x dec σs) (s.allRanks p nba x dec σs) i := rfl
 
 /-- Proof-carrying final component from generic merged slices. -/
 noncomputable def finalCompCOf (merged : Fin σ.m → PreSlice Q)

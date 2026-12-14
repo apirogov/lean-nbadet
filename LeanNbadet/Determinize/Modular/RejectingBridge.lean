@@ -18,7 +18,8 @@ The rejecting plugin is a `PluginFamily` with the rejecting buffer store.  This
 module proves the priority-sequence bridge from the generic family DPA to the
 abstract modular DPA, and derives the modular language theorem from the
 heuristic engine under the rejecting admissibility hypothesis.  The hypothesis
-is discharged in the store-parametric pass; see `UNIFY.md`.
+is discharged by `rejectingFamilyAdmissible`, which builds the obligations-based
+`AdmissibleFamily` instance for the rejecting store.
 -/
 
 @[expose] public section

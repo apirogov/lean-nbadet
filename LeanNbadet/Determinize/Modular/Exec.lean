@@ -129,40 +129,7 @@ namespace EComponent
 
 variable [DecidableEq Q] {poolSize : ℕ}
 
-/-- The union of an executable component's sets — the mirror of
-    `MComponent.Qt`. -/
-def qtE (c : EComponent Q poolSize) : Finset Q :=
-  Finset.univ.biUnion c.sets
-
 end EComponent
-
-/-- The tracked set of an executable component is the coercion of the
-    abstract tracked set. -/
-theorem coe_qtE [DecidableEq Q] {poolSize poolSizeE : ℕ} {c : MComponent Q poolSize}
-    {cE : EComponent Q poolSizeE} (h : EComponentCorr c cE) :
-    ↑(EComponent.qtE cE) = c.Qt := by
-  ext q
-  simp only [EComponent.qtE, Finset.mem_coe, Finset.mem_biUnion, Finset.mem_univ,
-    true_and, MComponent.Qt, Set.mem_iUnion]
-  constructor
-  · rintro ⟨j, hq⟩
-    let jA : Fin c.arity := ⟨j.1, by have := j.2; have := h.arity_eq; omega⟩
-    refine ⟨jA, ?_⟩
-    have hq' : q ∈ (↑(cE.sets j) : Set Q) := hq
-    exact h.sets_eq j.1 jA.2 j.2 ▸ hq'
-  · rintro ⟨j, hq⟩
-    let jE : Fin cE.arity := ⟨j.1, by have := j.2; have := h.arity_eq; omega⟩
-    refine ⟨jE, ?_⟩
-    have hq' : q ∈ (↑(cE.sets jE) : Set Q) := (h.sets_eq j.1 j.2 jE.2).symm ▸ hq
-    exact hq'
-
-/-- Shift an executable component's rank pool to make room for a tuple-local
-    offset (so `stepE` creates the modular fresh left ranks). -/
-def shiftComponentE {Q : Type*} {poolSize : ℕ}
-    (c : EComponent Q poolSize) (off : ℕ) : EComponent Q (poolSize + off) where
-  arity := c.arity
-  sets := c.sets
-  rank := fun i => ⟨(c.rank i : ℕ), by have := (c.rank i).isLt; omega⟩
 
 /-- Executable per-component step, position-by-position mirroring
     `MComponent.step` (left child at even positions, right child at odd
@@ -240,14 +207,6 @@ def bufferE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (x : Symbol) : Finset Q :=
   (imageE δ s.buffer x \ setupUnivE σ)
     ∪ (Finset.univ.biUnion (fun i => s.WiE δ F i x) \ setupUnivE σ)
-
-/-- Build an executable component from a slice whose ranks all fit the given
-    pool. -/
-def componentOfSliceE (ps : ESlice Q) (N : ℕ)
-    (h : ∀ j : Fin ps.length, (ps.get j).r < N) : EComponent Q N where
-  arity := ps.length
-  sets := fun j => (ps.get j).s
-  rank := fun j => ⟨(ps.get j).r, h j⟩
 
 variable [Fintype Q]
 

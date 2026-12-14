@@ -34,16 +34,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- A plugin family tracks an NBA run in tuple `i` from time `N` on, provided
-    the run stays in `prt i` from then on. -/
-def FamilyTracksFrom [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (N : ℕ) (i : Fin σ.m) (u : ℕ → Q)
-    (w : ωSequence Symbol) : Prop :=
-  (∀ n ≥ N, u n ∈ σ.prt i) →
-    ∀ n ≥ N, u n ∈ ((RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).comps i).Qt
-
 /-- The construction-independent settling prefix: under SCC preservation an
     infinite run eventually stays in one responsibility set. -/
 lemma family_eventually_mem_prt [Finite Q] (nba : NA.Buchi Q Symbol)
@@ -52,11 +42,6 @@ lemma family_eventually_mem_prt [Finite Q] (nba : NA.Buchi Q Symbol)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
     ∃ N : ℕ, ∃ i : Fin σ.m, ∀ n ≥ N, u n ∈ σ.prt i :=
   eventually_mem_prt_of_scc nba σ hSCC u fun n => ⟨w n, hrun n⟩
-
-/-- Global rank disjointness for a raw family state: different tuples reserve
-    disjoint rank pools. -/
-def RankDisjointFam (s : RawState Q σ) : Prop :=
-  ∀ i j : Fin σ.m, i ≠ j → Disjoint (s.comps i).rankSet (s.comps j).rankSet
 
 /-- A deterministic-tuple successor that stays in the tuple's responsibility
     set survives relocation into the same tuple. -/

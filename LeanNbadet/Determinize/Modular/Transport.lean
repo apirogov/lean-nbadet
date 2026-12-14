@@ -107,12 +107,6 @@ lemma profileLEk_finalComp (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState
       q hq_qt hq2
   exact profileLEk_congr_left hcr' hsp'
 
-/-- **The thesis's settled-SCC condition** for the soundness direction: the run
-    `u` stays in tuple `i`'s responsibility from `N` on (it has settled in a
-    closed SCC `C ⊆ prt i`; `optimizations.tex`, proof of the main theorem). -/
-def PrtStable (σ : ModularSetup Q) (u : ℕ → Q) (i : Fin σ.m) (N : ℕ) : Prop :=
-  ∀ n, N ≤ n → u n ∈ σ.prt i
-
 /-- **General settled-prune bridge (thesis "relocate cannot worsen the profile"):**
     with `Wᵢ` avoided (`hsub`) but *without* requiring `S_new = ∅`, tuple `i`'s
     pruned slice is the `prune` of the stepped list with the trailing relocated

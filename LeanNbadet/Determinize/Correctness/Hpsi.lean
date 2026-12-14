@@ -567,20 +567,6 @@ lemma hpsiσ_trans_lt_k {poolSize : ℕ}
   simpa only [hpsiσ, transSliceM, mergeNormSlice, stepMergeSpec] using
     hpsi_trans_lt_k nba c x (stepMergeSpec nba c x σs hne) k hdom hdom hjk h_val
 
-lemma hpsiσ_pos_lt {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (j₁ j₂ : Fin c.arity) (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
-    (hjj : (j₁ : ℕ) < (j₂ : ℕ)) :
-    (hpsiσ nba c x σs hpos k hdom j₁ : ℕ) < (hpsiσ nba c x σs hpos k hdom j₂ : ℕ)  := by
-  have hne : 0 < (prune (step nba c x)).slice.length := by
-    have hlen := normalize_length (prune (step nba c x)).slice; omega
-  simpa only [hpsiσ] using
-    hpsi_pos_lt nba c x (stepMergeSpec nba c x σs hne) k hdom hdom
-      j₁ j₂ hj₁ hj₂ hjj
-
 lemma lt_of_hpsiσ_lt {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
     (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
@@ -645,30 +631,6 @@ lemma hpsi_val_count {poolSize : ℕ}
   rw [hj]
   refine congrArg (fun f => σ.grp f) ?_
   exact Fin.ext hsurv_count
-
-/-- **The ψσ-parent correspondence (the identity proof's `h_ψ_parent`
-    under merge):** the σ-parent of a ψσ-image slot is the ψσ-image of the
-    old parent.  None-case: a would-be σ-parent `z'` has smaller σ-rank, hence
-    (dense↔merged-value mirror) smaller merged rank than the `< k` slot of
-    `j`, hence contains a `< k` member (sInf bridge), which is a C1 singleton
-    whose old position `m` then contradicts `parent_none_no_smaller`.
-    Some-case: `parent_eq_some` with the ψσ ordering and the rank mirrors. -/
-lemma hpsiσ_val_count {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
-    (hm : (((step nba c x).take (2 * (j : ℕ) + 1)).filter
-      (·.s.Nonempty)).length < (prune (step nba c x)).slice.length) :
-    (hpsiσ nba c x σs hpos k hdom j).val =
-      (stepMergeSpec nba c x σs
-        (by have hlen := normalize_length (prune (step nba c x)).slice; omega)).grp
-        ⟨(((step nba c x).take (2 * (j : ℕ) + 1)).filter (·.s.Nonempty)).length, hm⟩  := by
-  have hne : 0 < (prune (step nba c x)).slice.length := by
-    have hlen := normalize_length (prune (step nba c x)).slice; omega
-  simpa only [hpsiσ, stepMergeSpec] using
-    hpsi_val_count nba c x (stepMergeSpec nba c x σs hne) k hdom hjk hm
 
 lemma hpsi_parent {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) [Fintype Q]
@@ -908,27 +870,6 @@ lemma hpsi_parent {poolSize : ℕ}
       (Fin.lt_def.mpr h_rk_q_lt_j) hmin
 
 /-! ## The ≥k survivor floor -/
-
-lemma hpsiσ_parent {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol) (σs : MergeStrategy Q)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    {j : Fin c.arity} (hjk : (c.rank j : ℕ) < k)
-    (h_val : ∀ v : ℕ, v < (c.rank j : ℕ) →
-      v ∈ (prune (step nba c x)).slice.map (·.r))
-    (h_inj : ∀ (a b : ℕ) (ha : a < (prune (step nba c x)).slice.length)
-      (hb : b < (prune (step nba c x)).slice.length), a ≠ b →
-      ((prune (step nba c x)).slice[a]'ha).r ≠ ((prune (step nba c x)).slice[b]'hb).r) :
-    (msComponentTransition nba c x σs hpos).parent (hpsiσ nba c x σs hpos k hdom j)
-      = Option.map (hpsiσ nba c x σs hpos k hdom) (c.parent j)  := by
-  have hne : 0 < (prune (step nba c x)).slice.length := by
-    have hlen := normalize_length (prune (step nba c x)).slice
-    omega
-  change (hcomp nba c x (stepMergeSpec nba c x σs hne)).parent
-      (hpsi nba c x (stepMergeSpec nba c x σs hne) k hdom j) =
-    Option.map (hpsi nba c x (stepMergeSpec nba c x σs hne) k hdom) (c.parent j)
-  exact hpsi_parent nba c x (stepMergeSpec nba c x σs hne) k hdom hdom hjk h_val h_inj
 
 /-- **The parent-corridor window bound (M4.4c G1):** every step entry strictly
     between `J ≥ 2p` and the parent entry `2q+1` has rank `≥ rank p` — the
