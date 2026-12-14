@@ -147,9 +147,9 @@ only genuinely new operation of the modular construction.
 | SCC frame | `Modular/Scc.lean` | `NbaSCC`, `SCCPreserving` |
 | Canonical setups | `Modular/SccSetup.lean` | `sccSetup`, `extSetup`, active/rejecting SCC data |
 
-The modular DPA `mDPA` is the **store-free** view: the rejecting buffer is a
-tuple at the implementation level, and the abstract correctness theorem is
-proved for the equivalent plugin/store view.  The bridge
+The modular DPA `mDPA` is the macro-state view used by the packaging: tuple
+data plus a buffer, with no separate store.  The abstract correctness theorem
+is proved for the equivalent plugin/store view (`rejectingPlugin`), and
 `pluginDPAFamFaithful_rejecting_prioSeq_eq_mDPA` in
 `Modular/RejectingBridge.lean` identifies the two priority sequences.
 
@@ -170,10 +170,11 @@ constructions are all instances of one **store-parametric plugin family**:
 | Rejecting-store instance | `Modular/RejectingBridge.lean` | `modular_language_of_admissible_rejecting` |
 | Public modular capstones | `Modular/ModularLanguage.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `mDPA_single_language` |
 
-`HeuristicData` bundles the four things the engine needs: the SCC setup, the
-per-tuple rule cases, the store, and the family facts (initial tracking, step
-tracking, reachability, and store equations).  The engine is generic in those
-facts; concrete constructions provide instances:
+`HeuristicData` bundles the setup, its plugin family (per-tuple rules and
+store), the SCC-preservation proof, the admissibility proof, and the family
+facts (initial tracking, step tracking, reachability, and store equations).
+The engine is generic in those facts; concrete constructions provide
+instances:
 
 * base: `standardComponentRule` + `emptyStoreRule` + single tuple;
 * modular: `rejectingPlugin` + rejecting store + SCC setup;
@@ -290,8 +291,9 @@ not reprove the language argument.  The same pattern gives
   deterministic-SCC optimizations toggled, still language-correct by
   `nbaToDpaWithOptions_language`.
 
-The roof of the executable layer is intentionally thin: the only correctness
-engine below it is `modular_language_of_nonempty_total`.
+The canonical `nbaToDpa` path has one correctness engine below it:
+`modular_language_of_nonempty_total`.  The options path uses the same abstract
+engine through `executableHeuristic_language_generic_total_any`.
 
 ---
 
@@ -337,9 +339,10 @@ comparison is checked in `Examples.lean`.
 | `nbaToDpa_language` | `Modular/NbaToDpa.lean` | consumer entry point | every finite NBA, compatible strategy |
 | `nbaToDpaWithOptions_language` | same | `opt:447–617` | every toggle combination |
 
-`determinizeG_complete` / `determinizeE_complete` are the two directions of
-`thm:det_correctness` before packaging.  `determinizeE_accepts` is the
-soundness half derived from the modular single-tuple construction.
+`determinizeE_complete`/`determinizeG_complete` are the completeness halves
+(`lem:dpa_to_nba`).  `determinizeE_accepts` is the soundness half
+(`lem:nba_to_dpa`), derived from the modular single-tuple construction, and
+`determinizeE_accepts_iff` combines the two.
 
 ---
 
@@ -381,8 +384,8 @@ in the library.
 | Layer | Modules | Owns |
 |---|---|---|
 | Shared kernel | `Automata/*`, `Prelim/*`, `Determinize/Data*`, `RankShift`, `Pipeline`, `MergeTheory`, `Normalize*`, `PruneFacts`, `Prune/*`, `MergeTransport`, `ComponentOf`, `StateCount`, `Modular/TimeShift` | data types, step/prune/merge/normalize, transport, counting, finite filter shifts |
-| Base specialization | `Correctness/ProfileTheory`, `Correctness/Profile/*`, `Correctness/RankTree*`, `Correctness/Hpsi`, `Correctness/StepCtx*`, `Correctness/Soundness*`, `Correctness/Completeness*`, `Correctness/Packaging`, `Correctness/ExecCorr` | the classical profile/room-bound/completeness proof and executable correspondence |
-| Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMono*`, `TerminalRegime`, `RankProfile`, `RankEmbedding`, `RankPrune`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `ZeroRedBuffer` | macro-states, relocation, SCC responsibilities, shared profile infrastructure |
+| Base specialization | `Correctness/ProfileTheory`, `Correctness/Profile/*`, `Correctness/RankTree*`, `Correctness/Hpsi`, `Correctness/StepCtx*`, `Correctness/Soundness*`, `Correctness/Completeness*`, `Correctness/Packaging`, `Correctness/ExecCorr`, `Modular/SingleBridge` | the classical profile/room-bound/completeness proof, the base soundness bridge, and executable correspondence |
+| Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMono*`, `TerminalRegime`, `RankProfile`, `RankEmbedding`, `RankPrune`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `ZeroRedBuffer`, `ModularLanguage` | macro-states, relocation, SCC responsibilities, shared profile infrastructure, public modular capstones |
 | Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Rule`, `Admissibility`, `AdmissibleLanguage`, `StoreFacts`, `RejectingBridge`, `RejectingTracking`, `HeuristicFamily`, `HeuristicFamilyDefs` | rule interfaces, dispatch, admissibility, store instances |
 | Heuristics | `Modular/DeterministicSCC`, `DeterministicCorrectness`, `BreakpointCorrectness*`, `HeuristicComposition/Generic/*`, `HeuristicComposition/AdmissibleConcrete` | deterministic-SCC and accepting-breakpoint rules and their transfer proofs |
 | Executable refinement | `Exec*`, `Modular/Exec`, `Modular/ExecGate`, `Modular/HeuristicSoundness*`, `Modular/HeuristicComposition/Executable`, `Modular/NbaToDpa`, `Modular/TotalizeStart` | `Finset` mirrors, correspondence, executable capstones, consumer API |
