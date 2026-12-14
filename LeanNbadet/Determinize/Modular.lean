@@ -52,7 +52,9 @@ public import LeanNbadet.Determinize.Modular.ModularLanguage
 
 This directory contains the optimizing construction and its proof chain.  It
 imports the completed basic construction and correctness development, the
-plugin/heuristic layer, and the executable modular refinement.  Contents:
+plugin/heuristic layer, and the executable modular refinement.  The aggregator
+imports every modular module; `THESIS_MAP.md` gives the full ownership map.
+Selected contents:
 
 - `Modular/State`: `MComponent`, `ModularSetup`, `MacroState`, `Relocate`,
   `StepState`, the modular `step` and `relocate` (opt:145–234).

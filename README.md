@@ -31,25 +31,24 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
 - The pipeline (`step → prune → merge → normalize`), the macro-state data
   structures, the reduced split-tree/rank-tree theory, and the profile
   (k-cut) order theory — all sorry-free.
-- **`nba_to_dpaσ`** (`Correctness/Soundness/Main.lean`, det:1423–1537): if the
-  NBA accepts `w`, the smallest priority occurring infinitely often along
-  the macro-state run is even.  Stated over an ARBITRARY
-  `σs : MergeStrategy Q`; the dominating rank `k` is extracted internally
-  (`exists_domRank_kσ`) and the room bounds are derived via the regime
-  kill (thesis step 3) — no free parameters.
+- **Base soundness** (`Modular/SingleBridge.lean`, det:1423–1537):
+  `determinizeG_accepts` and `determinizeG_accepts_iff_any` prove that the
+  executable base DPA is language-correct by specializing the modular
+  single-tuple theorem `modular_language_of_nonempty_total`.  There is no
+  separate base soundness engine; the priority-sequence bridge
+  `mDPA_single_prioSeq_eq_determinizeG_any` supplies the correspondence.
 - **`determinizeE_complete`** (`Correctness/Completeness/Main.lean`,
   `lem:dpa_to_nba`, det:1916): if the determinized DPA accepts `w`, then
   the NBA accepts `w`.  Route: E0 witness extraction
-  (`exists_rank_witness`) → `regime_of_witness` (the `green_lt_poolSize` +
-  `arity_succ_gt_of` bridge) → the run-DAG (`E1`) → `goodpieces` (`E2`:
-  `left_no_entry`/`right_no_entry`, `unmarked_length_bound`,
-  `good_reach`) → the checkpoint DAG + König finale (`E3`,
-  `exists_accepting_run`).
+  (`exists_rank_witness`) → the run-DAG (`successor_coverage`, `E1`) →
+  the interval/good-piece argument (`E2`: `kSlot_exists`, `mGoodReach`,
+  `mLeftNoEntry`/`mRightCore`, `mUnmarkedLengthBound`) → the
+  checkpoint DAG and König finale in `Completeness/Main.lean`.
 - **`determinizeE_accepts_iff`** (`Correctness/Completeness/Main.lean`): the
   automaton-level correctness of the executable construction
   `determinizeE : NBA → DPA` —
-  `L(determinizeE nba) = L(nba)` (with `determinizeE_accepts` from
-  `Correctness/Packaging.lean` for the (⟸) half).
+  `L(determinizeE nba) = L(nba)` (`determinizeE_accepts` is in
+  `Modular/SingleBridge.lean`).
 - The executable refinement (`Exec.lean`): a `Finset`-based mirror of the
   whole pipeline, proven to compute the abstract construction
   (`transition_bridge`), with a machine-checked run of the thesis's
@@ -57,7 +56,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   `determinizeE` packaged at the automaton level.
 - Merge strategies: identity (Muller–Schupp), maximal collapse, and the
   Safra emulation (`safraStrategy`) all instantiate the `MergeStrategy`
-  interface and plug into the σ-general soundness suite by type.  All three
+  interface and plug into the generic language theorem by type.  All three
   have computable executable mirrors with proven `StrategyCorr`
   (`strategyCorr_identity`, `strategyCorr_safra`,
   `strategyCorr_maxCollapse`), hence language-level theorems in both
