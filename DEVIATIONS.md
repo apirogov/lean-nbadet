@@ -102,14 +102,20 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
   a sound ranked variant, not the thesis's literal unranked construction.
   `modular_language_scc` refers to `sccSetup`.
 
-- **Admissibility is explicit.**  A deterministic rule is used only on a
-  responsibility that is deterministic on its inside successors, and an
+- **Admissibility is obligations-based.**  A deterministic rule is used only
+  on a responsibility that is deterministic on its inside successors, and an
   accepting-breakpoint rule only on an all-accepting responsibility.
-  `AdmissibleRuleCases` / `AdmissibleFamily` encode these restrictions; the
-  canonical `heuristicFamily` supplies its admissibility proof.  The singleton
-  interface theorem `breakpointWithStandardFamily_language_all_accept_single`
-  states its single-tuple, full-responsibility, and all-accepting hypotheses
-  explicitly.
+  `RuleObligations` records the rule-generic structural facts (step image,
+  store relocation, rank origin, prune signals) and `RuleAnalysis` records the
+  per-rule tail-soundness and completeness-transfer conclusions;
+  `AdmissibleFamily` bundles these with the store-parametric `FamilyFacts`
+  hook.  The closed `AdmissibleRuleCases` dispatch survives only to build the
+  concrete three-rule and rejecting-store instances.  A new rule therefore
+  becomes admissible by discharging the obligations, without changing the
+  language theorem.  The canonical `heuristicFamily` supplies its admissibility
+  instance, and the singleton interface theorem
+  `breakpointWithStandardFamily_language_all_accept_single` keeps its
+  single-tuple, full-responsibility, and all-accepting hypotheses explicit.
 
 - **No legacy breakpoint machine.**  The unsound legacy breakpoint rule and
   the store-discarding executable transition were removed.  The shipped

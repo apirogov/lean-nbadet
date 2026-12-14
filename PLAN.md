@@ -29,7 +29,7 @@ RuleDefs / StoreRule
 StoreFacts / FamilyFacts        -- init tracking, step tracking, reachability
         |
         v
-AdmissibleFamily                -- admissible per-tuple rules + store facts
+AdmissibleFamily                -- store facts + per-rule obligations + analyses
         |
         v
 HeuristicComposition/Generic    -- ONE proof engine
