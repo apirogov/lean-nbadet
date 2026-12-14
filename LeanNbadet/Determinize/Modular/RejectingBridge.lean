@@ -81,6 +81,15 @@ lemma rejectingFamilyFacts (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) :
   · intro st
     rfl
 
+/-- The rejecting family satisfies the obligations-based admissibility
+interface. -/
+lemma rejectingFamilyAdmissible (nba : NA.Buchi Q Symbol)
+    (σ : ModularSetup Q) (hSCC : SCCPreserving nba σ) :
+    AdmissibleFamily nba σ (PluginFamily.ofPlugin (σ := σ)
+      (rejectingPlugin (Q := Q) (Symbol := Symbol))) :=
+  GenericHeuristic.admissibleFamilyOfCasesOfFacts nba σ _
+    hSCC (rejectingFamilyRules nba σ) (fun _ => rfl) (rejectingFamilyFacts nba σ)
+
 /-- Modular language theorem obtained from the generic rejecting-store engine. -/
 theorem modular_language_of_admissible_rejecting [Fintype Q]
     (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -93,7 +102,7 @@ theorem modular_language_of_admissible_rejecting [Fintype Q]
   have hfam := heuristicDPAFam_language_of_admissible nba σ
     (PluginFamily.ofPlugin (σ := σ)
       (rejectingPlugin (Q := Q) (Symbol := Symbol))) dec σs w hne htotal hSCC
-    (rejectingFamilyRules nba σ) (rejectingFamilyFacts nba σ)
+    (rejectingFamilyAdmissible nba σ hSCC)
   have hprio : (pluginDPAFamFaithful
       (PluginFamily.ofPlugin (σ := σ)
         (rejectingPlugin (Q := Q) (Symbol := Symbol))) nba dec σs).prioSeq w

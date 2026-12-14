@@ -214,20 +214,22 @@ lemma heuristicKindsOf_admissible [DecidableEq Q] (nba : NA.Buchi Q Symbol)
 admissible. -/
 lemma kindFamily_admissible [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (σ : SetupE Q) (kinds : Fin σ.m → RuleKind)
+    (hSCC : SCCPreserving nba σ.toSetup)
     (h : AdmissibleKinds nba σ kinds) :
-    AdmissibleFamily nba σ.toSetup (kindFamily σ kinds) := by
-  constructor
-  · exact kindFamily_store (Q := Q) (Symbol := Symbol) σ kinds
-  · intro i
-    rcases hki : kinds i with _ | _ | _
-    · left
-      simp [kindFamily, hki]
-    · right
-      left
-      exact ⟨by simp [kindFamily, hki], (h i).1 hki⟩
-    · right
-      right
-      exact ⟨by simp only [kindFamily, hki], (h i).2 hki⟩
+    AdmissibleFamily nba σ.toSetup (kindFamily σ kinds) :=
+  GenericHeuristic.admissibleFamilyOfCases nba σ.toSetup (kindFamily σ kinds) hSCC
+    ⟨by
+      intro i
+      rcases hki : kinds i with _ | _ | _
+      · left
+        simp [kindFamily, hki]
+      · right
+        left
+        exact ⟨by simp [kindFamily, hki], (h i).1 hki⟩
+      · right
+        right
+        exact ⟨by simp only [kindFamily, hki], (h i).2 hki⟩⟩
+    (kindFamily_store (Q := Q) (Symbol := Symbol) σ kinds)
 
 /-- The buffer index in the executable extended setup. -/
 noncomputable abbrev heuristicBufferE [Fintype Q] [DecidableEq Q]
@@ -551,9 +553,7 @@ theorem executableHeuristic_language_generic [Fintype Q] [DecidableEq Q]
   refine executableHeuristic_language_of_admissible nba σ δ hδ hstart F hF dec
     kinds hAdm σsE σsAbs hσ w ?_
   exact heuristicDPAFam_language_of_admissible nba σ.toSetup (kindFamily σ kinds)
-    dec σsAbs w hne htotal hAdm.1 (kindFamily_admissible nba σ kinds hAdm.2)
-    (backgroundFamilyFacts nba σ.toSetup (kindFamily σ kinds) hAdm.1
-      (kindFamily_admissible nba σ kinds hAdm.2))
+    dec σsAbs w hne htotal hAdm.1 (kindFamily_admissible nba σ kinds hAdm.1 hAdm.2)
 
 /-- **Unconditional setup-generic executable heuristic language theorem.**
 Every NBA, including empty starts and non-total transitions, is handled by

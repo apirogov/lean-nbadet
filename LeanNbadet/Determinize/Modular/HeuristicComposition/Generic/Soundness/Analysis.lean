@@ -252,23 +252,9 @@ lemma heuristicRedFam [Fintype Q] (nba : NA.Buchi Q Symbol)
   simp only [Set.mem_iUnion]
   constructor
   · rintro ⟨i, hi⟩
-    refine ⟨i, ?_⟩
-    rcases admissibleRuleCases nba i with h | h | ⟨hacc, h⟩
-    · rw [h] at hi
-      exact hi
-    · rw [h] at hi
-      exact hi
-    · rw [h] at hi
-      exact hi
+    exact ⟨i, by rw [(hobl nba i).red_signal] at hi; exact hi⟩
   · rintro ⟨i, hi⟩
-    refine ⟨i, ?_⟩
-    rcases admissibleRuleCases nba i with h | h | ⟨hacc, h⟩
-    · rw [h]
-      exact hi
-    · rw [h]
-      exact hi
-    · rw [h]
-      exact hi
+    exact ⟨i, by rw [(hobl nba i).red_signal]; exact hi⟩
 
 /-- A red rank of a heuristic-family step disappears from the next raw merged
     rank pool: merged ranks come from pruned ranks, and relocated rank pools of
@@ -1208,7 +1194,7 @@ lemma heuristicExistsPredOfMemStepStore {σ : ModularSetup Q} (nba : NA.Buchi Q 
 
 /-- A relocation-wall state has a tracked predecessor. -/
 lemma heuristicExistsPredOfMemWall {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (p : PluginFamily Q Symbol σ) (h : AdmissibleRuleCases nba σ p)
+    (p : PluginFamily Q Symbol σ) (hobl : ∀ i, RuleObligations nba σ p i)
     (s : RawState Q σ) (x : Symbol)
     (hstepStore : s.stepStoreFam p nba x = nba.setImage s.store x)
     (hcarrier : p.store.carrier (s.stepStoreFam p nba x) = s.stepStoreFam p nba x)
@@ -1222,14 +1208,8 @@ lemma heuristicExistsPredOfMemWall {σ : ModularSetup Q} (nba : NA.Buchi Q Symbo
   · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hWi
     have hstep : q' ∈ (s.stepCompFam p nba x i).Qt := hi.1
     have hpred : q' ∈ nba.setImage (s.comps i).Qt x := by
-      rw [RawState.stepCompFam, RawState.stepCompOf] at hstep
-      rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-      · rw [hstd, standardComponentRule, MComponent.step_Qt] at hstep
-        exact hstep
-      · rw [hdet, deterministicComponentRule_step_Qt] at hstep
-        exact hstep
-      · rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt] at hstep
-        exact hstep
+      rw [← (hobl i).step_Qt s x]
+      exact hstep
     obtain ⟨q, hq, htr⟩ := LTS.mem_setImage.mp hpred
     exact ⟨q, RawState.mem_tracked.mpr (Or.inr ⟨i, hq⟩), htr⟩
 
@@ -1283,19 +1263,13 @@ lemma heuristicRelocCompFam_Qt_breakpoint_of_nonempty {σ : ModularSetup Q}
 
 /-- A stepped tuple state has a tuple predecessor. -/
 lemma heuristicExistsPredOfMemStepComp {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (p : PluginFamily Q Symbol σ) (h : AdmissibleRuleCases nba σ p)
+    (p : PluginFamily Q Symbol σ) (hobl : ∀ i, RuleObligations nba σ p i)
     (s : RawState Q σ) (x : Symbol) (i : Fin σ.m)
     {q' : Q} (hq : q' ∈ (s.stepCompFam p nba x i).Qt) :
     ∃ q ∈ (s.comps i).Qt, nba.Tr q x q' := by
   have hpred : q' ∈ nba.setImage (s.comps i).Qt x := by
-    rw [RawState.stepCompFam, RawState.stepCompOf] at hq
-    rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-    · rw [hstd, standardComponentRule, MComponent.step_Qt] at hq
-      exact hq
-    · rw [hdet, deterministicComponentRule_step_Qt] at hq
-      exact hq
-    · rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt] at hq
-      exact hq
+    rw [← (hobl i).step_Qt s x]
+    exact hq
   exact LTS.mem_setImage.mp hpred
 
 
@@ -1304,7 +1278,7 @@ lemma heuristicExistsPredOfMemStepComp {σ : ModularSetup Q} (nba : NA.Buchi Q S
 
 /-- Every relocated heuristic-family tuple state has a tracked predecessor. -/
 lemma heuristicExistsPredOfMemReloc {σ : ModularSetup Q} (nba : NA.Buchi Q Symbol)
-    (p : PluginFamily Q Symbol σ) (h : AdmissibleRuleCases nba σ p)
+    (p : PluginFamily Q Symbol σ) (hobl : ∀ i, RuleObligations nba σ p i)
     (s : RawState Q σ) (x : Symbol)
     (hstepStore : s.stepStoreFam p nba x = nba.setImage s.store x)
     (hcarrier : p.store.carrier (s.stepStoreFam p nba x) = s.stepStoreFam p nba x)
@@ -1313,12 +1287,12 @@ lemma heuristicExistsPredOfMemReloc {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
   have hstepTracked : ∀ {q' : Q}, q' ∈ (s.stepCompFam p nba x i).Qt →
       ∃ q ∈ s.Tracked, nba.Tr q x q' := by
     intro q' hq'
-    obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepComp nba p h s x i hq'
+    obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepComp nba p hobl s x i hq'
     exact ⟨q, RawState.mem_tracked.mpr (Or.inr ⟨i, hq⟩), htr⟩
   have hnewTracked : ∀ {q' : Q}, q' ∈ s.SnewFam p nba x i →
       ∃ q ∈ s.Tracked, nba.Tr q x q' := by
     intro q' hq'
-    apply heuristicExistsPredOfMemWall nba p h s x hstepStore hcarrier
+    apply heuristicExistsPredOfMemWall nba p hobl s x hstepStore hcarrier
     rw [RawState.SnewFam] at hq'
     exact hq'.1.1
   have hstoreTracked : ∀ {q' : Q}, q' ∈ s.stepStoreFam p nba x →
@@ -1326,28 +1300,9 @@ lemma heuristicExistsPredOfMemReloc {σ : ModularSetup Q} (nba : NA.Buchi Q Symb
     intro q' hq'
     obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepStore nba p s x hstepStore hq'
     exact ⟨q, RawState.mem_tracked.mpr (Or.inl hq), htr⟩
-  rcases h.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-  · rw [RawState.relocCompFam_eq, hstd] at hq
-    simp only [standardComponentRule] at hq
-    rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
-      (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _] at hq
-    rcases hq with ⟨hstep, _⟩ | hnew
-    · exact hstepTracked hstep
-    · exact hnewTracked hnew
-  · rw [RawState.relocCompFam_eq, hdet] at hq
-    simp only [deterministicComponentRule] at hq
-    rw [standardRelocate_Qt (s.stepCompFam p nba x i) (s.WiFam p nba x i)
-      (s.SnewFam p nba x i) (s.stepPool + i.val) (s.stepPool + σ.m) _ _ _ _] at hq
-    rcases hq with ⟨hstep, _⟩ | hnew
-    · exact hstepTracked hstep
-    · exact hnewTracked hnew
-  · by_cases hQt : (s.stepCompFam p nba x i).Qt = ∅
-    · rw [heuristicRelocCompFam_Qt_breakpoint_of_empty nba p s x i hbrk hQt] at hq
-      rcases hq with hnew | hstore
-      · exact hnewTracked hnew
-      · exact hstoreTracked hstore.1
-    · rw [heuristicRelocCompFam_Qt_breakpoint_of_nonempty nba p s x i hbrk hQt] at hq
-      exact hstepTracked hq.1
+  rcases (hobl i).reloc_Qt_subset_step_or_wall s x hq with hstep | hwall
+  · exact hstepTracked hstep
+  · exact heuristicExistsPredOfMemWall nba p hobl s x hstepStore hcarrier hwall
 
 
 
@@ -1397,7 +1352,7 @@ lemma heuristicRelocCompStoreFam_deferred_of_nonempty {σ : ModularSetup Q}
     state has a tracked predecessor. -/
 lemma heuristicExistsPredOfMemFinalStep [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (p : PluginFamily Q Symbol σ)
-    (h : AdmissibleRuleCases nba σ p)
+    (hobl : ∀ i, RuleObligations nba σ p i)
     (hstoreBg : p.store = backgroundStoreRule (Set.univ : Set Q))
     (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {q' : Q}
@@ -1420,24 +1375,14 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] {σ : ModularSetup Q}
     · obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepStore nba p s x hstepStore hstep.1
       exact ⟨q, RawState.mem_tracked.mpr (Or.inl hq), htr⟩
     · obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hdefer
-      rcases h.ruleCases j with hstd | ⟨hdet, _⟩ | ⟨hbrk, _⟩
-      · rw [RawState.relocCompStoreFam_eq, hstd] at hj
-        simp [standardComponentRule] at hj
-      · rw [RawState.relocCompStoreFam_eq, hdet] at hj
-        simp at hj
-      · by_cases hQt : (s.stepCompFam p nba x j).Qt = ∅
-        · rw [heuristicRelocCompStoreFam_deferred_of_empty nba p s x j hbrk hQt] at hj
-          exact absurd hj (by simp)
-        · rw [heuristicRelocCompStoreFam_deferred_of_nonempty nba p s x j hbrk hQt] at hj
-          rcases hj with hwrong | hincoming
-          · obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepComp nba p h s x j
-              (hq := hwrong.1)
-            exact ⟨q, RawState.mem_tracked.mpr (Or.inr ⟨j, hq⟩), htr⟩
-          · apply heuristicExistsPredOfMemWall nba p h s x hstepStore hcarrier
-            rw [RawState.SnewFam] at hincoming
-            exact hincoming.1.1
+      rcases (hobl j).deferred_subset_step_or_new s x hj with hstep | hnew
+      · obtain ⟨q, hq, htr⟩ := heuristicExistsPredOfMemStepComp nba p hobl s x j hstep
+        exact ⟨q, RawState.mem_tracked.mpr (Or.inr ⟨j, hq⟩), htr⟩
+      · apply heuristicExistsPredOfMemWall nba p hobl s x hstepStore hcarrier
+        rw [RawState.SnewFam] at hnew
+        exact hnew.1.1
   · have hrel := RawState.finalCompCFam_Qt_subset_relocCompFam p nba s x dec σs i hi
-    exact heuristicExistsPredOfMemReloc nba p h s x hstepStore hcarrier i hrel
+    exact heuristicExistsPredOfMemReloc nba p hobl s x hstepStore hcarrier i hrel
 
 
 
@@ -1447,7 +1392,7 @@ lemma heuristicExistsPredOfMemFinalStep [Fintype Q] {σ : ModularSetup Q}
     the heuristic run is reachable by an NBA run prefix. -/
 theorem heuristicTrackedRunReach [Fintype Q] {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) (p : PluginFamily Q Symbol σ)
-    (h : AdmissibleRuleCases nba σ p)
+    (hobl : ∀ i, RuleObligations nba σ p i)
     (hstoreBg : p.store = backgroundStoreRule (Set.univ : Set Q))
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) {q : Q}
@@ -1467,7 +1412,7 @@ theorem heuristicTrackedRunReach [Fintype Q] {σ : ModularSetup Q}
     have hq' : q ∈ ((RawState.runFam p nba dec σs
         (RawState.initFam p.store nba σ) w n).finalStepFam p nba (w n) dec σs).Tracked := by
       simpa only [RawState.runFam_succ] using hq
-    obtain ⟨p, hp, htr⟩ := heuristicExistsPredOfMemFinalStep nba p h hstoreBg
+    obtain ⟨p, hp, htr⟩ := heuristicExistsPredOfMemFinalStep nba p hobl hstoreBg
       (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n) (w n) dec σs hq'
     obtain ⟨u, hu0, hustep, hun⟩ := ih hp
     refine ⟨fun k => if k ≤ n then u k else q, ?_, ?_, ?_⟩
@@ -1509,28 +1454,13 @@ lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
     refine ⟨q, (hfacts nba).reach dec σs w (n + 1) ?_⟩
     rw [RawState.mem_tracked]
     exact Or.inr ⟨i, hqfinal⟩
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-  · rw [hstd] at hi
-    simp only [standardComponentRule] at hi
-    obtain ⟨himg, _⟩ := (green_iff_in_slice_and_ranksAtEmpty
-      ((heuristicRun nba dec σs w n).relocCompFam (heuristicFamily nba) nba (w n) i).toPreSlice
-      a).mp (by simpa [RawState.pruneCompFam] using hi)
-    obtain ⟨e, he, her⟩ := List.mem_map.mp himg
-    have hne : e.s.Nonempty := prune_keeps_nonempty _ e he
-    obtain ⟨q, hq⟩ := hne
-    exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
-      (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
-  · rw [hdet] at hi
-    simp only [deterministicComponentRule, Set.mem_ofPred_eq] at hi
-    obtain ⟨e, he, _her, q, hq, _hacc⟩ := hi
-    exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
-      (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
-  · rw [hbrk] at hi
-    simp only [acceptingBreakpointComponentRule, deterministicComponentRule,
-      Set.mem_ofPred_eq] at hi
-    obtain ⟨e, he, _her, q, hq, _hacc⟩ := hi
-    exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
-      (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
+  have hslice := (hobl nba i).green_signal_mem_slice
+    (heuristicRun nba dec σs w n) (w n) dec hi
+  obtain ⟨e, he, _her⟩ := List.mem_map.mp hslice
+  have hne : e.s.Nonempty := prune_keeps_nonempty _ e he
+  obtain ⟨q, hq⟩ := hne
+  exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
+    (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
 
 /-- **DPA soundness on all-accepting NBAs:** if every state is accepting, an
     accepting run of the heuristic DPA yields an infinite (hence accepting) NBA
@@ -1668,11 +1598,7 @@ lemma heuristicStepCompQt_eq_image (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m) :
     ((s.stepCompFam (heuristicFamily nba) nba x i).Qt)
       = nba.setImage ((s.comps i).Qt) x := by
-  rw [RawState.stepCompFam, RawState.stepCompOf]
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-  · rw [hstd, standardComponentRule, MComponent.step_Qt]
-  · rw [hdet, deterministicComponentRule_step_Qt]
-  · rw [hbrk, acceptingBreakpointComponentRule, MComponent.step_Qt]
+  exact (hobl nba i).step_Qt s x
 
 lemma heuristicBreakpointCompsNonemptyOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]

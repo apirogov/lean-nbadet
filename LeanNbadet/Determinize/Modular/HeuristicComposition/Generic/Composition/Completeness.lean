@@ -24,11 +24,8 @@ variable {Q Symbol : Type*}
 /-- Every rule's red signal is the component prune's red set. -/
 lemma heuristicSignalRedEq (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (i : Fin (extSetup nba).m) (pr : PruneResult Q) :
-    (((heuristicFamily nba).component.ruleOf i).signals nba pr).2 = pr.red := by
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
-  · rw [hstd, standardComponentRule]
-  · rw [hdet, deterministicComponentRule]
-  · rw [hbrk, acceptingBreakpointComponentRule, deterministicComponentRule]
+    (((heuristicFamily nba).component.ruleOf i).signals nba pr).2 = pr.red :=
+  (hobl nba i).red_signal pr
 
 /-- Every rule's green signal rank lies in the pruned slice. -/
 lemma heuristicSignalGreenMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -38,15 +35,7 @@ lemma heuristicSignalGreenMemSlice [Fintype Q] (nba : NA.Buchi Q Symbol)
     (h : r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
       (s.pruneCompFam (heuristicFamily nba) nba x dec i)).1) :
     r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.map (·.r) := by
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨_hacc, hbrk⟩
-  · rw [hstd, standardComponentRule] at h
-    exact ((green_iff_in_slice_and_ranksAtEmpty _ r).mp h).1
-  · rw [hdet, deterministicComponentRule] at h
-    obtain ⟨e, he, her, -⟩ := h
-    exact List.mem_map.mpr ⟨e, he, her⟩
-  · rw [hbrk, acceptingBreakpointComponentRule, deterministicComponentRule] at h
-    obtain ⟨e, he, her, -⟩ := h
-    exact List.mem_map.mpr ⟨e, he, her⟩
+  exact (hobl nba i).green_signal_mem_slice s x dec h
 
 /-- A pruned-slice rank is the rank of a relocated component position. -/
 lemma heuristicSliceRankRelocRank [Fintype Q] (nba : NA.Buchi Q Symbol)

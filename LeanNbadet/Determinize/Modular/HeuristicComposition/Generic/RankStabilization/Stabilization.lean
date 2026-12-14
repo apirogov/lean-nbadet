@@ -341,48 +341,8 @@ lemma heuristicStepOldRankMem (nba : NA.Buchi Q Symbol) [heuristicData : Heurist
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (j : Fin (s.comps i).arity) :
     ((s.comps i).rank j).val
-      ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) := by
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨_, hbrk⟩
-  · have hstepEq0 : s.stepCompFam (heuristicFamily nba) nba x i
-        = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
-            s.stepPool
-            (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) := by
-      rw [RawState.stepCompFam, RawState.stepCompOf, hstd]
-      rfl
-    have hrank := heuristicStepPreSliceRightRankOfEq nba s x i hstepEq0 j
-    exact List.mem_map.mpr ⟨_, List.getElem_mem _, hrank⟩
-  · have hstep : s.stepCompFam (heuristicFamily nba) nba x i
-        = (deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba
-            (s.comps i) x (s.offset i) s.stepPool
-            (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) := by
-      simp only [RawState.stepCompFam, RawState.stepCompOf, hdet]
-    let detC := (deterministicComponentRule (Q := Q) (Symbol := Symbol)).step nba
-      (s.comps i) x (s.offset i) s.stepPool
-      (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i)
-    have hpre : (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice
-        = detC.toPreSlice := congrArg MComponent.toPreSlice hstep
-    have hlen : j.val < (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.length := by
-      rw [hpre]
-      simp only [detC, deterministicComponentRule, MComponent.toPreSlice_length]
-      exact j.isLt
-    have hlen0 : j.val < detC.toPreSlice.length := by
-      rw [← hpre]; exact hlen
-    have hentry : ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[j]'hlen).r
-        = ((s.comps i).rank j : ℕ) := by
-      have hentry_eq : ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice[j]'hlen)
-          = detC.toPreSlice[j]'hlen0 := List.getElem_of_eq hpre hlen
-      rw [hentry_eq]
-      exact congrArg PreEntry.r (detStep_entry nba (s.comps i) x (s.offset i) s.stepPool
-        (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) j)
-    exact List.mem_map.mpr ⟨_, List.getElem_mem _, hentry⟩
-  · have hstepEq0 : s.stepCompFam (heuristicFamily nba) nba x i
-        = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
-            s.stepPool
-            (by simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i) := by
-      rw [RawState.stepCompFam, RawState.stepCompOf, hbrk]
-      rfl
-    have hrank := heuristicStepPreSliceRightRankOfEq nba s x i hstepEq0 j
-    exact List.mem_map.mpr ⟨_, List.getElem_mem _, hrank⟩
+      ∈ (s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) :=
+  (hobl nba i).step_rank_mem s x j
 
 
 /-- Removing wrong states from a pre-slice keeps its rank list. -/
@@ -400,24 +360,8 @@ lemma heuristicCompRankMemReloc (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (j : Fin (s.comps i).arity) :
     ((s.comps i).rank j).val
-      ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) := by
-  have hstep := heuristicStepOldRankMem nba s x i j
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨_, hbrk⟩
-  · rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd, List.map_append]
-    exact List.mem_append_left _
-      (mem_map_rank_removeWrong _ (s.WiFam (heuristicFamily nba) nba x i) hstep)
-  · rw [detRelocPreSliceOfRule (heuristicFamily nba) nba s x i hdet, List.map_append]
-    exact List.mem_append_left _
-      (mem_map_rank_removeWrong _ (s.WiFam (heuristicFamily nba) nba x i) hstep)
-  · rw [RawState.relocCompFam_eq, hbrk]
-    simp only [acceptingBreakpointComponentRule]
-    unfold acceptingBreakpointRelocateStore
-    by_cases hQt : (s.stepCompFam (heuristicFamily nba) nba x i).Qt = ∅
-    · rw [dite_eq_left hQt, toPreSlice_standardRelocate, List.map_append]
-      exact List.mem_append_left _
-        (mem_map_rank_removeWrong _ (s.WiFam (heuristicFamily nba) nba x i) hstep)
-    · rw [dite_eq_right hQt, toPreSlice_removeWrong]
-      exact mem_map_rank_removeWrong _ (s.WiFam (heuristicFamily nba) nba x i) hstep
+      ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.map (·.r) :=
+  (hobl nba i).reloc_rank_mem s x j
 
 /-- **Density below the pool size from a red-free zone (family).** If the
     current rank pool is dense (`poolSize = totalArity`), `k ≤ poolSize`,

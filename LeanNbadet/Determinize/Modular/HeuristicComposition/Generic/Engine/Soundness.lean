@@ -534,6 +534,8 @@ lemma heuristicSoundAnalysisOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
     SCC heuristic. -/
 lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
+    (analysis : ∀ i : Fin (extSetup nba).m,
+      RuleAnalysis nba (extSetup nba) (heuristicFamily nba) i)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
@@ -542,29 +544,21 @@ lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
       TailSoundFam (heuristicFamily nba) nba dec σs w i N := by
   obtain ⟨N, i, hprt⟩ :=
     family_eventually_mem_prt nba (extSetup nba) (hSCC nba) hrun
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-  · have htrack := heuristicRunTrackedFromOfMemPrt nba dec σs w i N (Or.inr hstd)
-      hstart hrun hprt
-    exact ⟨i, N + 1,
-      heuristicSoundAnalysisOfStandard nba dec σs w i (N + 1) hstart hrun hinf
-        (fun n hn => hprt n (by omega)) hstd htrack⟩
-  · exact ⟨i, N + 1,
-      heuristicDetTailSoundFamOfSettles nba dec σs w i N hdet hstart hrun hinf hprt⟩
-  · obtain ⟨M, hM⟩ :=
-      heuristicBreakpointTailSoundFamOfSettlesAcc nba dec σs w i N hbrk hacc
-        hstart hrun hinf hprt
-    exact ⟨i, M, hM⟩
+  obtain ⟨M, hM⟩ := (analysis i).tailSound dec σs w N hstart hrun hinf hprt
+  exact ⟨i, M, hM⟩
 
 /-- **NBA-to-DPA inclusion (family, all mixed SCCs included):** the heuristic
     DPA accepts every word accepted by the NBA. -/
 lemma heuristicDPAFam_accepts_of_nba [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
+    (analysis : ∀ i : Fin (extSetup nba).m,
+      RuleAnalysis nba (extSetup nba) (heuristicFamily nba) i)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) :
     ωAcceptor.Accepts nba w →
       ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w := by
   rintro ⟨u, ⟨hstart, hrun⟩, hinf⟩
-  obtain ⟨i, N, hS⟩ := heuristicSoundAnalysisAll nba dec σs w hstart hrun hinf
+  obtain ⟨i, N, hS⟩ := heuristicSoundAnalysisAll nba analysis dec σs w hstart hrun hinf
   exact pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS
 
 /-- **Priority floor gives the event-rank bound (family).** -/

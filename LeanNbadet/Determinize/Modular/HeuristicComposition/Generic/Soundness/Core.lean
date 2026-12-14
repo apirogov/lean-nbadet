@@ -19,8 +19,8 @@ public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 This file is the setup-generic version of the per-SCC heuristic composition
 interface.  It is parameterized by bundled `HeuristicData`: an SCC-preserving
 setup and an admissible plugin family.  The local abbreviations `extSetup`,
-`heuristicFamily`, `hSCC`, `hrules`, and `hfacts` expose that data without repeating the
-bundle in every declaration.
+`heuristicFamily`, `hSCC`, `hobl`, and `hfacts` expose that data without
+repeating the bundle in every declaration.
 
 The concrete canonical instance (`extSetup nba`, `heuristicFamily nba`) is
 provided in `Modular.lean` through `AdmissibleLanguage`.  This file contains the
@@ -47,8 +47,8 @@ class HeuristicData (Q Symbol : Type*) (nba : NA.Buchi Q Symbol) where
   p : PluginFamily Q Symbol σ
   /-- The setup is SCC-preserving. -/
   scc : SCCPreserving nba σ
-  /-- The per-tuple rule dispatch is admissible. -/
-  rules : AdmissibleRuleCases nba σ p
+  /-- Per-rule structural obligations. -/
+  obligations : ∀ i : Fin σ.m, RuleObligations nba σ p i
   /-- The store, tracking, and reachability facts used by the analysis. -/
   facts : FamilyFacts nba σ p
 
@@ -64,9 +64,9 @@ abbrev heuristicFamily (nba : NA.Buchi Q Symbol) [c : HeuristicData Q Symbol nba
 abbrev hSCC (nba : NA.Buchi Q Symbol) [c : HeuristicData Q Symbol nba] :
     SCCPreserving nba c.σ := c.scc
 
-/-- The fixed rule-case admissibility proof. -/
-abbrev hrules (nba : NA.Buchi Q Symbol) [c : HeuristicData Q Symbol nba] :
-    AdmissibleRuleCases nba c.σ c.p := c.rules
+/-- The fixed per-rule structural obligations. -/
+abbrev hobl (nba : NA.Buchi Q Symbol) [c : HeuristicData Q Symbol nba] :
+    ∀ i : Fin c.σ.m, RuleObligations nba c.σ c.p i := c.obligations
 
 /-- The fixed store, tracking, and reachability facts. -/
 abbrev hfacts (nba : NA.Buchi Q Symbol) [c : HeuristicData Q Symbol nba] :
@@ -74,19 +74,6 @@ abbrev hfacts (nba : NA.Buchi Q Symbol) [c : HeuristicData Q Symbol nba] :
 
 variable {Q Symbol : Type*}
 
-
-/-- Rule cases of an admissible family, in the canonical dispatch order. -/
-lemma admissibleRuleCases (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba] (i : Fin (extSetup nba).m) :
-    (heuristicFamily nba).component.ruleOf i = standardComponentRule ∨
-      (heuristicFamily nba).component.ruleOf i = deterministicComponentRule ∨
-      ((extSetup nba).prt i ⊆ nba.accept ∧
-        (heuristicFamily nba).component.ruleOf i
-          = acceptingBreakpointComponentRule ((extSetup nba).prt i)) := by
-  rcases (hrules nba).ruleCases i with hstd | ⟨hdet, _hD⟩ | ⟨hbrk, hacc⟩
-  · exact Or.inl hstd
-  · exact Or.inr (Or.inl hdet)
-  · exact Or.inr (Or.inr ⟨hacc, hbrk⟩)
 
 /-- The heuristic family's run has a smallest infinitely-often event with an
 explicit finite bound. -/
@@ -104,7 +91,7 @@ lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
         (RawState.runFam (heuristicFamily nba) nba dec σs
           (RawState.initFam (heuristicFamily nba).store nba
             (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k) :=
-  existsMKFamEventOfAdmissible nba (hrules nba) dec σs w
+  existsMKFamEventOfObligations nba (hobl nba) dec σs w
 
 /-- **Terminal-regime reduction for the heuristic family.** -/
 lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -142,13 +129,7 @@ lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol)
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q')
     (hprt : q' ∈ (extSetup nba).prt i) :
     q' ∈ (s.relocCompFam (heuristicFamily nba) nba x i).Qt := by
-  rcases admissibleRuleCases nba i with hstd | hdet | ⟨hacc, hbrk⟩
-  · exact RawState.relocCompFamQtOfMemCompOfMemPrtOfStandard
-      (heuristicFamily nba) nba s x i hstd hq htr hprt
-  · exact relocCompFamQtOfMemCompOfMemPrtOfDeterministic
-      (heuristicFamily nba) nba s x i hdet hq htr hprt
-  · exact RawState.relocCompFamQtOfMemCompOfMemPrt
-      (heuristicFamily nba) nba s ((extSetup nba).prt i) x i hbrk hq htr hprt
+  exact relocCompFamQtOfMemCompOfMemPrtOfObligations nba (hobl nba) s x i hq htr hprt
 
 
 lemma heuristicStepCompOfMemComp (nba : NA.Buchi Q Symbol)
@@ -156,7 +137,7 @@ lemma heuristicStepCompOfMemComp (nba : NA.Buchi Q Symbol)
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     {q q' : Q} (hq : q ∈ (s.comps i).Qt) (htr : nba.Tr q x q') :
     q' ∈ (s.stepCompFam (heuristicFamily nba) nba x i).Qt :=
-  stepCompFamQtOfMemCompOfAdmissible nba (hrules nba) s x i hq htr
+  stepCompFamQtOfMemCompOfObligations nba (hobl nba) s x i hq htr
 
 
 lemma heuristicTrackedStep [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -172,7 +153,7 @@ lemma heuristicRelocCompQtSubsetPrt (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (j : Fin (extSetup nba).m) :
     (s.relocCompFam (heuristicFamily nba) nba x j).Qt ⊆ (extSetup nba).prt j :=
-  relocCompFamQtSubsetPrtOfAdmissible nba (hrules nba) s x j
+  relocCompFamQtSubsetPrtOfObligations nba (hobl nba) s x j
 
 
 lemma heuristicRunCompsQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -182,7 +163,7 @@ lemma heuristicRunCompsQtSubsetPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∀ n, ((RawState.runFam (heuristicFamily nba) nba dec σs
       (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).comps j).Qt
       ⊆ (extSetup nba).prt j :=
-  runFamCompsQtSubsetPrtOfAdmissible nba (hrules nba) dec σs w j
+  runFamCompsQtSubsetPrtOfObligations nba (hobl nba) dec σs w j
 
 
 lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -194,7 +175,7 @@ lemma heuristicRunMemCompOfMemPrtFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
     ∀ n ≥ N, u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps i).Qt :=
-  runFamMemCompOfMemPrtFromOfAdmissible nba (hrules nba) dec σs w s0
+  runFamMemCompOfMemPrtFromOfObligations nba (hobl nba) dec σs w s0
     i N hN hprt hrun
 
 
@@ -211,7 +192,7 @@ lemma heuristicRunMemCompOrStoreOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
         (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).comps i).Qt ∨
       u n ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
         (RawState.initFam (heuristicFamily nba).store nba (extSetup nba)) w n).store :=
-  runFamMemCompOrStoreOfFacts nba (hrules nba) (hfacts nba)
+  runFamMemCompOrStoreOfObligations nba (hobl nba) (hfacts nba)
     dec σs w hstart hrun i N hprt
 
 
