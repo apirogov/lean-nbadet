@@ -9,7 +9,7 @@ module
 public import LeanNbadet.Determinize.Pipeline
 
 /-!
-# Rank relabeling (WP-MOD M5, Layer 0)
+# Rank relabeling
 
 The base pipeline (`step` → `prune` → `merge` → `normalize`) uses ranks only
 through *order* facts: injectivity, "fresh left-child ranks are above all old
@@ -18,8 +18,7 @@ construction reallocates ranks (dense per-tuple blocks, then the global
 order-preserving `rankShift`), which is exactly such an order embedding.
 
 This module proves the relabel-invariance of the base pipeline, so the
-terminal tuple of a modular macro-state can reuse the base proofs (see
-`PLAN.md`, WP-MOD M5, Layers 0–3).
+terminal tuple of a modular macro-state can reuse the base proofs.
 
 ## Contents
 - `List.minD_map_of_monoOn` / `List.minD_cons_map_of_monoOn`: rank

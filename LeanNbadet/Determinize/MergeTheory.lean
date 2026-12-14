@@ -11,12 +11,12 @@ public import Cslib.Computability.Automata.NA.Basic
 
 /-!
 # The general merge (det:1092–1255): `MergeSpec`, `mergedEntry`/`mergeSlice`,
-the slot map, the identity spec (M1.4) and the max-collapse strategy (M5.2).
+the slot map, the identity spec and the max-collapse strategy.
 
 ## Contents
 - `MergeSpec`, `mergedEntry`, `mergeSlice` (det:1092–1255) and the slot map;
-- the identity/Muller–Schupp, max-collapse (M5.2) and Safra
-  (det:1273–1281) strategies.
+- the identity/Muller–Schupp, max-collapse and Safra (det:1273–1281)
+  strategies.
 -/
 
 @[expose] public section

@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import LeanNbadet.Determinize.Correctness.RankTreeCore
 
 /-!
-# Modular rank-profile order (M5 Layer 3, route B)
+# Modular rank-profile order
 
 The `profileLT`-order on `MComponent` rank-profiles corresponds to the
 left-to-right position order (`rp_idx`), mirroring the base `RankTree.rp_idx`.

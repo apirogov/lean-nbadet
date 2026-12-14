@@ -65,7 +65,7 @@ Selected contents:
 - `Modular/Lineage`: the tracked-set advance identity (`finalComp_Qt_eq`) and
   its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
-  packaging (M4, opt:205–207).
+  packaging (opt:205–207).
 - `Modular/ProfileMonoReloc` and `Modular/TerminalRegime`: shared profile
   infrastructure used by the generic heuristic engine.
 - `Modular/ModularLanguage`: the public modular language capstones, derived

@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
-# The lineage framework (M5 Layer 3)
+# The lineage framework
 
 The general-`m` completeness analysis needs to know how a tuple's tracked set
 `Qt_i` evolves along the modular run, and that in the terminal tuple the

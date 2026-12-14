@@ -1,5 +1,11 @@
 # LeanNbadet architecture and thesis-conformance audit
 
+> **Historical document.**  Module names and line numbers below refer to the
+> audited commit.  Several components have since been renamed or removed
+> (notably `PoolFrom` → `ModularLanguage` and the deletion of
+> `ProfileMonoKNeverRed`).  [`THESIS_MAP.md`](./THESIS_MAP.md) is the current
+> construction/module map; this file records the review that led here.
+
 **Commit audited:** `b5a96e7` (clean tree)
 **Date:** 2026-12-03
 **Last status update:** pre-discussion cleanup: wrapper-theorem chain collapsed

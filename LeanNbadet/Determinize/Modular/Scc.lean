@@ -12,7 +12,7 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.EquivFin
 
 /-!
-# The SCC frame (M5 Layer 1, opt:416–617)
+# The SCC frame (opt:416–617)
 
 The terminal-transfer argument of the modular construction's correctness proof
 works on the strongly connected components (SCCs) of the NBA: once a run
@@ -176,7 +176,7 @@ lemma eventually_mem_prt_of_scc [Finite Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨i, hi⟩ := hSCC (u N : NbaSCC nba)
   exact ⟨N, i, fun n hn => hi (u n) (hN n hn)⟩
 
-/-- **Run tracking (Layer 1):** every state of an NBA run is tracked by the
+/-- **Run tracking:** every state of an NBA run is tracked by the
     modular run (buffer or some component), and if it belongs to a
     responsibility `prt j` it is tracked by tuple `j`. -/
 theorem mRun_tracks (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
@@ -190,7 +190,7 @@ theorem mRun_tracks (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (MacroState.mInit_Qs hstart)
     (fun _ hj => MacroState.mInit_comps_Qt hstart hj) hrun
 
-/-- **The final tuple (Layer 1):** under SCC preservation, an NBA run
+/-- **The final tuple:** under SCC preservation, an NBA run
     eventually stays inside one tuple's tracked set `Qt`. -/
 theorem mRun_final_tuple (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -201,7 +201,7 @@ theorem mRun_final_tuple (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
   obtain ⟨N, i, hN⟩ := eventually_mem_prt_of_scc nba σ hSCC u fun n => ⟨w n, hrun n⟩
   exact ⟨N, i, fun n hn => (mRun_tracks nba σ σs dec hstart hrun).2 n i (hN n hn)⟩
 
-/-- **The final responsibility part (Layer 1):** under SCC preservation, an NBA
+/-- **The final responsibility part:** under SCC preservation, an NBA
     run is eventually contained in one responsibility set `prt i`.  This is the
     eventual `hprt` form of `mRun_final_tuple`. -/
 theorem mRun_final_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finite Q]

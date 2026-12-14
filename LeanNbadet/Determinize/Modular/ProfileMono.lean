@@ -13,7 +13,7 @@ public import LeanNbadet.Determinize.Correctness.RankTree
 public import LeanNbadet.Determinize.Correctness.Hpsi
 
 /-!
-# Modular profile monotonicity (M5 Layer 3)
+# Modular profile monotonicity
 
 The modular soundness analysis (`Accepts nba w → ∃ i N, TailSound …`) runs the
 base `lem:nba_to_dpa` argument on the tracked run's rank-profile inside its
