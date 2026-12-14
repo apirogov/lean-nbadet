@@ -11,7 +11,8 @@ abstract proof is primary.
 
 - Abstract modular DPA: `MacroState.mDPA` over `MacroState` (in `Modular/Dpa.lean`).
 - Abstract language theorem: `modular_language_of_nonempty_total`
-  (`Modular/PoolFrom.lean`), now a specialization of the rejecting heuristic engine.
+  (`Modular/ModularLanguage.lean`), now a specialization of the rejecting
+  heuristic engine.
 - Executable modular DPA: `MacroStateE.mDPAE` (`Modular/Exec.lean`) over
   `MacroStateE`.
 - Executable heuristic DPA: `nbaToDpa` (`Modular/NbaToDpa.lean`), defined by

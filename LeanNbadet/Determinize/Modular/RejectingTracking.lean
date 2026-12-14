@@ -28,14 +28,6 @@ open Set Cslib Automata
 
 variable {Q Symbol : Type*}
 
-/-- Rejecting-store wall is the generic relocation wall. -/
-lemma rejecting_Wall_eq_raw {σ : ModularSetup Q} (s : RawState Q σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol) :
-    s.Wall (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x
-      = Relocate.Wall σ (fun j => s.stepComp
-          (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x j)
-          (s.stepStore (rejectingPlugin (Q := Q) (Symbol := Symbol)) nba x) := rfl
-
 /-- The rejecting plugin's initial raw state is the abstract initial
     macro-state. -/
 lemma rejecting_init_eq_ofMacroState {σ : ModularSetup Q}

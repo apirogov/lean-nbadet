@@ -507,24 +507,6 @@ lemma trackedStepOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
         · exact Or.inl (by simpa [RawState.finalStepFam, RawState.finalStepOf] using hstore)
 
 
-/-- Every state of every NBA run is tracked by an admissible family. -/
-lemma runFamTrackedOfAdmissible [Fintype Q] (nba : NA.Buchi Q Symbol)
-    {σ : ModularSetup Q} {p : PluginFamily Q Symbol σ}
-    (hSCC : SCCPreserving nba σ) (h : AdmissibleFamily nba σ p)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) {u : ℕ → Q} (hstart : u 0 ∈ nba.start)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1))) :
-    ∀ n, u n ∈ (RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).Tracked := by
-  intro n
-  induction n with
-  | zero =>
-    rw [RawState.runFam_zero, initFam_tracked_of_admissible nba h]
-    exact hstart
-  | succ n ih =>
-    rw [RawState.runFam_succ]
-    exact trackedStepOfAdmissible nba hSCC h _ (w n) dec σs ih (hrun n)
-
 /-- A tracked successor that stays in its responsibility survives relocation
 for any admissible rule. -/
 lemma relocCompFamQtOfMemCompOfMemPrtOfAdmissible

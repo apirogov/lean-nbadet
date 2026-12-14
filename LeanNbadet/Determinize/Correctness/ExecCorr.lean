@@ -99,11 +99,6 @@ lemma initialMacroState_corr [Fintype Q] (nba : NA.Buchi Q Symbol)
       change (((startSlice nba).get ⟨j, hjE⟩).r) = 0
       rw [startSlice_get] }
 
-lemma initialMacroState_hinit (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty) {q : Q} (hq : q ∈ nba.start) :
-    q ∈ (initialMacroState nba hne).comp.Qt :=
-  Set.mem_iUnion.mpr ⟨⟨0, by simp [initialMacroState]⟩, hq⟩
-
 /-! ## The generic language-level correctness (`determinizeG`) -/
 
 /-- The abstract strategy's choice at a component transition (a named spec

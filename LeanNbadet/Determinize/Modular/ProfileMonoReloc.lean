@@ -1732,37 +1732,6 @@ lemma mhpsiF_rank_le' (nba : NA.Buchi Q Symbol)
           (mhpsiR_val nba s x dec σs i p hne).symm
     _ ≤ ((s.comps i).rank p : ℕ) := hsp.choose_spec.choose_spec.2
 
-/-- **Rank identity stability below `k`:** if `allRanks` is dense below `k` (the
-    consequence of "no event below `k`", `allRanks_dense_below_of_no_events`) and
-    a `finalComp` entry's merged rank is `< k`, then its global rank equals the
-    merged rank — the surviving set keeps its rank identity across the step. -/
-lemma finalComp_rank_eq_merged_of_lt_k (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
-    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
-    (g : Fin (finalComp nba s x dec σs i).arity)
-    (hg : ((mergedSlices nba s x dec σs i).get g).r < k) :
-    ((finalComp nba s x dec σs i).rank g).val
-      = ((mergedSlices nba s x dec σs i).get g).r := by
-  rw [finalComp_rank_val]
-  exact rankShift_allRanks_eq_of_density nba s x dec σs
-    (fun v hv => hdense v (lt_trans hv hg))
-
-/-- **`finalComp` rank reflection `≥ k` (global):** if `allRanks` is dense below
-    `k` and an entry's merged rank is `≥ k`, then its `finalComp` global rank is
-    also `≥ k`.  Global replacement for the base's per-tuple
-    `merged_normalize_rank_ge_k_of_group_ge`, using `rankShift` monotonicity and
-    the stable `k` boundary. -/
-lemma finalComp_rank_ge_k_of_merged_ge (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
-    (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
-    (g : Fin (finalComp nba s x dec σs i).arity)
-    (hg : k ≤ ((mergedSlices nba s x dec σs i).get g).r) :
-    k ≤ ((finalComp nba s x dec σs i).rank g).val := by
-  rw [finalComp_rank_val]
-  exact rankShift_allRanks_ge_of_ge nba s x dec σs hdense hg
-
 /-- **Root seam (RankTuple form, faithful reuse):** if `p` is a rank-tree root,
     `k ≤ c.rank p`, and `c₁.rank u ≤ c.rank p`, then `profileLEk k (rp c₁ u)
     (rp c p)`.  RankTuple-level port of the generic `Component` lemma so it
@@ -4639,21 +4608,6 @@ theorem profileAtGlobal_stabilizes_of_dense (nba : NA.Buchi Q Symbol) (σ : Modu
   exact hmono_step_global nba σ σs dec w u i hstart hrun hprt k n
     (fun p hp => step_profile_mono_succ nba σ σs dec w u i hstart hrun hprt n k
       (hk n hn) (kdom n hn) (hdense n hn) (dlt n) p hp)
-
-
-/-- **Density of `allRanks` below `k` from `k ≤ mK`:** if `k ≤ mK` then no rank
-    `< k` is an event, so every `v < k` is present (`allRanks_dense_below_of_no_events`).
-    This discharges the Step-1 `hdense` input from the event bound `hk`. -/
-lemma allRanks_dense_below_of_mK (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n k : ℕ}
-    (hn : 0 < n) (hrB : k < (mState nba σ σs w n).stepPool + σ.m)
-    (hk : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
-    ∀ v < k, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
-  apply allRanks_dense_below_of_no_events nba σ σs w hn hrB hk
-  intro v hv hmem
-  have := mK_le_of_mem_events nba (mState nba σ σs w n) (w n) (ambientDec Q) hmem
-  omega
-
 
 
 end LeanNbadet.Determinize

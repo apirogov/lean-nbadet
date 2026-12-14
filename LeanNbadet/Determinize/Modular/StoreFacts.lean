@@ -51,27 +51,11 @@ lemma initFam_tracked_of_init {σ : ModularSetup Q} (st : StoreRule Q Symbol)
       rw [hinit]
       exact ⟨hq, by simpa only [Set.mem_iUnion] using hU⟩
 
-/-- The background store keeps the unmanaged start set. -/
-lemma backgroundStoreRule_init_unmanaged {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) :
-    (backgroundStoreRule (Q := Q) (Symbol := Symbol) (Set.univ : Set Q)).init
-        (nba.start \ ⋃ i, σ.prt i) = nba.start \ ⋃ i, σ.prt i := by
-  simp only [backgroundStoreRule, Set.inter_univ]
-
 /-- The rejecting store keeps the unmanaged start set. -/
 lemma rejectingStoreRule_init_unmanaged {σ : ModularSetup Q}
     (nba : NA.Buchi Q Symbol) :
     (rejectingStoreRule (Q := Q) (Symbol := Symbol)).init
         (nba.start \ ⋃ i, σ.prt i) = nba.start \ ⋃ i, σ.prt i := rfl
-
-/-- The empty store keeps the unmanaged start set exactly when every state is
-    managed. -/
-lemma emptyStoreRule_init_unmanaged {σ : ModularSetup Q}
-    (nba : NA.Buchi Q Symbol) (hU : ⋃ i, σ.prt i = (Set.univ : Set Q)) :
-    (emptyStoreRule (Q := Q) (Symbol := Symbol)).init
-        (nba.start \ ⋃ i, σ.prt i) = nba.start \ ⋃ i, σ.prt i := by
-  rw [hU, Set.sdiff_univ]
-  rfl
 
 /-- Initial tracking for the rejecting store. -/
 lemma initFam_tracked_rejecting {σ : ModularSetup Q}

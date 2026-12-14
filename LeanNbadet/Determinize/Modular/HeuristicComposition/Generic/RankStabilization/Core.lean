@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono
-public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
+public import LeanNbadet.Determinize.RankShift
 
 /-!
 # Generic heuristic family: RankStabilization

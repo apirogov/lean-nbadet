@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.Correctness
-public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ModularLanguage
 public import LeanNbadet.Automata.Acceptance
 
 /-!

@@ -6,7 +6,13 @@ optimizations, following Anton Pirogov's PhD thesis
 *"Determinization and Ambiguity of Classical and Probabilistic Büchi
 Automata"* (RWTH Aachen, 2020).
 
-## Status (Dec 9 2026)
+**Start here:** [`THESIS_MAP.md`](./THESIS_MAP.md) maps the thesis construction
+(ranked slices, modular SCC tuples/relocation/store, both heuristics,
+executable refinement, merge strategies) to the Lean modules and capstone
+theorems.  This README is the build/status entry point; `AUDIT.md` is a
+historical review log.
+
+## Status (Dec 14 2026)
 
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
@@ -68,7 +74,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   language-level equalities (`determinizeE_language`, `determinizeG_language`,
   ...) are all landed.
 - **The modular (optimizing) general-`m` language theorem**
-  (`Modular/PoolFrom.lean`): `modular_language_of_nonempty_total` proves
+  (`Modular/ModularLanguage.lean`): `modular_language_of_nonempty_total` proves
   `L(mDPA nba σ σs) = L(nba)` for every finite total NBA, every
   `MergeStrategy`, and every `SCCPreserving` tuple setup; the canonical
   one-tuple-per-SCC specialization is `modular_language_scc` (`sccSetup`).
@@ -146,7 +152,7 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   the kernel-checked `ex_reach_two`.
 - **Structure/hygiene:** the former >2k-line files were split into aggregators
   over per-topic subtrees.  Several proof modules remain large (largest:
-  `Modular/ProfileMonoReloc.lean`, 5654 lines); the remaining duplication and
+  `Modular/ProfileMonoReloc.lean`, 4613 lines); the remaining duplication and
   split plan is tracked in [`AUDIT.md`](./AUDIT.md).
 - **`Examples.lean` abstract bridge (closed):** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), but `thesisPruned =
@@ -177,102 +183,35 @@ the same gate (`.github/workflows/lean_action_ci.yml`).  Workflow rules in
 
 ```
 lean-nbadet/
-├── lakefile.toml          # project + cslib git dep (pinned)
-├── lean-toolchain         # leanprover/lean4:v4.35.0-rc3
-├── LeanNbadet.lean        # library root
-├── AGENTS.md              # build workflow rules for AI assistants
-├── AUDIT.md               # architecture + thesis-conformance audit
-├── PLAN.md                # status, deliverables, publication checklist
-├── README.md              # this file (thin entry point)
-├── scripts/
-│   ├── check-quality.sh             # pinned build + CSLib gate
-│   └── check-init-imports.py        # transitive `Cslib.Init` check
-├── LeanNbadetTests/                 # executable demos + regression/sanity checks
-├── wip/legacy-heuristic/            # archived concrete proof chain (not built)
+├── lakefile.toml, lean-toolchain     # pinned build (cslib + mathlib)
+├── LeanNbadet.lean                   # root aggregator (imports every module)
+├── THESIS_MAP.md                     # thesis → module/capstone map (start here)
+├── AGENTS.md                         # build workflow rules for assistants
+├── AUDIT.md, PLAN.md, UNIFY.md       # historical review and planning notes
+├── scripts/                          # quality gate + init-import check
+├── LeanNbadetTests/                  # executable demos + sanity/regression
 └── LeanNbadet/
-    ├── Automata/Dpa.lean              # transition-based DPA + DBA→DPA bridge
-    ├── Prelim/
-    │   ├── ReducedSplitTree.lean      # raw reduced split-tree + left-path hinge
-    │   └── Konig.lean                 # König's lemma (proved, reusable)
+    ├── Automata/                     # DPA model and acceptance
+    ├── Prelim/                       # König, reduced split trees
     └── Determinize/
-        ├── Data.lean                  # shared data aggregator
-        ├── Data/RankTuple.lean        # shared tuple + leftUnion/reducedSucc core
-        ├── Data/Component.lean        # ranked slices (det:194-211)
-        ├── RankShift.lean             # dense rank shift + list-filter primitives
-        ├── MergeTransport.lean        # generic merge/normalize/relabel facts
-        ├── Data/MComponent.lean       # empty-tolerant modular component
-        ├── Modular/                   # optimizing construction (opt:145-252)
-        │   ├── Ambient.lean           # canonical ambient decidability
-        │   ├── AnalysisDefs.lean      # TailSound/TailComplete contracts
-        │   ├── FamilyBounds.lean      # family arity/pool/rank bounds
-        │   ├── Setup.lean             # ModularSetup parameters
-        │   ├── RegimeDefs.lean        # shared regime conditions
-        │   ├── Relocate.lean          # relocation sets + StepState
-        │   ├── State.lean             # MacroState/relocate/step
-        │   ├── Transition.lean        # prune/merge/rerank/signals/mPrio
-        │   ├── Transport.lean          # merge/normalize/relabel transport
-        │   ├── ProfileTransport.lean  # hcomp/profile correspondence
-        │   ├── RuleDefs.lean          # abstract component/store rule interfaces
-        │   ├── Rule.lean              # per-tuple rule kinds and family
-        │   ├── SingleBridge.lean      # single-tuple modular/base regression bridge
-        │   ├── Admissibility.lean     # admissible dispatch + shared tracking API
-        │   ├── AdmissibleLanguage.lean # abstract + canonical language theorems
-        │   ├── ExecState.lean          # executable family state/transition
-        │   ├── HeuristicSoundness.lean # aggregator for Core + Correspondence
-        │   ├── HeuristicSoundness/
-        │   │   ├── Core.lean          # rule kinds, FamStateE, mirror definitions
-        │   │   └── Correspondence.lean # executable strategy/run correspondence
-        │   ├── BreakpointCorrectness.lean # aggregator for the breakpoint proof
-        │   ├── BreakpointCorrectness/
-        │   │   ├── Infrastructure.lean # relocation/tracking invariants
-        │   │   ├── Soundness.lean     # reachability + breakpoint soundness
-        │   │   └── Assembly.lean      # merge/priority/DPA language theorem
-        │   └── HeuristicComposition/
-        │       ├── HeuristicFamilyDefs.lean # canonical extSetup/heuristicFamily
-        │       ├── AdmissibleConcrete.lean  # canonical admissibility instance
-        │       ├── Executable.lean          # executable language capstones
-        │       └── Generic/                 # setup-generic proof chain
-        │           ├── BreakpointTransfer.lean # aggregator
-        │           ├── BreakpointTransfer/{Core,Regime}.lean
-        │           ├── Composition.lean     # aggregator
-        │           ├── Composition/{Core,GoodPieces,Completeness}.lean
-        │           ├── DetTransfer.lean     # aggregator
-        │           ├── DetTransfer/{Core,Transfer}.lean
-        │           ├── Engine.lean          # aggregator
-        │           ├── Engine/{Core,Sigma,Soundness}.lean
-        │           ├── ProfileMono.lean     # aggregator
-        │           ├── ProfileMono/{Core,Mhpsi,Regime}.lean
-        │           ├── RankStabilization.lean # aggregator
-        │           ├── RankStabilization/{Core,Stabilization,Step34}.lean
-        │           ├── Soundness.lean       # aggregator
-        │           └── Soundness/{Core,Analysis}.lean
-        ├── Pipeline.lean              # step/prune + PreSlice/PreEntry, reducedSucc
-        ├── MergeTheory.lean           # MergeSpec/mergedEntry/mergeSlice + strategies
-        ├── Normalize.lean             # aggregator → Normalize/{Defs, Ranks, TreeInvariants}
-        ├── PruneFacts.lean            # aggregator → Prune/{Invariants, Preservation,
-        │                              #              Survivors, Order, Absorption}
-        ├── ComponentOf.lean           # preSliceToComponent/transSliceM/priorities
-        ├── StateCount.lean            # valid-slice counting ((|Q|²+1)^{|Q|})
-        ├── Exec.lean                  # public aggregator for Exec/{Core,Strategies}
-        ├── Exec/
-        │   ├── Core.lean              # Finset mirror + bridges + determinizeE
-        │   └── Strategies.lean        # merge strategies + generic determinizeG
-        ├── Examples.lean              # thesis running example (abstract world)
-        └── Correctness/
-            ├── ProfileTheory.lean     # aggregator → Profile/{Kcut, Order, Monotone,
-            │                          #              Measure, Boundaries}
-            ├── RankTreeCore.lean      # canonical RankTuple rank-tree API
-            ├── RankTree.lean          # Component compatibility view
-            ├── Hpsi.lean              # macroTransition + the ψ parent-map
-            ├── StepCtx.lean           # aggregator → StepCtx/{Seam, BoundaryFacts,
-            │                          #              RightChild, LeftChild}
-            ├── Soundness.lean         # aggregator → Soundness/{Basic, ProfileMono,
-            │                          #   RoomBound, KNeverRedPieces, KNeverRed, Main}
-            │                          #   nba_to_dpaσ (det:1423-1537) — COMPLETE
-            ├── ExecCorr.lean          # setup + StrategyCorr + pipeline correspondence
-            ├── Packaging.lean         # soundness capstones + determinizeE/G_accepts
-            ├── Completeness/ArityBridge.lean # shared σ arity bridge
-            └── Completeness.lean      # aggregator → Completeness/{E0, E1, E2,
-                                       #   E3, E2σ, E3σ, Main}
-                                       #   dpa_to_nba (det:1536-1953) + the iff
+        ├── Data*, Pipeline, MergeTheory, Normalize*, Prune*, RankShift,
+        │   MergeTransport, ComponentOf, StateCount
+        │                               # shared kernel: ranked slices, step/
+        │                               # prune/merge/normalize, transport,
+        │                               # counting
+        ├── Correctness/                # base specialization: profile and
+        │                               # rank-tree theory, soundness,
+        │                               # completeness, packaging, executable
+        │                               # correspondence
+        ├── Exec/                       # executable base mirror + strategies
+        └── Modular/                    # abstract modular construction
+            ├── Setup, State, Relocate, Transition, Dpa, Scc, SccSetup
+            ├── Plugin*, Rule*, Admissibility, AdmissibleLanguage
+            ├── Deterministic*, BreakpointCorrectness*, HeuristicFamily*
+            ├── HeuristicComposition/   # generic engine + executable capstones
+            ├── Exec, ExecGate, NbaToDpa, TotalizeStart
+            └── ModularLanguage         # modular language capstones
 ```
+
+The full layer-by-layer ownership table is in
+[`THESIS_MAP.md`](./THESIS_MAP.md#8-module-ownership-map).

@@ -11,13 +11,13 @@ public import LeanNbadet.Determinize.PruneFacts
 public import Cslib.Computability.Automata.NA.Basic
 
 /-!
-# Closing the loop: `preSliceToComponent` (det:445), `msComponentTransition`,
-`transSliceM`, the initial state, and the priority-parity lemmas (det:428–429).
+# Closing the loop: slice → component and priority facts
 
-## Contents
-- `preSliceToComponent` (det:445) and the component glue;
-- `msComponentTransition` / `transSliceM` (det:1097–1102);
-- the priority-parity lemmas (det:428–429).
+`preSliceToComponent` (det:445) turns a normalized pre-slice into a `Component`,
+and `msComponentTransition`/`transSliceM` (det:1097–1102) assemble the
+successor component from `step → prune → merge → normalize`.  The module also
+collects the pipeline priority-parity and bound lemmas (det:428–429) that the
+soundness proof uses.
 -/
 
 @[expose] public section
@@ -134,7 +134,7 @@ noncomputable def msComponentTransition (nba : NA.Buchi Q Symbol) {poolSize : �
           (prune (step nba c x)).green hne))).get i).s.Nonempty := fun i =>
     h_norm _ (List.get_mem _ i)
   -- Disjointness: step pairwise (extracted) + prune preserves (extracted) +
-  -- mergeSlice pairwise (M1.3) + normalize preserves (order unchanged).
+  -- mergeSlice preserves pairwise disjointness; normalize keeps the order.
   have hdj : ∀ i j : Fin (normalize (mergeSlice (prune (step nba c x)).slice
       (σ.choose (prune (step nba c x)).slice (prune (step nba c x)).domRank
         (prune (step nba c x)).green hne))).length, i ≠ j →

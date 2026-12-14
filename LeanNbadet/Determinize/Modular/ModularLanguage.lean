@@ -11,12 +11,17 @@ public import LeanNbadet.Determinize.Modular.RejectingBridge
 public import LeanNbadet.Determinize.Modular.SccSetup
 
 /-!
-# Modular language compatibility interface
+# Modular language capstones
 
-The general modular language theorem is derived from the store-parametric
-heuristic engine instantiated at `PluginFamily.ofPlugin rejectingPlugin`.  This
-module keeps the original public theorem names used by the executable and
-packaging layers; the former duplicated profile/pool engine has been removed.
+The public language theorems for the abstract modular DPA: the general
+SCC-preserving theorem `modular_language_of_nonempty_total`, its canonical
+`sccSetup` instance `modular_language_scc`, and the one-tuple regression gate
+`mDPA_single_language`.
+
+All three are specializations of the store-parametric heuristic engine at the
+rejecting store (`modular_language_of_admissible_rejecting`).  This module
+contains no separate correctness engine; the executable and packaging layers
+depend only on these names.
 -/
 
 @[expose] public section

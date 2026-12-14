@@ -18,11 +18,12 @@ public import LeanNbadet.Prelim.Konig
 /-!
 # Shared modular correctness facts and the single-tuple bridge
 
-This module retains the priority/event facts used by the generic profile
-infrastructure and the single-tuple priority-sequence equality with the
-executable base construction.  The former modular tail language engine has been
-removed; the general language theorem is derived from the store-parametric
-heuristic engine in `PoolFrom`.
+This module keeps the modular priority/parity and event facts, the analysis
+contracts `TailSound`/`TailComplete` with their basic run bounds, and the proof
+that the one-tuple modular run and priority sequence coincide with the
+executable base construction.  The modular language theorem itself is derived
+from the store-parametric heuristic engine in `Modular/RejectingBridge`; this
+module contains no separate language engine.
 -/
 
 @[expose] public section
@@ -87,40 +88,6 @@ lemma eventually_two_mul_add_two_le_of_forall_lt_not_frequently (u : ℕ → ℕ
   by_contra hlt
   push Not at hlt
   exact hn (u n) (Finset.mem_range.mpr hlt) rfl
-
-/-- A red rank of a component's prune is the rank of one of its positions. -/
-lemma mPrune_red_rank_of (c : MComponent Q ps)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
-    (hr : r ∈ (MComponent.mPrune c).red) : ∃ k : Fin c.arity, (c.rank k).val = r := by
-  have hmem : r ∈ (pruneWalk c.toPreSlice none [] ⟨[], [], []⟩).imgAlphaHat := by
-    rw [MComponent.mPrune, prune_red, Set.mem_ofPred_eq] at hr
-    exact (List.mem_filter.mp hr).1
-  obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry c.toPreSlice r hmem
-  rw [MComponent.toPreSlice] at he
-  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
-  exact ⟨k, by rw [← her, ← hk]⟩
-
-/-- A green rank of a component's prune is the rank of one of its positions. -/
-lemma mPrune_green_rank_of (c : MComponent Q ps)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] {r : ℕ}
-    (hr : r ∈ (MComponent.mPrune c).green) : ∃ k : Fin c.arity, (c.rank k).val = r := by
-  have hmem : r ∈ c.toPreSlice.map (·.r) := by
-    rw [MComponent.mPrune, prune_green, Set.mem_ofPred_eq] at hr
-    exact prune_slice_ranks_subset c.toPreSlice r (List.mem_filter.mp hr).1
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hmem
-  rw [MComponent.toPreSlice] at he
-  obtain ⟨k, hk⟩ := List.mem_ofFn.mp he
-  exact ⟨k, by rw [← her, ← hk]⟩
-
-/-- The global dominating rank is at most any event rank (it is the infimum of
-    the event set). -/
-lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
-    (h : r ∈ mEvents nba s x dec) :
-    mK nba s x dec ≤ r := by
-  unfold mK
-  rw [dite_eq_left ⟨r, h⟩]
-  exact Nat.sInf_le h
 
 /-- The modular priority when `k` is not green: `2k+1` (odd). -/
 lemma mPrio_eq_of_not_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
@@ -245,7 +212,7 @@ theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
   2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1
 
-/-- **Soundness tail condition, base-engine form**: the accepting run stays in
+/-- **Soundness tail condition**: the accepting run stays in
     tuple `i` from `N` on, and there is an extracted rank `k` (below the
     uniform bound) with: the global dominating rank is eventually `≥ k`, equals
     `k` infinitely often, and whenever it equals `k` the rank `k` is green. -/
@@ -266,25 +233,7 @@ def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
           k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
 
-/-- **Event-conjunct, first half:** the modular dominating-rank sequence has an
-    eventual lower bound `k < rankBound` that it attains infinitely often
-    (`exists_smallest_io_of_bounded` on the bounded `mK` sequence). -/
-lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) :
-    ∃ k : ℕ, k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) := by
-  have hlt : ∀ n, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec < rankBound Q σ :=
-    fun n => Nat.lt_succ_of_le (mK_run_le nba σ σs dec w n)
-  obtain ⟨k, hdom, hhits⟩ := LeanNbadet.Determinize.Soundness.exists_smallest_io_of_bounded
-    (fun n => mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) (rankBound Q σ) hlt
-  refine ⟨k, ?_, (Filter.eventually_atTop).2 hdom, (Filter.frequently_atTop).2 hhits⟩
-  obtain ⟨N, hN⟩ := hdom
-  exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
-
-
-/-- **Completeness tail condition, base-engine form**: the rank `r` (below the
+/-- **Completeness tail condition**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
     red only finitely often), every tail level tracks a state, and `2r+2` is
     the min-i.o. priority.  This mirrors the thesis's "the most important rank is
@@ -357,28 +306,6 @@ theorem exists_green_frequently_of_accepts (nba : NA.Buchi Q Symbol)
     intro n hn
     rwa [← MacroState.mDPA_prioSeq] at hn
 
-/-- Frequent existence over a finite index set yields a frequently-occurring
-    index (finite pigeonhole, index version). -/
-private lemma exists_frequently_of_frequently_exists_finset {ι : Type*} (s : Finset ι)
-    {p : ι → ℕ → Prop} (h : ∃ᶠ n in atTop, ∃ i ∈ s, p i n) :
-    ∃ i ∈ s, ∃ᶠ n in atTop, p i n := by
-  classical
-  induction s using Finset.induction with
-  | empty =>
-    obtain ⟨n, hn⟩ := h.exists
-    simp at hn
-  | insert a t _ ih =>
-    have h' : ∃ᶠ n in atTop, p a n ∨ (∃ i ∈ t, p i n) :=
-      h.mono fun n hn => by
-        obtain ⟨i, hi, hpi⟩ := hn
-        rcases Finset.mem_insert.mp hi with rfl | hit
-        · exact Or.inl hpi
-        · exact Or.inr ⟨i, hit, hpi⟩
-    rcases Filter.frequently_or_distrib.mp h' with ha | ht
-    · exact ⟨a, Finset.mem_insert_self a t, ha⟩
-    · obtain ⟨i, hi, hf⟩ := ih ht
-      exact ⟨i, Finset.mem_insert_of_mem hi, hf⟩
-
 /-- `TailComplete`'s greenness makes the tracked set nonempty at every level of
     its tail. -/
 lemma Qs_nonempty_of_tailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -433,8 +360,8 @@ theorem exists_tracked_run_of_tailComplete (nba : NA.Buchi Q Symbol)
     (Qs_nonempty_of_tailComplete nba σ σs dec w hT)
 
 
-/-- **Soundness transfer** (one of the four Layer-2 obligations): eventual
-    eventual-always-green dominating rank ⟹ the min-i.o. priority is even. -/
+/-- **Soundness transfer:** an eventually-always-green dominating rank makes
+    the minimum infinitely-often priority even. -/
 theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) {i : Fin σ.m} {N : ℕ}

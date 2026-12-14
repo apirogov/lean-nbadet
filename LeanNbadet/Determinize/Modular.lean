@@ -45,7 +45,7 @@ public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
-public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ModularLanguage
 
 /-!
 # The modular (optimizing) construction (thesis `optimizations.tex` §1)
@@ -66,9 +66,10 @@ plugin/heuristic layer, and the executable modular refinement.  Contents:
   packaging (M4, opt:205–207).
 - `Modular/ProfileMonoReloc` and `Modular/TerminalRegime`: shared profile
   infrastructure used by the generic heuristic engine.
-- `Modular/PoolFrom`: the compatibility language capstones, derived from the
-  store-parametric heuristic engine at the rejecting store
-  (`modular_language_of_nonempty_total`, `modular_language_scc`).
+- `Modular/ModularLanguage`: the public modular language capstones, derived
+  from the store-parametric heuristic engine at the rejecting store
+  (`modular_language_of_nonempty_total`, `modular_language_scc`,
+  `mDPA_single_language`).
 -/
 
 @[expose] public section

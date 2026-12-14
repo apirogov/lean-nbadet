@@ -96,14 +96,13 @@ public import LeanNbadet.Determinize.Modular.HeuristicSoundness.Correspondence
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
 public import LeanNbadet.Determinize.Modular.Lineage
 public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.ModularLanguage
 public import LeanNbadet.Determinize.Modular.NbaToDpa
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.PluginFinal
-public import LeanNbadet.Determinize.Modular.PoolFrom
 public import LeanNbadet.Determinize.Modular.ProfileMono
-public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 public import LeanNbadet.Determinize.Modular.ProfileTransport
 public import LeanNbadet.Determinize.Modular.RankEmbedding

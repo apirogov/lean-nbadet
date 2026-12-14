@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ModularLanguage
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!

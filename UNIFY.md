@@ -20,7 +20,8 @@ whole gate is green.
   modules (`Regime`, `Transfer`, `TailTransfer`) are deleted.  The old pool
   engine, the `mRun` Step-3/4 tail, and the general capstone in `Correctness`
   are removed as well.
-- `PoolFrom` is now a small compatibility interface.  `ProfileMonoReloc` and
+- `ModularLanguage` (formerly `PoolFrom`) is now a small capstone interface.
+  `ProfileMonoReloc` and
   `TerminalRegime` remain only as shared profile infrastructure actually used
   by the generic engine; they no longer contain the old modular language proof.
   `Correctness` retains the shared event facts and single-tuple priority

@@ -285,48 +285,6 @@ lemma prune_slot_le_of_le [Fintype Q] (ps : PreSlice Q)
     have h2 := prune_slice_slot_eq_filter_count ps hdisj a hb hne_b mb hmb hsb
     omega
 
-/-- **The successor ranks are globally dense:** `finalComp`'s ranks, over all
-    tuples, are exactly `0..poolSize-1` (since `finalComp.rank = rankShift
-    allRanks` is a bijection and `rank_disjoint` keeps them distinct). -/
-lemma finalComp_ranks_globally_dense [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)
-    {v : ℕ} (hv : v < mPool nba s x dec σs) :
-    ∃ (i : Fin σ.m) (j : Fin (finalComp nba s x dec σs i).arity),
-      ((finalComp nba s x dec σs i).rank j).val = v := by
-  classical
-  have hnod : (allRanks nba s x dec σs).Nodup := allRanks_nodup nba s x dec σs
-  obtain ⟨r, hr, hrv⟩ := rankShift_surj hnod v hv
-  rw [allRanks, List.mem_flatten] at hr
-  obtain ⟨l, hl, hrl⟩ := hr
-  rw [List.mem_ofFn] at hl
-  obtain ⟨i, rfl⟩ := hl
-  rw [List.mem_map] at hrl
-  obtain ⟨e, he, her⟩ := hrl
-  obtain ⟨j, hj, hje⟩ := List.mem_iff_getElem.mp he
-  refine ⟨i, ⟨j, hj⟩, ?_⟩
-  change rankShift (allRanks nba s x dec σs)
-    ((mergedSlices nba s x dec σs i).get ⟨j, hj⟩).r = v
-  rw [List.get_eq_getElem, hje, her]
-  exact hrv
-
-
-/-- **Component ranks are dense/contiguous at every positive time:** for `n > 0`
-and every `v < poolSize`, some component of the run has rank `v` (the
-normalized ranks are exactly `0 … poolSize-1`).  This is the `mState`-level form
-of `finalComp_ranks_globally_dense`, and underlies "ranks below the important
-rank are all present". -/
-lemma comps_rank_dense [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) {n v : ℕ} (hn : 0 < n)
-    (hv : v < (mState nba σ σs w n).poolSize) :
-    ∃ (i : Fin σ.m) (j : Fin ((mState nba σ σs w n).comps i).arity),
-      (((mState nba σ σs w n).comps i).rank j).val = v := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hv' : v < mPool nba (mState nba σ σs w m) (w m) (ambientDec Q) σs := by
-    simpa only [mState, mRun_succ, mTransition] using hv
-  obtain ⟨i, j, hj⟩ :=
-    finalComp_ranks_globally_dense nba σ σs (ambientDec Q) (mState nba σ σs w m) (w m) hv'
-  exact ⟨i, j, by simpa only [mState, mRun_succ, mTransition] using hj⟩
 /-- **Modular step right-child rank:** the `MComponent.step` pre-slice entry at
     flat position `finProdFinEquiv (j, 1)` (the right child of position `j`)
     carries the inherited rank `(s.comps i).rank j`. -/
@@ -351,31 +309,6 @@ lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp only [MComponent.stepRank, hsplit]
   simp
 
-/-- **Modular step left-child rank:** the `MComponent.step` pre-slice entry at
-    flat position `finProdFinEquiv (j, 0)` (the left child of position `j`)
-    carries the fresh rank `poolSize + offset i + j`. -/
-lemma mStep_leftChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j : Fin (s.comps i).arity) :
-    ∃ (h : (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val
-        < ((mStep nba s x).comps i).toPreSlice.length),
-      (((mStep nba s x).comps i).toPreSlice[
-          (finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (0 : Fin 2))).val]'h).r
-        = s.poolSize + s.offset i + (j : ℕ) := by
-  let p : Fin ((s.comps i).arity * 2) := finProdFinEquiv (j, (0 : Fin 2))
-  have hp : p.val < ((mStep nba s x).comps i).toPreSlice.length := by
-    rw [MComponent.toPreSlice_length,
-      show ((mStep nba s x).comps i).arity = (s.comps i).arity * 2 from rfl]
-    exact p.isLt
-  refine ⟨hp, ?_⟩
-  rw [toPreSlice_getElem]
-  change ((s.comps i).stepRank (s.offset i) s.stepPool _ p).val
-    = s.poolSize + s.offset i + (j : ℕ)
-  have hsplit : (s.comps i).stepSplit p = (j, (0 : Fin 2)) := by
-    simp only [MComponent.stepSplit, p]
-    exact Equiv.symm_apply_apply _ _
-  simp only [MComponent.stepRank, hsplit]
-  simp
-
 /-- **A rank below the merge threshold survives the merge with the same rank.**
     (`MergeSpec`-level, small terms: avoids the `mState`/`mPruneOf` blow-up.) -/
 lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
@@ -386,62 +319,6 @@ lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
     ⟨σ.grp sl, by have := σ.grp_le_grpMax sl; omega⟩
   have hes : e = sl := Fin.ext (σ.lt_k_single sl (by rw [hsl]; exact hvk) e he_grp)
   rw [he_r, hes, hsl]
-
-/-- **Frozen-zone density of `allRanks`** (see plan). -/
-lemma allRanks_dense_below_k [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
-    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
-    ∀ v < k, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
-  intro v hv
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  let s : MacroState Q σ := mState nba σ σs w (m + 1)
-  let x : Symbol := w (m + 1)
-  have hvp : v < s.poolSize := lt_of_lt_of_le hv hk_pool
-  obtain ⟨i, j, hvj⟩ := finalComp_ranks_globally_dense nba σ σs (ambientDec Q)
-    (mState nba σ σs w m) (w m) (v := v) (by
-      simpa only [s, mState, mRun_succ, mTransition] using hvp)
-  have hvj' : ((s.comps i).rank j).val = v := hvj
-  obtain ⟨hstep, hrank⟩ := mStep_rightChild_rank nba σ s x i j
-  let pp : Fin ((mStep nba s x).comps i).toPreSlice.length :=
-    ⟨(finProdFinEquiv (m := (s.comps i).arity) (n := 2) (j, (1 : Fin 2))).val, hstep⟩
-  let F : PreEntry Q → PreEntry Q :=
-    fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q)
-  have hr : v ∈ ((mReloc nba s x).comps i).toPreSlice.map (·.r) := by
-    rw [mReloc_toPreSlice, List.map_append]
-    apply List.mem_append_left
-    refine List.mem_map.mpr ⟨F (((mStep nba s x).comps i).toPreSlice.get pp),
-      List.mem_map.mpr ⟨_, List.get_mem _ _, rfl⟩, ?_⟩
-    show (F (((mStep nba s x).comps i).toPreSlice.get pp)).r = v
-    change (((mStep nba s x).comps i).toPreSlice.get pp).r = v
-    rw [List.get_eq_getElem, hrank]; exact hvj'
-  have hvred : v ∉ (mPruneOf nba s x (ambientDec Q) i).red := by
-    intro hred
-    exact (hno v hv) (Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩))
-  have hsl : v ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
-    not_red_mem_slice_of_rank nba σ s x (ambientDec Q) i hr hvred
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hsl
-  obtain ⟨sl, hsl_slice, hsl_e⟩ := List.mem_iff_getElem.mp he
-  let slF : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length := ⟨sl, hsl_slice⟩
-  have hsl_r : ((mPruneOf nba s x (ambientDec Q) i).slice[sl]'hsl_slice).r = v := by
-    rw [hsl_e]; exact her
-  have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
-    List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
-  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
-    (mGreen nba s x (ambientDec Q)) hpos
-  have hvk : v < mK nba s x (ambientDec Q) := lt_of_lt_of_le hv hk_le
-  have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
-      ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
-    mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
-  have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hpos
-  have hmm : v ∈ (mergedSlices nba s x (ambientDec Q) σs i).map (·.r) := by
-    rw [hms]
-    refine List.mem_map.mpr ⟨_, ?_, hmerged⟩
-    rw [mergeSlice_eq]
-    exact List.mem_ofFn.mpr ⟨⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩, rfl⟩
-  rw [allRanks, List.mem_flatten]
-  exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
 
 /-- **Modular step right-child set:** the `MComponent.step` pre-slice entry at
     flat position `finProdFinEquiv (j, 1)` is the right child of position `j`. -/

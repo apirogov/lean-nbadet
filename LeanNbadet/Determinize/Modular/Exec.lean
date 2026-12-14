@@ -13,16 +13,16 @@ public import LeanNbadet.Automata.Acceptance
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.ProfileMono
-public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ModularLanguage
 
 /-!
-# Executable modular determinization (WP-EXEC)
+# Executable modular determinization
 
 The abstract modular construction (`Modular/State.lean`,
 `Modular/Transition.lean`) works over `Set Q` and an abstract `MergeStrategy`,
 so it cannot be `#eval`ed.  This module is the executable refinement: finite
-partition tables, per-tuple `EComponent`s, an executable relocation, and (in
-later stages) the executable global prune/merge/rerank pipeline.
+partition tables, per-tuple `EComponent`s, an executable relocation, and the
+executable global prune/merge/rerank pipeline `mDPAE`.
 
 The representation reuses the base executable mirror types (`EEntry`,
 `ESlice`, `EComponent`, `EMergeStrategy`) from `Determinize/Exec.lean`.  The

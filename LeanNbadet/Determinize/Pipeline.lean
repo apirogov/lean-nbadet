@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Data.Component
 public import LeanNbadet.Determinize.Data
 
 /-!
-# Transition pipeline: `step` → `prune` → `normalize` (thesis det:214–451)
+# Transition pipeline: `step` and `prune` (thesis det:214–451)
 
 The transition function of the DPA takes a macro-state and a letter, and
 produces a new macro-state plus a priority. It decomposes into four phases:
@@ -26,16 +26,16 @@ produces a new macro-state plus a priority. It decomposes into four phases:
 4. **`normalize`** (det:434–443): rerank to a dense order-respecting bijection
    (tree-preserving: keeps the slot order, only renumbers).
 
-The priority is `2k+2` (green, even) or `2k+1` (red, odd) where `k` is the
-dominating rank.  This is the thesis `2k`/`2k-1` encoding translated to
-0-based ranks: rank 0 is green 2, red 1. When no rank is active (`A = ∅`) an odd
-default above every genuine priority is emitted instead.
+The priority is `2k+2` (green, even) or `2k+1` (red, odd), where `k` is the
+dominating rank: the thesis `2k`/`2k-1` encoding translated to 0-based ranks.
+When no rank is active (`A = ∅`) an odd default above every genuine priority is
+emitted instead (see `prune` below).
 
-This module implements phases 1 and 2 on the abstract `Set` level.  Those
-definitions are specifications, not executable code; the executable `Finset`
-mirror with the same behaviour is `Exec.lean` (D8).  Design decisions D0–D12
-and the deviation register are in `DEVIATIONS.md`; the correctness proofs
-follow in later modules.
+This module implements `step` and `prune` on the abstract `Set` level; `merge`
+is in `MergeTheory.lean` and `normalize` in `Normalize/Defs.lean`.  These
+definitions are specifications, not executable code.  The executable `Finset`
+mirror is `Exec/Core.lean`; design decisions and the deviation register are in
+`DEVIATIONS.md`.
 
 ## Plumbing guide (for thesis readers who know basic Lean)
 
@@ -70,7 +70,9 @@ empties absorb into the PREVIOUS non-empty (to the LEFT), matching det:402–404
 - Computes `img(α~)` from the consolidated slice.
 - `G = img(α~) ∩ ranksAtEmpty` (det:421–422).
 - `R = img(α̂) \ img(α~)` (det:424–425).
-- `k = min A` (det:426); when `A = ∅` the sentinel `2|Q|+1` is used.
+- `k = min A` (det:426).  If `A = ∅`, `domRank` is the sentinel `2|Q|+1`
+  and the emitted priority is the odd `2(max img(α̂)+1)+1`; both exceed every
+  genuine rank/priority, so such a transition is never the parity witness.
 - Priority: `if k ∈ G then 2*k + 2 else 2*k + 1` (det:428–429,
   0-based ranks: green rank `k` is priority `2(k+1)`, red is `2(k+1)-1`).
 
@@ -382,7 +384,8 @@ The thesis algorithm:
 4. `G := img(α~) ∩ {α̂(j) | S^_j = ∅}` (det:421–422) — ranks that marked empty
    sets AND survived (still appear in the consolidated image).
 5. `R := img(α̂) \ img(α~)` (det:424–425) — ranks that disappeared.
-6. `A := G ⊎ R`, `k := min A` (or `|Q|+1` if `A = ∅`) (det:426–427).
+6. `A := G ⊎ R`, `k := min A` (the thesis uses `|Q|+1` if `A = ∅`;
+   Lean uses the sentinel `2|Q|+1`) (det:426–427).
 7. **Priority**: `2k` if `k ∈ G`, else `2k − 1` (det:428–429).
 -/
 
@@ -496,16 +499,15 @@ lemma pruneWalk_empties_fold (h : PreEntry Q) (empties rest : PreSlice Q)
     3. `G := img(α~) ∩ ranksAtEmpty` (det:421–422) — surviving ranks that were
        at empty positions.
     4. `R := img(α̂) \ img(α~)` (det:424–425) — disappeared ranks.
-    5. `A := G ∪ R`, `k := min A` (det:426).  If `A = ∅` the sentinel
-       `k = 2|Q|+1` is used: the thesis uses `|Q|+1` (its 1-based world), and
-       any value strictly above every genuine dominating rank plays the same
-       role (such a transition can never be the parity witness).
+    5. `A := G ∪ R`, `k := min A` (det:426).  If `A = ∅`, `domRank` is the
+       sentinel `2|Q|+1` and the emitted priority is the odd
+       `2 * (max img(α̂) + 1) + 1`.  Both exceed every genuine rank/priority,
+       so such a transition is never the parity witness.  (The thesis uses
+       `|Q|+1` in its 1-based world.)
     6. **Priority**: `2k + 2` if `k ∈ G` (green, even), else `2k + 1`
        (red, odd).  This is the thesis formula `2k`/`2k-1` translated to
        0-based ranks: green rank `k` is priority `2(k+1)`, red rank `k` is
-       `2(k+1)-1`.  When `A = ∅` (step 5) the branch instead emits the odd
-       `2 * (largest pre-slice rank + 1) + 1`, above every priority from a
-       nonempty `A`. -/
+       `2(k+1)-1`. -/
 def prune (ps : PreSlice Q) [Fintype Q]
     [dec : ∀ (s : Set Q), Decidable s.Nonempty] : PruneResult Q :=
   let w := pruneWalk ps none [] ⟨[], [], []⟩
@@ -514,19 +516,10 @@ def prune (ps : PreSlice Q) [Fintype Q]
   let G := imgAlphaTilde.filter (· ∈ w.ranksAtEmpty)
   let R := w.imgAlphaHat.filter (· ∉ imgAlphaTilde)
   let A := G ++ R
-  -- Thesis (det:426–427): the dominating rank defaults to `|Q|+1` when no
-  -- rank is active.  In our 0-based model with distinct fresh ranks, every
-  -- genuine dominating rank is `< poolSize + arity ≤ 2|Q|`, so the default
-  -- `2|Q|+1` strictly exceeds all of them: `A = ∅` transitions can never
-  -- supply the smallest-infinitely-occurring dominating rank, and every
-  -- profile rank sits strictly below the default (the C1 left-visit growth
-  -- argument kills the default-regime).
+  -- det:426–427: the default dominating rank must exceed every genuine rank
+  -- (`< poolSize + arity ≤ 2|Q|` in the distinct-fresh-rank model).
   let k := List.minD (2 * Fintype.card Q + 1) A
-  -- The `A = ∅` case (det:426–428): the thesis attaches a default odd
-  -- priority to the sentinel |Q|+1, so such transitions are never the parity
-  -- witness.  The formalization uses the strictly larger sentinel
-  -- `domRank = 2|Q|+1` and emits an odd priority from the largest rank in the
-  -- pre-slice; both stay above the genuine range of the distinct-rank model.
+  -- A-empty default (det:426–428): odd and above every genuine priority.
   let prio := if A = [] then 2 * (w.imgAlphaHat.foldl max 0 + 1) + 1
               else if k ∈ G then 2 * k + 2 else 2 * k + 1
   ⟨slice, {n : ℕ | n ∈ G}, {n : ℕ | n ∈ R}, k, prio⟩

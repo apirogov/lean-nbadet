@@ -7,13 +7,16 @@ Authors: Anton Pirogov
 module
 
 public import Cslib.Init
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Tactic.Attr.Core
 
 /-!
 # Rank shifting and list-filter primitives
 
 The dense rank shift used by `normalize`, independent of the modular
-construction.
+construction, including the drop-past-a-missing-rank bound used by the generic
+heuristic engine.
 -/
 
 @[expose] public section
@@ -23,6 +26,27 @@ namespace LeanNbadet.Determinize
 /-- Number of entries of `ranks` strictly below `r`. -/
 def rankShift (ranks : List ℕ) (r : ℕ) : ℕ :=
   (ranks.filter fun x => decide (x < r)).length
+
+/-- **`rankShift` drops by one past a missing rank:** if `k < r` and `k` is
+    absent from the (nodup) rank list, then `rankShift ranks r ≤ r - 1`
+    (the present ranks `< r` inject into `{0,…,r-1} \ {k}`). -/
+lemma rankShift_le_pred_of_missing {ranks : List ℕ} {k r : ℕ}
+    (hnd : ranks.Nodup) (hklt : k < r) (hkmiss : k ∉ ranks) :
+    rankShift ranks r ≤ r - 1 := by
+  unfold rankShift
+  set l := ranks.filter (fun x => decide (x < r)) with hl
+  have hndl : l.Nodup := hnd.filter _
+  have hsub : l.toFinset ⊆ (Finset.Iio r).erase k := by
+    intro x hx
+    rw [List.mem_toFinset, hl, List.mem_filter] at hx
+    simp only [decide_eq_true_iff] at hx
+    rw [Finset.mem_erase, Finset.mem_Iio]
+    exact ⟨fun hxk => hkmiss (hxk ▸ hx.1), hx.2⟩
+  rw [← List.toFinset_card_of_nodup hndl]
+  calc (ranks.filter (fun x => decide (x < r))).toFinset.card
+      ≤ ((Finset.Iio r).erase k).card := Finset.card_le_card hsub
+    _ = (Finset.Iio r).card - 1 := Finset.card_erase_of_mem (Finset.mem_Iio.mpr hklt)
+    _ = r - 1 := by simp
 
 /-- Filtering is monotone in the predicate. -/
 lemma filter_length_mono {p q : ℕ → Bool} (h : ∀ x, p x = true → q x = true)

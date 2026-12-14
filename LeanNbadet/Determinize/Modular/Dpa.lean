@@ -12,7 +12,7 @@ public import LeanNbadet.Determinize.Exec
 public import LeanNbadet.Automata.Dpa
 
 /-!
-# Packaging the modular construction as a DPA (M4, opt:160–252)
+# Packaging the modular construction as a DPA (opt:160–252)
 
 The macro-state transition `MacroState.mTransition` and priority
 `MacroState.mPrio` are packaged into a transition-based DPA (`D1`/`D2`, see
@@ -22,9 +22,9 @@ initial states in their responsibilities, the transition runs
 transition emits `mPrio` (opt:241–244).  The run of the packaged DPA is by
 construction the iteration `mRun`.
 
-The correctness theorem (language equivalence, M5) is proved in
-`Modular/PoolFrom.lean` (`modular_language_of_nonempty_total`); this module supplies
-the state/priority packaging over which it is stated.
+The language theorem is proved in `Modular/ModularLanguage.lean`
+(`modular_language_of_nonempty_total`); this module supplies the state and
+priority packaging over which it is stated.
 -/
 
 @[expose] public section
@@ -159,22 +159,6 @@ noncomputable abbrev mState (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) : MacroState Q σ :=
   mRun nba σs (ambientDec Q) (mInit nba σ) w n
 
-/-- **The modular run is time-shift invariant:** after `N` steps, the remaining
-    run is the run from the current macro-state on the dropped word. -/
-lemma mRun_shift (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
-    (w : ωSequence Symbol) (N : ℕ) :
-    ∀ t, mRun nba σs dec s0 w (N + t)
-      = mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t := by
-  intro t
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [show N + (t + 1) = (N + t) + 1 from by omega, mRun_succ, ih, mRun_succ,
-      ωSequence.drop]
-    congr 1
-    exact congrArg w (Nat.add_comm N t)
-
 end MacroState
 
 namespace MacroState
@@ -211,7 +195,7 @@ theorem mRun_tracks_from (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
         simpa only [mRun_succ] using htracks.1 j hj
   exact ⟨fun n => (hP n).1, fun n j hj => (hP n).2 j hj⟩
 
-/-- **The modular DPA** (M4): states are macro-states, the transition is the
+/-- **The modular DPA:** states are macro-states, the transition is the
     modular transition, the priority is the global priority, and the start
     state is `mInit`. -/
 noncomputable def mDPA (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
