@@ -12,7 +12,6 @@ public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Automata.Acceptance
 public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.ModularLanguage
 
 /-!

@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
-public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Soundness
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 
 /-!

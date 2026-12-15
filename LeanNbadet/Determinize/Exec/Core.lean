@@ -35,8 +35,8 @@ The bridge theorems connecting `stepE`/`pruneE`/… to the abstract
 `transition_bridge` (identity) and `transition_bridge_gen` (general
 `EMergeSpec`, with the executable max-collapse strategy and
 `determinizeG`).  Language correctness of the packaged automata lives in
-`Correctness/Packaging.lean` (`determinizeE_accepts`, `determinizeG_accepts`,
-`determinizeSafra_accepts`).
+`Correctness/Packaging.lean` and `Modular/SingleBridge.lean`
+(`determinizeE_accepts`, `determinizeG_accepts`).
 
 The general merge interface (`EMergeSpec`/`EMergeStrategy`) has three
 computable instances: identity, max-collapse (`bannedAt`/`maxCollapseGrp`),

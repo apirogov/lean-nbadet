@@ -12,26 +12,12 @@ public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
 
 /-!
-# The ψ-translation (ANC) lemma family for `hmono` (det:1468–1496)
+# Macro-state sequence and tree-preserving transition (det:1428–1448)
 
-Standalone, explicitly-parameterized versions of the `have`-ladder that used
-to live inside `hmono_step` (Soundness.lean).
-
-**Common setup.** Fix:
-
-* a component `c : Component Q poolSize`, a symbol `x`,
-* the pipeline slices `ps = step c x`, `pr = prune ps` (we phrase hypotheses
-  concretely about `(prune (step c x))` so that no `let`-unfolding is needed
-  at the call sites),
-* a threshold `k` with `hdom : k ≤ (prune (step c x)).domRank`,
-* a "next" component `c₁ : Component Q n` (the transition's target) together
-  with the two facts that tie it to the slices:
-  - `hc1_rank : ∀ i : Fin c₁.arity, (c₁.rank i : ℕ) = (ns.get i).r` where
-    `ns = normalize (prune (step c x)).slice`, and
-  - `hc1_sets : ∀ i, c₁.sets i = (ns.get i).s`
-
-Then every position `j` with `(c.rank j : ℕ) < k` has a surviving right-child
-entry in the pruned slice; the position map `ψ j` picks the canonical slot.
+`MacroStateAt` packages a `Component` with its rank pool, and `macroTransition`
+wraps the merge/normalize transition into the next macro-state.  These two
+definitions are the surviving core of the former ψ-translation file; the
+per-position ψ lemmas were retired with the base soundness engine.
 -/
 
 @[expose] public section

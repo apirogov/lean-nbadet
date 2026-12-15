@@ -1,9 +1,9 @@
 # LeanNbadet — current architecture and remaining work
 
-## Status (Dec 14 2026)
+## Status (Dec 15 2026)
 
-- **71,567 lines across 135 abstract library modules** in `LeanNbadet/`.
-- **4,707 lines across 10 modules** in the executable companion `LeanNbadetExec/`.
+- **55,504 lines across 123 abstract library modules** in `LeanNbadet/`.
+- **4,469 lines across 10 modules** in the executable companion `LeanNbadetExec/`.
 - **7 test modules, 1,410 lines**, in the separate `LeanNbadetTests/` library.
 - `scripts/check-quality.sh` is green: 0 errors, 0 warnings, 0 sorries, no
   project-specific axioms, no `native_decide`, and no `maxHeartbeats`
@@ -20,29 +20,39 @@ sigma-specific completeness branch.
 
 ## Current architecture
 
-The base, modular, and heuristic constructions are instances of one
-store-parametric plugin family:
+The **direct thesis proof** of the modular language theorem
+(`Modular/TailEngine` → `Modular/PoolFrom`) is the single correctness engine.
+The base and executable constructions are specializations of it; the
+store-parametric plugin family and `HeuristicComposition/Generic` serve only
+the per-SCC heuristics:
 
 ```
-RuleDefs / StoreRule
+MacroState / ModularSetup / MergeStrategy
         |
         v
-StoreFacts / FamilyFacts        -- init tracking, step tracking, reachability
+Direct thesis analysis        -- TailEngine, ProfileFrom, ProfileMonoKNeverRed,
+        |                        EngineFrom, Language, EventFrom, Regime,
+        |                        Transfer, TailTransfer, PoolFrom
+        v
+modular_language_of_nonempty_total
+        |
+        +-- one-tuple bridge -> SingleBridge
+        |                         -> determinizeG_accepts(_iff_any)
+        |                         -> base completeness capstones
+        +-- executable Module  -> mDPAE_language
+                                   -> nbaToDpa_language (consumer)
+
+RuleDefs / ComponentRule / StoreRule
         |
         v
-AdmissibleFamily                -- store facts + per-rule obligations + analyses
-        |
+AdmissibleFamily              -- FamilyFacts + RuleObligations + two-hook RuleAnalysis
+        |                        (hooks: tailSound, tailComplete per tuple)
         v
-HeuristicComposition/Generic    -- ONE proof engine
-        |
-        +-- rejecting store  -> modular_language_of_nonempty_total
-        |                          -> SingleBridge -> determinizeG
-        +-- background store -> heuristicDPAFam_language(_total_any)
-        +-- empty store      -> baseFamily -> modular_language_of_base
-        |                          -> mDPA_single_language / SingleBridge
-        |
-        v
-LeanNbadetExec (companion) -> mDPAE / executableHeuristic -> nbaToDpa
+HeuristicComposition/Generic  -- per-tuple hooks (deterministic / breakpoint)
+        |                        + family-level analysis for standard-rule tuples
+        +-- heuristicDPAFam_language(_total_any)
+        +-- executableHeuristic_language_generic(_total_any)
+        |                         -> nbaToDpaWithOptions_language
 ```
 
 The main layers are:
@@ -60,8 +70,8 @@ LeanNbadet/                   abstract library
     Exec/                     Finset mirror of the base pipeline/strategies
     Modular/                  setups, relocation, transition, SCCs,
                               store/rule interfaces, admissibility,
-                              the generic engine, public modular capstones,
-                              EmptyStore (no-buffer base instance)
+                              the direct thesis chain, the heuristic
+                              hook engine, public modular capstones
 LeanNbadetExec/               executable companion
   Exec, ExecState, ExecGate   Finset family mirror and executable gate
   Rule, HeuristicSoundness*   rule-kind interpreter and correspondence
@@ -73,11 +83,26 @@ LeanNbadetTests/              demos, sanity checks, regression probes
 `Modular/PoolFrom.lean` (with `TailEngine`, `ProfileFrom`,
 `ProfileMonoKNeverRed`, `EngineFrom`, `Language`, `EventFrom`, `Regime`,
 `Transfer`, `TailTransfer`) is the direct thesis proof of the modular language
-theorem.  `Modular/HeuristicComposition/Generic/` is the separate engine for
-the optimizing heuristic hooks.  `Modular/ModularLanguage.lean` is a capstone
+theorem.  `Modular/HeuristicComposition/Generic/` is the family-level engine
+for the per-tuple heuristic hooks.  `Modular/ModularLanguage.lean` is a capstone
 interface, not a proof engine.  The executable path reuses the abstract
 theorems through priority-sequence congruence (`dpa_accepts_congr_prioSeq`),
 not through a second language proof.
+
+**Reachability of the generic chain.**  A closure sweep from the preserved
+capstones (`heuristicDPAFam_language[_of_admissible]`,
+`executableHeuristic_language_generic[_total_any]`, `nbaToDpa_language`,
+`nbaToDpaWithOptions_language`, the three merge-strategy instances, the direct
+modular theorem, the completeness capstones and the test fixtures) shows that
+every remaining declaration of `HeuristicComposition/Generic/` is reachable:
+the hook assembly `heuristicDPAFam_language_of_analyses` is small, the
+deterministic and breakpoint transfers (`Generic/DetTransfer/*`,
+`Generic/BreakpointTransfer/*`, `Generic/ChildSlot.lean`) are the optimized
+hooks, and the family-level profile/rank-stabilization/soundness/composition
+modules remain required because the canonical family uses
+`standardComponentRule` on the buffer and mixed SCCs.  Those modules are the
+family-level counterpart of the direct chain; the modular theorem itself no
+longer depends on them.
 
 **Abstract/concrete separation.**  `LeanNbadet` is the abstract library and
 does not import `LeanNbadetExec`.  The companion depends only on the abstract
@@ -101,11 +126,23 @@ through `executableHeuristic_language_generic` with explicit
   modular theorem, and the modular theorem is the rejecting-store instance of
   the heuristic engine.
 - The former separate base soundness engine and the sigma-general completeness
-  interval layer were removed.  The completeness chain is now
-  `E0 -> E1 -> E2 -> Main`.
+  interval layer were removed.  The completeness capstones are now derived
+  from the direct modular theorem (`determinizeG_accepts_iff_any`); the shared
+  rank/prune and run-segment helpers live in `Correctness/Completeness/E0.lean`
+  and `E2.lean`.
 - The old arbitrary-start/pool/profile modules were removed after their shared
   facts moved into the generic engine or into the small supporting modules
-  (`ProfileMonoReloc`, `TerminalRegime`, `FamilyProfile`, `FamilyRegime`).
+  (`ProfileMonoReloc`, `FamilyProfile`, `FamilyRegime`).
+- After the direct modular proof landed, the modular-specialization
+  compatibility layer was deleted (19 modules and ~600 unreachable
+  declarations): `Modular/PluginFinal`, `StoreFacts`, `RejectingTracking`,
+  `RejectingBridge`, `EmptyStore`, `Modular/HeuristicFamily`,
+  `Correctness/Completeness/E1`, `Correctness/RankTree`,
+  `Correctness/Soundness/ProfileMono`, `Correctness/StepCtx{,/*}`,
+  `Modular/RankEmbedding`, `RankPrune`, `TerminalRegime`, `Transport`,
+  `ProfileTransport`, plus the empty shells `Modular/ProfileMono`,
+  `Modular/RankProfile` and `BreakpointCorrectness/Soundness`.  The generic
+  chain itself has no unreachable module or prunable declaration left.
 - The executable family mirror is bridged to the abstract engine for arbitrary
   setups, rule dispatches, and compatible merge strategies.
 - The executable mirror (`mDPAE`, the rule-kind interpreter, the correspondence
@@ -140,20 +177,34 @@ intended surface, so the stricter `--add-public` flattening is not adopted.
 ### Optional further cleanup
 
 - **Large modules.**  The largest remaining files are
-  `Modular/ProfileMonoReloc.lean` (4,318 lines), `Modular/Transition.lean`
-  (2,384), `Generic/Composition/Core.lean` (2,283), and
-  `Generic/Soundness/Analysis.lean` (1,815).  Splitting them is a reviewability
+  `Modular/ProfileMonoReloc.lean` (2,708 lines), `Generic/Composition/Core.lean`
+  (2,309), `Modular/Transition.lean` (1,971), and
+  `Generic/Soundness/Analysis.lean` (1,685).  Splitting them is a reviewability
   improvement, not a proof obligation.
 - **Per-rule transfer duplication.**  The child-slot unification is complete.
   The remaining deterministic/breakpoint tail engines
   are kept separate: a uniform `RuleTailSpec` was investigated and rejected
   because the rule-specific green/rank conclusions are not derivable from one
   shared interface.  Do not force that abstraction again.
+- **Standard-rule hook and the generic core.**  The generic profile /
+  rank-stabilization / composition modules cannot be dropped while the
+  canonical heuristic family keeps `standardComponentRule` on the buffer and
+  mixed SCCs: the standard-rule `RuleAnalysis` hooks
+  (`heuristicSoundAnalysisOfStandard`, `heuristicTailCompleteTransferFam`) are
+  proved by that family-level analysis.  Replacing them by the direct
+  `MacroState` results would require the background-store family run to
+  coincide with the rejecting-buffer `mRun`, which it does not (the background
+  store keeps deferred states until a breakpoint release).  Treat this as a
+  mathematical constraint, not a missing cleanup.
 - **Local presentation debt.**  The remaining file-scoped
   `Classical.propDecidable` attributes and `haveI`/`unusedArguments`
   suppressions are documented in `DEVIATIONS.md`; they are presentation
   exceptions, not soundness assumptions.
 - **Further demos or optimizer features** are out of scope for the theorem.
+- **Re-adding a generic modular specialization** (rejecting/empty-store
+  admissibility instances or a generic-engine proof of the modular theorem)
+  duplicates the direct chain; the reachability sweep above is the reference
+  for what the heuristic capstones actually require.
 
 ## Guardrails
 

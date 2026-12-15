@@ -10,13 +10,11 @@ public import Cslib.Init
 public import LeanNbadet.Determinize.Pipeline
 
 /-!
-# Soundness step 3: the room bound (det:1508–1516)
+# Bounded-minimum argument (det:1441)
 
-## Contents
-- `arity_doubles_of_red_emptyσ`, `red_ne_empty_ioσ`.
-- The bounded-minimum argument (`exists_smallest_io_of_bounded`) and
-  `exists_domRank_kσ`.
-- `active_below_k_finiteσ`, `frozen_of_arity_geσ`.
+`exists_smallest_io_of_bounded` extracts the smallest infinitely-often value
+of a bounded sequence (the thesis's `k`).  The remaining room-bound lemmas of
+the retired base soundness engine were removed.
 -/
 
 @[expose] public section

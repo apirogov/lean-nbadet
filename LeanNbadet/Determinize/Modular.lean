@@ -24,9 +24,7 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConc
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Lineage
-public import LeanNbadet.Determinize.Modular.RankProfile
 public import LeanNbadet.Determinize.Modular.Correctness
-public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.GoodSet
@@ -62,13 +60,13 @@ Selected contents:
   `Modular/PoolFrom`: the direct thesis analysis (profile stabilization,
   never-red finiteness, tail soundness/completeness, checkpoint-König
   transfer) proving the modular language theorem without the generic engine.
-- `Modular/ProfileMonoReloc` and `Modular/TerminalRegime`: shared profile
-  infrastructure used by the direct proof and the generic heuristic engine.
+- `Modular/ProfileMonoReloc`: shared relocation/profile infrastructure used
+  by the direct proof and the generic heuristic engine.
 - `Modular/ModularLanguage`: the public modular language capstones
   (`modular_language_of_nonempty_total`, `modular_language_scc` from the
-  direct `Modular/PoolFrom`, and `mDPA_single_language` from the empty store).
-- `Modular/EmptyStore`: the no-buffer/base empty-store admissibility instance
-  (`baseFamily_admissible`, `modular_language_of_base`).
+  direct `Modular/PoolFrom`, and the one-tuple regression gate
+  `mDPA_single_language`).
+- `Modular/SingleBridge`: the one-tuple priority bridge to `determinizeG`.
 -/
 
 @[expose] public section

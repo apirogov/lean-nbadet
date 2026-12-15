@@ -14,14 +14,9 @@ public import LeanNbadet.Determinize.Correctness.Completeness.E0
 (det:1691–1913)
 
 ## Contents
-- The rank-`k` set exists at every time (`preSliceToComponentNormalize_rank_surjective`,
-  `rank_exists`, `rankIdx_spec`).
-- Shared rank/prune/source helpers used by the base and σ completeness paths.
-- The transition regime `Regime` and its rank-tracking machinery
-  (`domRank_mem_green_or_red_of_nonempty`, `kSlot_spec`, `leftBound_spec`,
-  `slice_rank_source_span`, `frozen_all_below`, ...).
-- The shared run segments `RunSeg`/`RunSegAcc` and the leaf fact
-  `k_not_green_of_rightChild_nonempty`, used by both the base and σ finales.
+- Shared rank/prune facts used by the completeness finale
+  (`domRank_mem_green_or_red_of_nonempty`, ...).
+- Run segments and the leaf fact used by the checkpoint/König finale.
 -/
 
 @[expose] public section

@@ -17,9 +17,9 @@ stage `i₀` and rank bound `k` at which the deterministic pipeline becomes
 non-trivial.
 
 ## Contents
-- `leftUnion_zero`, `reducedSucc_zero_nonempty`: the level-0 shape.
-- `zero_not_red`: the rank-`0` set is never red.
-- `exists_rank_witness`: E0 (def:dpanbadefs, det:1691–1707).
+- The canonical pipeline sequence (`pipeSeq`, `pipePrune`) built from the
+  σ-general macro-state sequence.
+- `exists_rank_witness` / the E0 regime (def:dpanbadefs, det:1691–1707).
 -/
 
 @[expose] public section

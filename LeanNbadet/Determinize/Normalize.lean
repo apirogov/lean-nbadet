@@ -15,7 +15,7 @@ public import LeanNbadet.Determinize.Normalize.TreeInvariants
 
 This module is an aggregator: the content lives in `Normalize/Defs`,
 `Normalize/Ranks` and `Normalize/TreeInvariants`.  The module name is kept
-stable for the importers (`PruneFacts`, `Exec`, `Hpsi`, `StepCtx`, ...).
+stable for the importers (`PruneFacts`, `Exec`, `Hpsi`, ...).
 
 Thesis: `normalize` (det:434–443).
 -/

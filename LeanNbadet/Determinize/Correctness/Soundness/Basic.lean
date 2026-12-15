@@ -17,18 +17,12 @@ public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import LeanNbadet.Determinize.Correctness.Hpsi
 
 /-!
-# Soundness: run tracking and the σ construction (det:1428–1448)
+# Accepting-run extraction and the σ-general macro-state sequence
 
-The soundness proof tracks an accepting NBA run through the macro-state levels
-and shows the DPA emits even priority infinitely often (det:1423–1537).
-
-## Contents
-- The accepting run extraction (`acceptingRun`, `acceptingRun_start/trans/inf_accept`).
-- The σ-general construction sequence (`macroStateSeqσ`) and its pool-size facts.
-- The run-containment invariant `run_containmentσ` (det:1432–1433) and the
-  σ transition identity `macroTransition_Qt_eq`.
-- `profileAt_hboundedσ`, `soundness_conclusion`, and the i.o. left-child visit
-  lemma.
+Surviving core of the base soundness infrastructure: `acceptingRun` extracts
+an accepting NBA run from `ωAcceptor.Accepts`, and `macroStateSeqσ` is the
+σ-general macro-state sequence with its pool-size facts.  The base soundness
+theorem itself is derived from the direct modular construction.
 -/
 
 @[expose] public section

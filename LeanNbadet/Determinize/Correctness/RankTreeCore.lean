@@ -16,9 +16,7 @@ public import Mathlib.Data.List.TakeWhile
 
 The **rank tree** of a `RankTuple` (thesis det:494–516): each position's parent
 is the nearest position to the right with a strictly smaller rank.  This is the
-canonical lemma layer: the basic construction's `Component` view lives in
-`Correctness/RankTree.lean`, and the modular construction uses this module
-directly.
+canonical lemma layer used by the base and modular constructions.
 
 This module develops the laws for the `walkUp` / `rankProfile` definitions from
 `RankTuple` (det:1348–1355):

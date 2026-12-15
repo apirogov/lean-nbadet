@@ -13,9 +13,9 @@ public import LeanNbadet.Determinize.Correctness.Completeness.Main
 /-!
 # completeness (aggregator)
 
-This module is an aggregator: the content lives in `Completeness/E0` … `E2`
-(the shared regime layer) and `Completeness/Main` (the capstones and the
-finite-state size bound).  The module name is kept stable for `LeanNbadet`.
+This module is an aggregator: the content lives in `Completeness/E0`,
+`Completeness/E2` (the shared regime layer) and `Completeness/Main` (the
+capstones and the finite-state size bound).  The module name is kept stable for `LeanNbadet`.
 
 Thesis: completeness, `lem:dpa_to_nba` (det:1916); E0–E2 cover det:1536–1953.
 -/

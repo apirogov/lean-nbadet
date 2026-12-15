@@ -12,10 +12,11 @@ executable refinement, merge strategies) to the Lean modules and capstone
 theorems.  This README is the build/status entry point; [`PLAN.md`](./PLAN.md)
 is the current architecture/remaining-work note.
 
-## Status (Dec 14 2026)
+## Status (Dec 15 2026)
 
-**71,567 lines across 135 abstract library modules**, plus a **4,707-line,
-10-module `LeanNbadetExec` companion** and 7 test modules outside the library.
+**55,504 lines across 123 abstract library modules**, plus a **4,469-line,
+10-module `LeanNbadetExec` companion** and 7 test modules (1,410 lines) outside
+the library.
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
 **0 errors, 0 warnings, 0 sorries, no project-specific axioms, zero
@@ -28,29 +29,33 @@ theorem, including the merge-strategy and end-to-end example checks, is
 kernel-checked and depends only on the three standard Lean axioms (`propext`,
 `Classical.choice`, `Quot.sound`).
 
+The **single correctness engine** is the direct thesis proof of the modular
+language theorem (`Modular/TailEngine` → `Modular/PoolFrom`).  The base and
+executable constructions are specializations of it, and the
+`HeuristicComposition/Generic` engine is retained only for the per-SCC
+heuristics (see below).
+
 **Proven:**
 
 - The pipeline (`step → prune → merge → normalize`), the macro-state data
   structures, the reduced split-tree/rank-tree theory, and the profile
   (k-cut) order theory — all sorry-free.
-- **Base soundness** (`Modular/SingleBridge.lean`, det:1423–1537, and
-  `Modular/EmptyStore.lean`): `determinizeG_accepts` and
-  `determinizeG_accepts_iff_any` prove that the executable base DPA is
-  language-correct.  The no-buffer construction is the empty-store instance of
-  the same obligations interface: `baseFamily_admissible` discharges
-  `AdmissibleFamily` for the standard-rule family, `modular_language_of_base`
-  runs it through the generic engine, and `mDPA_single_language` is derived
-  from that instance.  There is no separate base soundness engine; the
-  priority-sequence bridge `mDPA_single_prioSeq_eq_determinizeG_any` supplies
-  the correspondence.
+- **Base soundness and completeness** (`Modular/SingleBridge.lean`,
+  det:1423–1537): `determinizeG_accepts` and
+  `determinizeG_accepts_iff_any` derive the executable base DPA's language
+  correctness from the direct modular theorem at the one-tuple setup.  There is
+  no separate base soundness engine: the former classical base proof and its
+  empty-store admissibility instance were retired.  The priority-sequence bridge
+  `mDPA_single_prioSeq_eq_determinizeG_any` supplies the correspondence, and
+  `mDPA_single_language` is the unconditional one-tuple regression gate.
 - **`determinizeE_complete`** (`Correctness/Completeness/Main.lean`,
   `lem:dpa_to_nba`, det:1916): if the determinized DPA accepts `w`, then
-  the NBA accepts `w`.  Route: E0 witness extraction
-  (`exists_rank_witness`) → the run-DAG (`successor_coverage`, `E1`) →
-  the interval/good-piece argument (`E2`: `kSlot_exists`, `mGoodReach`,
-  `mLeftNoEntry`/`mRightCore`, `mUnmarkedLengthBound`) → the
-  checkpoint DAG and König finale in
-  `Correctness/Completeness/Main.lean`.
+  the NBA accepts `w`.  It is the identity-strategy instance of the modular
+  single-tuple language theorem (`determinizeG_accepts_iff_any`).  The former
+  separate run-DAG/interval completeness engine was retired; the shared
+  rank/prune and run-segment lemmas it contributed stay in
+  `Correctness/Completeness/E0.lean` and `E2.lean` for the direct modular proof
+  and the generic engine.
 - **`determinizeE_accepts_iff`** (`Correctness/Completeness/Main.lean`): the
   automaton-level correctness of the executable construction
   `determinizeE : NBA → DPA` —
@@ -58,8 +63,9 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   `Modular/SingleBridge.lean`).
 - The executable refinement (`Exec.lean`): a `Finset`-based mirror of the
   whole pipeline, proven to compute the abstract construction
-  (`transition_bridge`), with a machine-checked run of the thesis's
-  running example (`ex_step`, `ex_prune`, `ex_transition`, `ex_run`) and
+  (`transition_bridge`), with the thesis's running example checked by the
+  `ExecDemo.lean` examples and the demo drivers in `Exec/Core.lean`
+  (`exδ`, `exF`, `exInit`, `transitionE`, `runE`, `reach`), and
   `determinizeE` packaged at the automaton level.
 - Merge strategies: identity (Muller–Schupp), maximal collapse, and the
   Safra emulation (`safraStrategy`) all instantiate the `MergeStrategy`
@@ -67,9 +73,8 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   have computable executable mirrors with proven `StrategyCorr`
   (`strategyCorr_identity`, `strategyCorr_safra`,
   `strategyCorr_maxCollapse`), hence language-level theorems in both
-  directions (`determinizeE_accepts`/`determinizeE_accepts_iff`,
-  `determinizeSafra_accepts`/`determinizeSafra_complete`,
-  `determinizeMaxCollapse_accepts`/`determinizeMaxCollapse_complete`).
+  directions (`determinizeE_accepts`/`determinizeG_accepts`,
+  `determinizeG_language`/`determinizeE_language`).
 - **Both directions, every NBA:** `determinizeG_complete` holds for any
   `StrategyCorr` pair, and **`exists_finite_dpa_all`** gives the
   unconditional thesis statement — *every* NBA (total or not, empty start or
@@ -103,14 +108,31 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   `heuristicDPAFam_language_of_admissible` proves language equivalence for
   every `SCCPreserving` setup and every admissible per-tuple dispatch, with the
   canonical `heuristicFamily` theorem `heuristicDPAFam_language` and its
-  empty-start-safe `totalizeStart` form as corollaries.  The family uses the
-  ranked rejecting buffer, the all-accepting breakpoint rule, and the
-  deterministic-SCC rule.  The deterministic transfer uses the thesis's
-  fixed-tracked-set/König argument; fresh green ranks are handled by
-  frozen-rank counting, and rank-zero red finiteness is derived from red/green
-  disjointness, so no settledness hypothesis remains.  The proof chain lives
-  in `Modular/HeuristicComposition/Generic/`; the canonical family definitions
-  are in `HeuristicComposition/HeuristicFamilyDefs.lean`.
+  empty-start-safe `totalizeStart` form as corollaries.  Admissibility is the
+  obligations-based interface in `Modular/Admissibility.lean`: `RuleObligations`
+  (structural facts of one tuple rule) plus `RuleAnalysis` with the two
+  per-tuple hooks `tailSound` and `tailComplete`, bundled in `AdmissibleFamily`.
+  The assembly (`Generic/DetTransfer/Transfer.lean`:
+  `heuristicDPAFam_language_of_analyses`) is small.  The per-rule hooks are:
+  - standard rule: `heuristicSoundAnalysisOfStandard` and
+    `heuristicTailCompleteTransferFam`;
+  - deterministic-SCC rule: `heuristicDetTailSoundFamOfSettles` and
+    `heuristicDetTailCompleteTransferFam` (`Generic/DetTransfer/*`);
+  - accepting-breakpoint rule: `heuristicBreakpointTailSoundFamOfSettlesAcc`
+    and `heuristicBreakpointTailCompleteTransferFam`
+    (`Generic/BreakpointTransfer/*`).
+
+  A reachability sweep from the preserved capstones shows that every one of the
+  19,088 lines of `HeuristicComposition/Generic/` is reachable: the optimized
+  (deterministic + breakpoint) hooks use the child-slot geometry, the shared
+  family bounds and the direct-chain rank/prune helpers, while the canonical
+  family's standard-rule (buffer and mixed-SCC) tuples still need the
+  family-level profile/rank-stabilization/soundness/composition analysis
+  (`ProfileMono/*`, `RankStabilization/*`, `Engine/*`, `Composition/*`,
+  `Soundness/*`).  That analysis is the family-level counterpart of the direct
+  `Modular/PoolFrom` chain, not a second modular proof: the modular theorem no
+  longer goes through it.  The canonical family definitions are in
+  `HeuristicComposition/HeuristicFamilyDefs.lean`.
 - **Executable heuristic family** (`LeanNbadetExec/HeuristicSoundness.lean`,
   `LeanNbadetExec/HeuristicComposition/Executable.lean`): the executable modular DPA
   is bridged to the abstract heuristic family for arbitrary executable setups,
@@ -164,8 +186,9 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   the kernel-checked `ex_reach_two`.
 - **Structure/hygiene:** the former >2k-line files were split into aggregators
   over per-topic subtrees.  Several proof modules remain large (largest:
-  `Modular/ProfileMonoReloc.lean`, 4613 lines); the optional split targets are
-  listed in [`PLAN.md`](./PLAN.md).
+  `Modular/ProfileMonoReloc.lean`, 2,708 lines; `Generic/Composition/Core.lean`,
+  2,309 lines); the optional split targets are listed in
+  [`PLAN.md`](./PLAN.md).
 - **`Examples.lean` abstract bridge (closed):** `prune` is `noncomputable`
   (`Set.Nonempty` needs classical choice), but `thesisPruned =
   expectedPruned` and `thesisNormalized = expectedNormalized` are
@@ -222,16 +245,17 @@ lean-nbadet/
         │                               # prune/merge/normalize, transport,
         │                               # counting
         ├── Correctness/                # base specialization: profile and
-        │                               # rank-tree theory, soundness,
-        │                               # completeness, packaging, executable
-        │                               # correspondence
+        │                               # rank-tree theory, shared
+        │                               # completeness/run-segment helpers,
+        │                               # packaging, executable correspondence
         ├── Exec/                       # executable base mirror + strategies
         └── Modular/                    # abstract modular construction
             ├── Setup, State, Relocate, Transition, Dpa, Scc, SccSetup
             ├── Plugin*, Admissibility, AdmissibleLanguage
             ├── Deterministic*, BreakpointCorrectness*, HeuristicFamily*
-            ├── HeuristicComposition/   # generic engine
-            ├── EmptyStore, TotalizeStart
+            ├── HeuristicComposition/   # per-tuple rule hooks and engine
+            ├── TailEngine … PoolFrom   # direct thesis analysis
+            ├── ProfileMonoReloc, SingleBridge, TotalizeStart
             └── ModularLanguage         # modular language capstones
 ```
 

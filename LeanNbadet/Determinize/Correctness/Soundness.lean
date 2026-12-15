@@ -13,7 +13,7 @@ public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 # Soundness (aggregator)
 
 This module is an aggregator: the content lives in `Soundness/Basic`,
-`Soundness/ProfileMono` and `Soundness/RoomBound` (the base soundness engine
+and `Soundness/RoomBound` (the base soundness engine
 itself is derived from the modular single-tuple construction).  The module name
 is kept stable for importers.
 

@@ -15,10 +15,12 @@ correctness theorem is the unlabelled theorem at `opt:273–276`.
 
 1. Shared kernel: `Determinize/Data`, `Pipeline`, `MergeTheory`, `Normalize`,
    `PruneFacts`, `MergeTransport`, `ComponentOf`, `StateCount`.
-2. Base correctness: `Correctness/Profile*`, `RankTree*`, `StepCtx`, `Hpsi`,
-   `Correctness/Soundness`, `Correctness/Completeness`.
+2. Base correctness: `Correctness/Profile*`, `RankTree*`, `Hpsi`,
+   `Correctness/Soundness`, `Correctness/Completeness` (both directions are
+   derived from the modular single-tuple construction).
 3. Modular construction: `Modular/Setup`, `State`, `Relocate`, `Transition`,
-   `Scc*`, `Dpa`, then the rule/plugin layer and `HeuristicComposition/Generic`.
+   `Scc*`, `Dpa`, the direct thesis chain `TailEngine` → `PoolFrom`, then the
+   rule/plugin layer and `HeuristicComposition/Generic`.
 4. Heuristics: `DeterministicSCC`, `DeterministicCorrectness`,
    `BreakpointCorrectness`, `HeuristicFamilyDefs`.
 5. Executable path: the base mirror `Exec/*` and `Correctness/ExecCorr` in
@@ -88,28 +90,32 @@ is deliberate — the unification removed a second soundness engine.
 
 | Ingredient | Module | Role |
 |---|---|---|
-| Run tracking, seam context | `Correctness/Soundness/Basic.lean`, `Correctness/StepCtx` | successors stay tracked; the seam geometry |
-| Rank profiles and k-cuts | `Correctness/ProfileTheory.lean`, `Correctness/Profile` | compare ranked slices level by level |
-| Profile monotonicity, Step 1/2 | `Correctness/Soundness/ProfileMono.lean`, `Correctness/Hpsi.lean` | the accepting run's profile cannot decrease indefinitely |
-| Room bound, Step 3 | `Correctness/Soundness/RoomBound.lean` | a green rank survives with a bounded pool |
+| Run tracking, macro-state sequence | `Correctness/Soundness/Basic.lean`, `Correctness/Hpsi.lean` | accepting-run extraction `acceptingRun`, the σ-general `macroStateSeqσ`; shared helpers only |
 | Single-tuple bridge | `Modular/SingleBridge.lean`, `Modular/Correctness.lean` | identify the modular single-tuple priority sequence with `determinizeG` |
 
 The capstone is `determinizeG_accepts` (`Modular/SingleBridge.lean`), obtained
 from `modular_language_of_nonempty_total` at `ModularSetup.single`.  The
-classical base proof is the thesis `lem:nba_to_dpa` (`det:1423–1537`); its
-profile/room-bound ingredients remain in `Correctness/Soundness` because the
-generic engine reuses them.
+classical base soundness proof (`Correctness/Soundness/ProfileMono`,
+`Correctness/StepCtx/*`, `Correctness/RankTree`) was retired when the direct
+modular chain replaced it; `Correctness/Soundness/Basic`,
+`Correctness/Soundness/RoomBound` and `Correctness/Hpsi` keep only the shared
+helpers (`acceptingRun`, `macroStateSeqσ`, `exists_smallest_io_of_bounded`,
+`MacroStateAt`/`macroTransition`) that the direct chain and the generic engine
+still import.  The thesis statement is `lem:nba_to_dpa` (`det:1423–1537`).
 
 **Completeness (DPA accepts ⟹ NBA accepts).**
 
 | Stage | Module | Role |
 |---|---|---|
-| E0: witness extraction | `Correctness/Completeness/E0.lean` | an accepting priority yields a rank witness |
-| E1: run-DAG | `Correctness/Completeness/E1.lean` | predecessor coverage of tracked sets |
-| E2: interval argument | `Correctness/Completeness/E2.lean` | good pieces and the regime transfer |
-| Finale: checkpoint DAG + König | `Correctness/Completeness/Main.lean` | extract an accepting NBA run |
+| E0: witness extraction | `Correctness/Completeness/E0.lean` | the canonical pipeline sequence and the rank-witness regime |
+| E2: shared rank/prune facts | `Correctness/Completeness/E2.lean` | rank/prune/source lemmas and run segments shared by the direct modular chain and the generic engine |
+| Finale + capstones | `Correctness/Completeness/Main.lean` | `determinizeG_complete` / `determinizeE_complete` via the single-tuple modular theorem, finite-state packaging, size bounds |
 
-These prove the thesis `lem:dpa_to_nba` (`det:1916`).  The combination with
+The former separate run-DAG/interval completeness engine (`E1` and the bulk of
+`E0`/`E2`) was retired: the completeness half is the identity-strategy
+instance of the direct modular theorem (`determinizeG_accepts_iff_any`).
+
+These give the thesis `lem:dpa_to_nba` (`det:1916`).  The combination with
 soundness gives `determinizeE_accepts_iff` and the automaton-level
 `determinizeE_language` / `determinizeG_language`
 (`Correctness/Completeness/Main.lean`), i.e. `thm:det_correctness`
@@ -151,47 +157,62 @@ only genuinely new operation of the modular construction.
 | Canonical setups | `Modular/SccSetup.lean` | `sccSetup`, `extSetup`, active/rejecting SCC data |
 
 The modular DPA `mDPA` is the macro-state view used by the packaging: tuple
-data plus a buffer, with no separate store.  The abstract correctness theorem
-is proved for the equivalent plugin/store view (`rejectingPlugin`), and
-`pluginDPAFamFaithful_rejecting_prioSeq_eq_mDPA` in
-`Modular/RejectingBridge.lean` identifies the two priority sequences.
+data plus a buffer, with no separate store.  The abstract modular theorem is
+proved directly at that view (`Modular/PoolFrom.lean`); the plugin/store view
+is used by the per-tuple heuristic family and its admissibility interface.
 
 ### 2.2 One shared analysis engine
 
-The key architectural decision is that the base, modular, and heuristic
-constructions are all instances of one **store-parametric plugin family**:
+The base, modular, and heuristic constructions are instances of one
+**store-parametric plugin family**; after the direct modular proof, the
+plugin/store analysis is exercised only by the heuristics:
 
 | Layer | Module | Responsibility |
 |---|---|---|
 | Component and store rule interfaces | `Modular/RuleDefs.lean`, `Modular/Plugin.lean` | what a managed tuple rule / unmanaged store rule may do |
 | Generic plugin core | `Modular/PluginCore.lean` | `RawState`, step, relocation, store update, run |
+| Shared completeness helpers | `Correctness/Completeness/E0.lean`, `E2.lean` | rank/prune/source lemmas and run segments used by the direct chain and the generic engine |
 | Per-tuple dispatch | `LeanNbadetExec/Rule.lean`, `Modular/PluginFamily.lean` | `RuleKind`, `kindFamily`, family transition |
-| Proof-carrying states | `Modular/PluginFinal.lean` | iterable family transition with invariants |
 | Admissibility | `Modular/Admissibility.lean` | which rule may be used on which responsibility |
 | Direct thesis analysis | `Modular/TailEngine.lean`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom`, `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer`, `PoolFrom` | profile stabilization, never-red finiteness, `TailSound`/`TailComplete`, checkpoint-König transfer, `modular_language_of_nonempty_total` |
-| Generic analysis engine (heuristic hooks) | `Modular/HeuristicComposition/Generic/*` | profile monotonicity, rank stabilization, soundness, deterministic/breakpoint transfer, composition |
-| Abstract heuristic language theorem | `Modular/AdmissibleLanguage.lean` | `heuristicDPAFam_language_of_admissible` |
-| Rejecting-store bridge | `Modular/RejectingBridge.lean` | priority-sequence bridge and store/tracking facts |
-| Public modular capstones | `Modular/ModularLanguage.lean`, `Modular/PoolFrom.lean`, `Modular/EmptyStore.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `modular_language_of_base`, `mDPA_single_language` |
+| Per-tuple rule hooks (optimized rules) | `Modular/HeuristicComposition/Generic/DetTransfer/*` (deterministic), `BreakpointTransfer/*` (accepting breakpoint), `ChildSlot.lean` | the `RuleAnalysis` hook proofs for the two optimizing rules |
+| Generic family analysis (heuristics only) | `Modular/HeuristicComposition/Generic/{ProfileMono,RankStabilization,Engine,Composition,Soundness}/*` | family-level profile monotonicity, rank stabilization, soundness analysis, good-pieces composition; needed by the canonical family's standard-rule tuples (buffer and mixed SCCs) |
+| Hook assembly | `Modular/HeuristicComposition/Generic/DetTransfer/Transfer.lean` (`heuristicDPAFam_language_of_analyses`) | combines the per-tuple hooks into the family language theorem |
+| Abstract heuristic language theorem | `Modular/AdmissibleLanguage.lean`, `Modular/Admissibility.lean` | `RuleObligations`/`RuleAnalysis`/`AdmissibleFamily`, `heuristicDPAFam_language_of_admissible` |
+| Public modular capstones | `Modular/ModularLanguage.lean`, `Modular/PoolFrom.lean`, `Modular/SingleBridge.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `determinizeG_accepts`, `mDPA_single_language` |
 
 `HeuristicData` bundles the setup, its plugin family (per-tuple rules and
-store), the SCC-preservation proof, the admissibility proof, and the family
-facts (initial tracking, step tracking, reachability, and store equations).
-The engine is generic in those facts; concrete constructions provide
-instances:
+store), the SCC-preservation proof, and the family facts (initial tracking,
+step tracking, reachability, and store equations).  `AdmissibleFamily` adds
+the obligations-based admissibility interface: per-tuple `RuleObligations` plus
+the two-hook `RuleAnalysis` (`tailSound`, `tailComplete`).
 
-* base: `standardComponentRule` + `emptyStoreRule` + single tuple;
-* modular: `rejectingPlugin` + rejecting store + SCC setup;
-* heuristics: `heuristicFamily` / `kindFamily` + background store.
-
-This is why the base soundness proof could be deleted: `mDPA_single_language`
-is the one-tuple regression gate, and `determinizeG_accepts` is derived from
-the modular theorem through the single-tuple bridge.
+After the direct proof landed, a reachability sweep from the preserved
+capstones (`heuristicDPAFam_language[_of_admissible]`,
+`executableHeuristic_language_generic[_total_any]`, `nbaToDpa_language`,
+`nbaToDpaWithOptions_language`, the three merge-strategy instances, the direct
+modular theorem, `determinizeG_language`/`exists_finite_dpa_card`, and the
+test fixtures) found that the modular-specialization compatibility layer no
+longer contributes to any capstone: `PluginFinal`, `StoreFacts`,
+`RejectingTracking`, `RejectingBridge`, `EmptyStore`, `Modular/HeuristicFamily`,
+the retired base-soundness cluster (`Correctness/Completeness/E1`,
+`Correctness/RankTree`, `Correctness/Soundness/ProfileMono`,
+`Correctness/StepCtx/*`) and unused profile/relabel support (`RankEmbedding`,
+`RankPrune`, `TerminalRegime`, `Transport`, `ProfileTransport`) and the empty
+aggregator shells `Modular/ProfileMono`, `Modular/RankProfile`,
+`BreakpointCorrectness/Soundness` were removed, together with ~600 unreachable
+declarations.  Within `HeuristicComposition/Generic/` every remaining line is
+reachable: the assembly `heuristicDPAFam_language_of_analyses` is small, the
+deterministic and breakpoint transfers are the optimized hooks, and the
+family-level profile/rank-stabilization/composition analysis is still required
+by the canonical family's standard-rule tuples (buffer and mixed SCCs).
 
 The modular theorem is the unlabelled thesis theorem at `opt:273–276`:
 for any SCC-preserving partitioning, the construction is language-equivalent.
 The Lean statement also assumes a nonempty start and total transitions; these
-hypotheses are removed in the executable consumer entry point (§4).
+hypotheses are removed in the executable consumer entry point (§4).  The base
+construction is the one-tuple specialization of this theorem, so its old
+independent soundness/completeness engines are no longer needed.
 
 ---
 
@@ -254,6 +275,16 @@ admissibility instance.  The abstract capstones are:
 * `heuristicDPAFam_language` and `heuristicDPAFam_language_total_any`
   (`Modular/AdmissibleLanguage.lean`), the canonical and empty-start-safe
   corollaries.
+
+The admissibility interface (`Modular/Admissibility.lean`) is obligations-based:
+`RuleAnalysis` carries only the two per-tuple hooks `tailSound` and
+`tailComplete`, and the generic engine derives the language theorem from them.
+The concreteness lives in the rule-specific hook proofs: deterministic
+(`Generic/DetTransfer/*`) and accepting breakpoint
+(`Generic/BreakpointTransfer/*`) are the optimized hooks; the standard-rule
+hook needs the family-level profile/rank-stabilization/composition modules
+because the canonical family keeps `standardComponentRule` on the buffer and
+on mixed SCCs.
 
 ---
 
@@ -388,10 +419,10 @@ in the library.
 | Layer | Modules | Owns |
 |---|---|---|
 | Shared kernel | `Automata/*`, `Prelim/*`, `Determinize/Data*`, `RankShift`, `Pipeline`, `MergeTheory`, `Normalize*`, `PruneFacts`, `Prune/*`, `MergeTransport`, `ComponentOf`, `StateCount`, `Modular/TimeShift` | data types, step/prune/merge/normalize, transport, counting, finite filter shifts |
-| Base specialization | `Correctness/ProfileTheory`, `Correctness/Profile/*`, `Correctness/RankTree*`, `Correctness/Hpsi`, `Correctness/StepCtx*`, `Correctness/Soundness*`, `Correctness/Completeness*`, `Correctness/Packaging`, `Correctness/ExecCorr`, `Modular/SingleBridge` | the classical profile/room-bound/completeness proof, the base soundness bridge, and executable correspondence |
-| Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMono*`, `TerminalRegime`, `RankProfile`, `RankEmbedding`, `RankPrune`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `TailEngine`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom`, `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer`, `PoolFrom`, `ModularLanguage` | macro-states, relocation, SCC responsibilities, shared profile infrastructure, the direct thesis correctness chain, public modular capstones |
-| Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Admissibility`, `AdmissibleLanguage`, `StoreFacts`, `RejectingBridge`, `RejectingTracking`, `EmptyStore`, `HeuristicFamily`, `HeuristicFamilyDefs` | rule interfaces, dispatch, admissibility, rejecting/background/empty store instances |
-| Heuristics | `Modular/DeterministicSCC`, `DeterministicCorrectness`, `BreakpointCorrectness*`, `HeuristicComposition/Generic/*`, `HeuristicComposition/AdmissibleConcrete` | deterministic-SCC and accepting-breakpoint rules and their transfer proofs |
+| Base specialization | `Correctness/ProfileTheory`, `Correctness/Profile/*`, `Correctness/RankTreeCore`, `Correctness/Hpsi`, `Correctness/Soundness*`, `Correctness/Completeness/{E0,E2,Main}`, `Correctness/Packaging`, `Correctness/ExecCorr`, `Modular/SingleBridge` | profile infrastructure, shared run-tracking/bounded-minimum/rank-prune helpers, the single-tuple derivation of the base capstones, executable correspondence |
+| Abstract modular | `Modular/Setup`, `State`, `Relocate`, `Transition`, `Dpa`, `Scc`, `SccSetup`, `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc`, `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound`, `TailEngine`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom`, `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer`, `PoolFrom`, `ModularLanguage` | macro-states, relocation, SCC responsibilities, shared profile infrastructure, the direct thesis correctness chain, public modular capstones |
+| Plugin/store layer | `Modular/Plugin*`, `RuleDefs`, `Admissibility`, `AdmissibleLanguage`, `HeuristicFamilyDefs` | rule interfaces, dispatch, obligations-based admissibility |
+| Heuristics | `Modular/DeterministicSCC`, `DeterministicCorrectness`, `BreakpointCorrectness*`, `HeuristicComposition/Generic/*`, `HeuristicComposition/AdmissibleConcrete` | deterministic-SCC and accepting-breakpoint rules, their per-tuple hooks and the family-level analysis |
 | Executable refinement | `Exec*`, `LeanNbadetExec/Exec`, `LeanNbadetExec/ExecGate`, `LeanNbadetExec/HeuristicSoundness*`, `LeanNbadetExec/HeuristicComposition/Executable`, `LeanNbadetExec/NbaToDpa`, `Modular/TotalizeStart` | `Finset` mirrors, correspondence, executable capstones, consumer API |
 | Tests | `LeanNbadetTests/*` | running example, strategy demos, sanity/regression checks |
 
@@ -414,3 +445,6 @@ optional reviewability improvements, not correctness obligations:
 * The generic child-slot geometry lives in
   `HeuristicComposition/Generic/ChildSlot.lean`; the deterministic and
   breakpoint tail engines remain rule-specific on purpose.
+* `Prelim/ReducedSplitTree.lean` is a small standalone conceptual formalization
+  of the reduced split tree (thesis prelim); it is not imported by the proof
+  chain and is retained as documentation of the prelim argument.
