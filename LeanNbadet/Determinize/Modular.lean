@@ -6,67 +6,82 @@ Authors: Anton Pirogov
 
 module
 
-import LeanNbadet.Determinize.Modular.State
-public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Admissibility
+public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
+public import LeanNbadet.Determinize.Modular.Ambient
+public import LeanNbadet.Determinize.Modular.AnalysisDefs
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Soundness
+public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
+public import LeanNbadet.Determinize.Modular.BufferDag
+public import LeanNbadet.Determinize.Modular.Correctness
+public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
+public import LeanNbadet.Determinize.Modular.DeterministicSCC
+public import LeanNbadet.Determinize.Modular.Dpa
+public import LeanNbadet.Determinize.Modular.EngineFrom
+public import LeanNbadet.Determinize.Modular.EventFrom
+public import LeanNbadet.Determinize.Modular.FamilyBounds
+public import LeanNbadet.Determinize.Modular.FamilyProfile
+public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.GoodPred
+public import LeanNbadet.Determinize.Modular.GoodSet
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Regime
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Completeness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.GoodPieces
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Transfer
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Sigma
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Mhpsi
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Regime
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Stabilization
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Step34
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness.Analysis
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
+public import LeanNbadet.Determinize.Modular.Language
+public import LeanNbadet.Determinize.Modular.LeftNoEntry
+public import LeanNbadet.Determinize.Modular.Lineage
+public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.ModularLanguage
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
-public import LeanNbadet.Determinize.Modular.SccSetup
-public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.PluginFamily
-public import LeanNbadet.Determinize.Modular.Admissibility
-public import LeanNbadet.Determinize.Modular.DeterministicSCC
-public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
-public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
-public import LeanNbadet.Determinize.Modular.FamilyRegime
-public import LeanNbadet.Determinize.Modular.FamilyProfile
-public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
-public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.Scc
-public import LeanNbadet.Determinize.Modular.Lineage
-public import LeanNbadet.Determinize.Modular.Correctness
-public import LeanNbadet.Determinize.Modular.RunDag
-public import LeanNbadet.Determinize.Modular.BufferDag
-public import LeanNbadet.Determinize.Modular.GoodSet
-public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ProfileFrom
+public import LeanNbadet.Determinize.Modular.ProfileMono
+public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
+public import LeanNbadet.Determinize.Modular.Regime
+public import LeanNbadet.Determinize.Modular.RegimeDefs
+public import LeanNbadet.Determinize.Modular.Relocate
 public import LeanNbadet.Determinize.Modular.RightNoEntry
-public import LeanNbadet.Determinize.Modular.LeftNoEntry
-public import LeanNbadet.Determinize.Modular.GoodPred
+public import LeanNbadet.Determinize.Modular.RuleDefs
+public import LeanNbadet.Determinize.Modular.RunDag
+public import LeanNbadet.Determinize.Modular.Scc
+public import LeanNbadet.Determinize.Modular.SccSetup
+public import LeanNbadet.Determinize.Modular.Setup
+public import LeanNbadet.Determinize.Modular.SingleBridge
+public import LeanNbadet.Determinize.Modular.State
+public import LeanNbadet.Determinize.Modular.TailEngine
+public import LeanNbadet.Determinize.Modular.TailTransfer
+public import LeanNbadet.Determinize.Modular.TimeShift
+public import LeanNbadet.Determinize.Modular.TotalizeStart
+public import LeanNbadet.Determinize.Modular.Transfer
+public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
-public import LeanNbadet.Determinize.Modular.ModularLanguage
-
-/-!
-# The modular (optimizing) construction (thesis `optimizations.tex` §1)
-
-This directory contains the optimizing construction and its proof chain.  It
-imports the completed basic construction and correctness development, the
-plugin/heuristic layer, and the executable modular refinement.  The aggregator
-imports every modular module; `THESIS_MAP.md` gives the full ownership map.
-Selected contents:
-
-- `Modular/State`: `MComponent`, `ModularSetup`, `MacroState`, `Relocate`,
-  `StepState`, the modular `step` and `relocate` (opt:145–234).
-- `Modular/Transition`: per-tuple `prune`/`merge`, the global order-preserving
-  rerank, the global signals `G`/`R`/`k` and priority `mPrio`, the modular
-  transition with all invariants (opt:236–251), and the `MacroState.single`
-  bridge back to the basic pipeline (M3c).
-- `Modular/Lineage`: the tracked-set advance identity (`finalComp_Qt_eq`) and
-  its consequences, the infrastructure for the Layer-3 lineage argument.
-- `Modular/Dpa`: the initial macro-state, the modular run and the DPA
-  packaging (opt:205–207).
-- `Modular/TailEngine`, `Modular/ProfileFrom`, `Modular/ProfileMonoKNeverRed`,
-  `Modular/EngineFrom`, `Modular/Language`, `Modular/EventFrom`,
-  `Modular/Regime`, `Modular/Transfer`, `Modular/TailTransfer`, and
-  `Modular/PoolFrom`: the direct thesis analysis (profile stabilization,
-  never-red finiteness, tail soundness/completeness, checkpoint-König
-  transfer) proving the modular language theorem without the generic engine.
-- `Modular/ProfileMonoReloc`: shared relocation/profile infrastructure used
-  by the direct proof and the generic heuristic engine.
-- `Modular/ModularLanguage`: the public modular language capstones
-  (`modular_language_of_nonempty_total`, `modular_language_scc` from the
-  direct `Modular/PoolFrom`, and the one-tuple regression gate
-  `mDPA_single_language`).
-- `Modular/SingleBridge`: the one-tuple priority bridge to `determinizeG`.
--/
-
-@[expose] public section
