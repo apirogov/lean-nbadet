@@ -48,46 +48,44 @@ variable {Q Symbol : Type*}
 
 set_option linter.style.haveILetI false in
 -- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
-/-- **Right-side no-entry (family standard rule):** a successor of a position
-strictly right of the rank-`k` position lands strictly right of the rank-`k`
-position at the next level. -/
-theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **Right-core engine (rule-generic).**  Given the rank-`k` source position
+    `a` in the relocated pre-slice and *some* entry strictly right of it that
+    carries the queried state, the successor rank index of the final component
+    lies strictly left of the target slot.  The per-rule right-core theorems
+    differ only in how that entry is produced. -/
+lemma heuristicRightCoreOfSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
-    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
-    (_hk_pool : k ≤ (heuristicRun nba dec σs w t).poolSize)
-    (_hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w t).eventsFam
-      (heuristicFamily nba) nba (w t) dec)
     (hnred : k ∉ ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).red)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
       (heuristicFamily nba) nba (w t) dec σs) k = k)
     (rIdx : Fin ((heuristicRun nba dec σs w t).comps i).arity)
     (hrIdx : (((heuristicRun nba dec σs w t).comps i).rank rIdx).val = k)
-    (j : Fin ((heuristicRun nba dec σs w t).comps i).arity)
-    (hj : (rIdx : ℕ) < (j : ℕ))
-    {q : Q} (hq : q ∈ ((heuristicRun nba dec σs w t).comps i).reducedSucc nba j (w t))
+    {a : ℕ} (ha : a < ((heuristicRun nba dec σs w t).relocCompFam
+      (heuristicFamily nba) nba (w t) i).toPreSlice.length)
+    (harank : (((heuristicRun nba dec σs w t).relocCompFam
+      (heuristicFamily nba) nba (w t) i).toPreSlice[a]'ha).r
+      = (((heuristicRun nba dec σs w t).comps i).rank rIdx).val)
+    {q : Q}
     (j' : Fin ((heuristicRun nba dec σs w t).finalCompCFam
       (heuristicFamily nba) nba (w t) dec σs i).arity)
     (hqj' : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
       (heuristicFamily nba) nba (w t) dec σs i).sets j')
     (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
-      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k) :
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
+    (hchild : ∃ (pE : ℕ), a < pE ∧ ∃ (hpE : pE < ((heuristicRun nba dec σs w t).relocCompFam
+        (heuristicFamily nba) nba (w t) i).toPreSlice.length),
+      q ∈ (((heuristicRun nba dec σs w t).relocCompFam
+        (heuristicFamily nba) nba (w t) i).toPreSlice[pE]'hpE).s) :
     heuristicRankIdx nba dec σs w (t + 1) i k hk' < j' := by
   classical
   letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
   let s := heuristicRun nba dec σs w t
   let x := w t
   let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-  have hqprt : q ∈ (extSetup nba).prt i := by
-    have hqQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt := by
-      rw [heuristicRun_succ]
-      exact Set.mem_iUnion.mpr ⟨j', hqj'⟩
-    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) (by simpa [heuristicRun] using hqQt)
-  obtain ⟨a, ha, haeq, harank⟩ :=
-    heuristicRelocRightChildRankK nba s x i hstd rIdx
   have hdisj : ps.Pairwise (fun a b => Disjoint a.s b.s) := by
     simpa only [ps] using
       toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
@@ -137,7 +135,8 @@ theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
         ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k
       exact hslot
     have harank' : (ps.get ⟨a, ha⟩).r = k := by
-      rw [show (ps.get ⟨a, ha⟩).r = ((s.comps i).rank rIdx).val from harank, hrIdx]
+      rw [show (ps.get ⟨a, ha⟩).r = ((s.comps i).rank rIdx).val from by
+        rw [List.get_eq_getElem]; exact harank, hrIdx]
     have hcount : (kSlot : ℕ) < ((ps.take pE).filter (·.s.Nonempty)).length :=
       heuristicKSlotLtCountOfRight ps hdisj a (by simpa only [ps] using ha)
         harank' huniq (kSlot : ℕ) hkSl_lt' hslot' hpE hgt
@@ -208,15 +207,61 @@ theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
           heuristicRankIdx_spec nba dec σs w (t + 1) i k hk').trans hrank_g.symm
     rw [hj'_eq, hmr_eq]
     exact Fin.lt_def.mpr hgrp
-  obtain ⟨pE, hpE, u, hpEeq, hq_slot, huset⟩ :=
+  obtain ⟨pE, hgt, hpE, hqE⟩ := hchild
+  exact core pE hpE hgt hqE
+
+set_option linter.style.haveILetI false in
+-- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
+/-- **Right-side no-entry (family standard rule):** a successor of a position
+strictly right of the rank-`k` position lands strictly right of the rank-`k`
+position at the next level. -/
+theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
+    (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (_hk_pool : k ≤ (heuristicRun nba dec σs w t).poolSize)
+    (_hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w t).eventsFam
+      (heuristicFamily nba) nba (w t) dec)
+    (hnred : k ∉ ((heuristicRun nba dec σs w t).pruneCompFam
+      (heuristicFamily nba) nba (w t) dec i).red)
+    (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
+      (heuristicFamily nba) nba (w t) dec σs) k = k)
+    (rIdx : Fin ((heuristicRun nba dec σs w t).comps i).arity)
+    (hrIdx : (((heuristicRun nba dec σs w t).comps i).rank rIdx).val = k)
+    (j : Fin ((heuristicRun nba dec σs w t).comps i).arity)
+    (hj : (rIdx : ℕ) < (j : ℕ))
+    {q : Q} (hq : q ∈ ((heuristicRun nba dec σs w t).comps i).reducedSucc nba j (w t))
+    (j' : Fin ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).arity)
+    (hqj' : q ∈ ((heuristicRun nba dec σs w t).finalCompCFam
+      (heuristicFamily nba) nba (w t) dec σs i).sets j')
+    (hk' : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
+      (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k) :
+    heuristicRankIdx nba dec σs w (t + 1) i k hk' < j' := by
+  classical
+  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let s := heuristicRun nba dec σs w t
+  let x := w t
+  let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
+  have hqprt : q ∈ (extSetup nba).prt i := by
+    have hqQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt := by
+      rw [heuristicRun_succ]
+      exact Set.mem_iUnion.mpr ⟨j', hqj'⟩
+    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1)
+      (by simpa [heuristicRun] using hqQt)
+  obtain ⟨a, ha, haeq, harank⟩ :=
+    heuristicRelocRightChildRankK nba s x i hstd rIdx
+  obtain ⟨b, hb, u, hpEeq, hq_slot, huset⟩ :=
     heuristicChildSlotOfStandard nba s x dec i hstd j hqprt hq
-  have hpE_lt : pE < ps.length := by simpa only [ps] using hpE
-  have hqE : q ∈ (ps[pE]'hpE_lt).s := huset ▸ hq_slot
-  refine core pE hpE_lt ?_ hqE
   have ha2 : a = 2 * (rIdx : ℕ) + 1 := haeq
+  refine heuristicRightCoreOfSlot nba dec σs w i hk_le hnred hfrozen rIdx hrIdx
+    (a := a) (by simpa only [s, x, MComponent.toPreSlice_length] using ha)
+    (by simpa only [s, x, List.get_eq_getElem] using harank) j' hqj' hk' ?_
   rcases hpEeq with h | h
-  · rw [h, ha2]; omega
-  · rw [h, ha2]; omega
+  · exact ⟨b, by rw [h, ha2]; omega, hb, huset ▸ hq_slot⟩
+  · exact ⟨b, by rw [h, ha2]; omega, hb, huset ▸ hq_slot⟩
 
 
 
