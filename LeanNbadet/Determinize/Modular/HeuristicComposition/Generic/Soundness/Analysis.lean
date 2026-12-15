@@ -1383,38 +1383,6 @@ theorem heuristicTrackedRunReach [Fintype Q] {σ : ModularSetup Q}
     · have h : ¬ n + 1 ≤ n := by omega
       simp [h]
 
-/-- A nonempty heuristic-family green set at a step yields a reachable NBA
-    state at the next time. -/
-lemma heuristicGreenFam_reach [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (n : ℕ)
-    (hgreen : ((heuristicRun nba dec σs w n).greenFam
-      (heuristicFamily nba) nba (w n) dec).Nonempty) :
-    ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
-  obtain ⟨a, ha⟩ := hgreen
-  rw [RawState.greenFam_eq] at ha
-  simp only [Set.mem_iUnion] at ha
-  obtain ⟨i, hi⟩ := ha
-  have hfinish : ∀ {q : Q}, q ∈ ((heuristicRun nba dec σs w n).relocCompFam
-      (heuristicFamily nba) nba (w n) i).Qt →
-      ∃ q : Q, BreakpointReach.ReachAt nba w (n + 1) q := by
-    intro q hq
-    have hqfinal : q ∈ ((heuristicRun nba dec σs w (n + 1)).comps i).Qt := by
-      rw [heuristicRun_succ]
-      exact RawState.relocCompFam_Qt_subset_finalCompCFam (heuristicFamily nba)
-        nba (heuristicRun nba dec σs w n) (w n) dec σs i hq
-    refine ⟨q, (hfacts nba).reach dec σs w (n + 1) ?_⟩
-    rw [RawState.mem_tracked]
-    exact Or.inr ⟨i, hqfinal⟩
-  have hslice := (hobl nba i).green_signal_mem_slice
-    (heuristicRun nba dec σs w n) (w n) dec hi
-  obtain ⟨e, he, _her⟩ := List.mem_map.mp hslice
-  have hne : e.s.Nonempty := prune_keeps_nonempty _ e he
-  obtain ⟨q, hq⟩ := hne
-  exact hfinish (q := q) (RawState.pruneCompFam_entry_mem_reloc (heuristicFamily nba) nba
-    (heuristicRun nba dec σs w n) (w n) dec i (by simpa [RawState.pruneCompFam] using he) hq)
-
 /-- **Breakpoint set iteration:** at a nonempty step, the next breakpoint tuple
     is exactly the successor image of the current set, intersected with the
     responsibility set. -/

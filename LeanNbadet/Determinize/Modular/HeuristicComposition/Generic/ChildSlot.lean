@@ -166,20 +166,6 @@ def standardChildSlotSpec :
     intro poolSize nba c x off poolSize' h j b s hs
     simpa only [standardComponentRule] using stepChildSlotRank nba c x off poolSize' h j b s hs
 
-/-- Child-slot shape of the accepting-breakpoint rule. -/
-noncomputable def acceptingBreakpointChildSlotSpec (A : Set Q) :
-    ChildSlotSpec (acceptingBreakpointComponentRule (Q := Q) (Symbol := Symbol) A) where
-  branchCount := 2
-  slotOf := splitSlotOf
-  slot_mem := by
-    intro poolSize nba c x off poolSize' h j q hq
-    simpa only [acceptingBreakpointComponentRule] using
-      stepChildSlotMem nba c x off poolSize' h j hq
-  slot_rank := by
-    intro poolSize nba c x off poolSize' h j b s hs
-    simpa only [acceptingBreakpointComponentRule] using
-      stepChildSlotRank nba c x off poolSize' h j b s hs
-
 /-- Child-slot shape of the deterministic rule: one inherited-rank slot per
 position. -/
 def deterministicChildSlotSpec :
