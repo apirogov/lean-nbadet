@@ -38,7 +38,6 @@ public import LeanNbadet.Determinize.Modular.AnalysisDefs
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructure
-public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Soundness
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.Correctness
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
@@ -89,7 +88,6 @@ public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFamily
 public import LeanNbadet.Determinize.Modular.PoolFrom
 public import LeanNbadet.Determinize.Modular.ProfileFrom
-public import LeanNbadet.Determinize.Modular.ProfileMono
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 public import LeanNbadet.Determinize.Modular.Regime
