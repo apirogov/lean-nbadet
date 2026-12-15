@@ -233,66 +233,31 @@ lemma heuristicMemReducedSuccSameOfMemFinalComp [Fintype Q] (nba : NA.Buchi Q Sy
     (hq : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j')
     (hnotSnew : q ∉ s.SnewFam (heuristicFamily nba) nba x i) :
     ∃ p : Fin (s.comps i).arity, q ∈ (s.comps i).reducedSucc nba p x := by
-  classical
-  let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  by_cases hm : 0 < sl.length
-  · set σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
-      (s.greenFam (heuristicFamily nba) nba x dec) hm
-    have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
-    have hlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
-        = (mergeSlice sl σm).length := by rw [hms]
-    let jg : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length :=
-      ⟨(j' : ℕ), j'.isLt⟩
-    let jm : Fin (mergeSlice sl σm).length := Fin.cast hlen jg
-    have hget : (s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg
-        = (mergeSlice sl σm).get jm := by
-      rw [List.get_eq_getElem, List.get_eq_getElem]
-      exact List.getElem_of_eq hms jg.isLt
-    have hq' : q ∈ ((mergeSlice sl σm).get jm).s := by
-      have hset : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j'
-          = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg).s := rfl
-      rw [hset] at hq
-      rw [hget] at hq
-      exact hq
-    obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp (mergeSlice_entry_s_subset σm jm hq')
-    obtain ⟨b, hqb⟩ := Set.mem_iUnion.mp
-      (prune_slice_entry_s_subset (dec := dec)
-        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice a hqa)
-    let e : PreEntry Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.get b
-    have he_mem : e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice :=
-      List.get_mem _ _
-    have hq_e : q ∈ e.s := hqb
-    rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd] at he_mem
-    rcases List.mem_append.mp he_mem with hmapped | hsnew
-    · obtain ⟨e0, he0, heq⟩ := List.mem_map.mp hmapped
-      have hq0 : q ∈ e0.s := by
-        rw [← heq] at hq_e
-        exact hq_e.1
-      have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
-        simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
-      have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
-          = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
-              s.stepPool hstepb := by
-        rw [RawState.stepCompFam, RawState.stepCompOf, hstd]
-        simp only [standardComponentRule]
-      have he0' : e0 ∈ (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x
-          (s.offset i) s.stepPool hstepb).toPreSlice := by
-        rwa [hstepEq] at he0
-      exact mcomponentStepEntryMemReducedSucc nba (s.comps i) x (s.offset i) s.stepPool
-        hstepb e0 he0' hq0
-    · simp only [List.mem_singleton] at hsnew
-      have hqSnew : q ∈ s.SnewFam (heuristicFamily nba) nba x i := by
-        have h := hsnew ▸ hq_e
-        simpa using h
-      exact absurd hqSnew hnotSnew
-  · have hnil : sl = [] := List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos hm)
-    have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
-      unfold RawState.mergedFam RawState.mergedOf
-      exact dite_eq_right hm
-    have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
-      change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
-      rw [hms]; rfl
-    exact absurd j'.isLt (by omega)
+  refine heuristicMemReducedSuccOfRelocEntry nba s x dec σs i j' hq ?_
+  intro e he_mem hq_e
+  rw [heuristicStandardRelocPreSliceOfRule nba s x i hstd] at he_mem
+  rcases List.mem_append.mp he_mem with hmapped | hsnew
+  · obtain ⟨e0, he0, heq⟩ := List.mem_map.mp hmapped
+    have hq0 : q ∈ e0.s := by
+      rw [← heq] at hq_e
+      exact hq_e.1
+    have hstepb : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
+      simpa [RawState.offset, RawState.rawOffsetNat] using s.stepPool_bound i
+    have hstepEq : s.stepCompFam (heuristicFamily nba) nba x i
+        = MComponent.step (poolSize := s.poolSize) nba (s.comps i) x (s.offset i)
+            s.stepPool hstepb := by
+      rw [RawState.stepCompFam, RawState.stepCompOf, hstd]
+      simp only [standardComponentRule]
+    have he0' : e0 ∈ (MComponent.step (poolSize := s.poolSize) nba (s.comps i) x
+        (s.offset i) s.stepPool hstepb).toPreSlice := by
+      rwa [hstepEq] at he0
+    exact mcomponentStepEntryMemReducedSucc nba (s.comps i) x (s.offset i) s.stepPool
+      hstepb e0 he0' hq0
+  · simp only [List.mem_singleton] at hsnew
+    have hqSnew : q ∈ s.SnewFam (heuristicFamily nba) nba x i := by
+      have h := hsnew ▸ hq_e
+      simpa using h
+    exact absurd hqSnew hnotSnew
 
 end LeanNbadet.Determinize.GenericHeuristic
 

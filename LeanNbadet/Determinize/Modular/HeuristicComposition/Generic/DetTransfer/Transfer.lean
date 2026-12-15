@@ -107,24 +107,6 @@ theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact hdacc
 
 
-/-- **Old-rank deterministic completeness transfer.** -/
-theorem heuristicDetTailCompleteTransferFamOld [Fintype Q]
-    (nba : NA.Buchi Q Symbol)
-        [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol)
-    (i : Fin (extSetup nba).m) (j r : ℕ)
-    (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r)
-    (hgreen_old : ∀ T : ℕ, ∃ n ≥ T,
-      r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
-        ((heuristicRun nba dec σs w n).pruneCompFam
-          (heuristicFamily nba) nba (w n) dec i)).1
-      ∧ r < (heuristicRun nba dec σs w n).poolSize) :
-    ωAcceptor.Accepts nba w := by
-  have hreg := heuristicDetRegimeOfTailCompleteFamOld nba dec σs w i j r hdet hT hgreen_old
-  exact heuristicDetAcceptsOfRegime nba dec σs w i hdet hreg hT.2.2.1
-
-
 /-- A pruned rank slot has a successor component rank equal to its normalized
 rank, without any old-rank or frozenness assumption. -/
 lemma heuristicFinalCompExistsRankShiftOfSlice [Fintype Q]

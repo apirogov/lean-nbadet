@@ -557,18 +557,6 @@ lemma heuristicBreakpointFinalHeadRank [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hval, hr]
 
 
-/-- The rank profile of the tracked accepting run in an arity-one breakpoint
-    tuple, from an arbitrary raw start. -/
-noncomputable def heuristicBreakpointProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (s0 : RawState Q (extSetup nba)) (w : ωSequence Symbol)
-    (j : Fin (extSetup nba).m) {u : ℕ → Q}
-    (hu : ∀ n, u n ∈ ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).Qt)
-    (n : ℕ) : List ℕ :=
-  ((RawState.runFam (heuristicFamily nba) nba dec σs s0 w n).comps j).toRankTuple.rankProfileOf
-    (u n) (hu n)
-
 lemma detRelocCompFamEqStandardOfRule (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol) (j : Fin σ.m)
     (hrule : p.component.ruleOf j = deterministicComponentRule) :

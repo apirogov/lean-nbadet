@@ -842,26 +842,6 @@ lemma heuristicSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [List.get_eq_getElem]
   exact h
 
-/-- The rank-`r` carrier of tuple `i'` at time `t`. -/
-noncomputable def heuristicRankSet [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (t : ℕ) (i' : Fin (extSetup nba).m) (r : ℕ) : Set Q :=
-  ⋃ e : Fin (((heuristicRun nba dec σs w t).pruneCompFam
-      (heuristicFamily nba) nba (w t) dec i').slice.length),
-    if (((heuristicRun nba dec σs w t).pruneCompFam
-      (heuristicFamily nba) nba (w t) dec i').slice.get e).r = r
-      then (((heuristicRun nba dec σs w t).pruneCompFam
-        (heuristicFamily nba) nba (w t) dec i').slice.get e).s
-      else ∅
-
-end LeanNbadet.Determinize.GenericHeuristic
-
-namespace LeanNbadet.Determinize.GenericHeuristic
-open Set Cslib Automata Filter
-variable {Q Symbol : Type*}
-
-
 /-- A non-red old rank of a family tuple survives in the pruned slice. -/
 lemma heuristicExistsSliceEntryOfNred [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -2277,6 +2257,52 @@ theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
       (jj 1) (hj 1) hj0rank htail
 
 
+/-- **Final-component successor through the relocation slice (rule-generic).**
+    A state of a final-component set descends, through the merge and the prune,
+    to an entry of the relocated pre-slice carrying it; the rule then only has
+    to exhibit a reduced successor for *entries* of that slice. -/
+lemma heuristicMemReducedSuccOfRelocEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
+    (s : RawState Q (extSetup nba)) (x : Symbol)
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (i : Fin (extSetup nba).m)
+    (j' : Fin ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)) {q : Q}
+    (hq : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j')
+    (hstep : ∀ e ∈ (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice,
+      q ∈ e.s → ∃ p : Fin (s.comps i).arity, q ∈ (s.comps i).reducedSucc nba p x) :
+    ∃ p : Fin (s.comps i).arity, q ∈ (s.comps i).reducedSucc nba p x := by
+  classical
+  let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
+  by_cases hm : 0 < sl.length
+  · set σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.greenFam (heuristicFamily nba) nba x dec) hm
+    have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
+    have hlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length
+        = (mergeSlice sl σm).length := by rw [hms]
+    let jg : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length :=
+      ⟨(j' : ℕ), j'.isLt⟩
+    let jm : Fin (mergeSlice sl σm).length := Fin.cast hlen jg
+    have hget : (s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg
+        = (mergeSlice sl σm).get jm := by
+      rw [List.get_eq_getElem, List.get_eq_getElem]
+      exact List.getElem_of_eq hms jg.isLt
+    have hq' : q ∈ ((mergeSlice sl σm).get jm).s := by
+      have hset : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j'
+          = ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get jg).s := rfl
+      rw [hset, hget] at hq
+      exact hq
+    obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp (mergeSlice_entry_s_subset σm jm hq')
+    obtain ⟨b, hqb⟩ := Set.mem_iUnion.mp
+      (prune_slice_entry_s_subset (dec := dec)
+        (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice a hqa)
+    exact hstep _ (List.get_mem _ _) hqb
+  · have hms : s.mergedFam (heuristicFamily nba) nba x dec σs i = [] := by
+      unfold RawState.mergedFam RawState.mergedOf
+      exact dite_eq_right hm
+    have har : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity = 0 := by
+      change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = 0
+      rw [hms]; rfl
+    exact absurd j'.isLt (by omega)
 
 
 
