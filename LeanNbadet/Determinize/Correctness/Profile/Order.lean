@@ -52,17 +52,6 @@ lemma kcut_singleton (k x : ℕ) : kcut k [x] = [x] := by
     simp [hxk, List.nil_append]
 
 
-/-- The k-cut of a cons-list: the head either extends the `takeWhile` block
-    (when `< k`) or IS the inclusive boundary (when `≥ k`). -/
-lemma kcut_cons (k : ℕ) (x : ℕ) (p : List ℕ) :
-    kcut k (x :: p) = if x < k then x :: kcut k p else [x] := by
-  unfold kcut
-  simp only [List.takeWhile_cons, List.dropWhile_cons, decide_eq_true_eq]
-  by_cases hx : x < k
-  · rw [ite_eq_left hx, ite_eq_left hx, ite_eq_left hx, List.cons_append]
-  · rw [ite_eq_right hx, ite_eq_right hx, ite_eq_right hx]
-    simp
-
 /-- The head of the k-cut equals the head of the list (for nonempty lists):
     the first element survives either into `takeWhile` or into the boundary. -/
 lemma kcut_head {k : ℕ} {A : List ℕ} (hA : A ≠ []) :
@@ -95,11 +84,5 @@ lemma kcut_ne_nil_of_ne_nil {k : ℕ} {A : List ℕ} (hA : A ≠ []) : kcut k A 
   | cons a t => exact List.cons_ne_nil a t
 
 
-
-/-- `profileLEk` is invariant under replacing the left profile by an equal list. -/
-lemma profileLEk_congr_left {k : ℕ} {a a' b : List ℕ} (h : a = a')
-    (hle : profileLEk k a b) : profileLEk k a' b := by
-  rw [h] at hle
-  exact hle
 
 end LeanNbadet.Determinize.Soundness

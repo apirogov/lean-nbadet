@@ -32,26 +32,6 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- **The tracked-set advance identity:** the successor tuple's tracked set is
-    the successor image of the current tracked set, unioned with the wrongly
-    placed states `Wall`, restricted to the responsibility `prt i`. -/
-lemma finalComp_Qt_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) :
-    (finalComp nba s x dec σs i).Qt =
-      (nba.setImage ((s.comps i).Qt) x
-        ∪ Relocate.Wall σ (mStep nba s x).comps (mStep nba s x).buffer) ∩ σ.prt i := by
-  have h1 : (finalComp nba s x dec σs i).Qt = ((mReloc nba s x).comps i).Qt :=
-    Set.Subset.antisymm (finalComp_Qt_subset nba s x dec σs i)
-      (mReloc_Qt_subset_finalComp nba s x dec σs i)
-  rw [h1]
-  simp only [mReloc, relocate]
-  rw [StepState.relocatedComp_Qt]
-  congr 1
-  congr 1
-  simp only [mStep]
-  exact MComponent.step_Qt nba (s.comps i) x (s.offset i) s.stepPool _
-
 /-- **A non-empty relocated entry is not green:** if a non-empty entry of tuple
     `i`'s relocated pre-slice has rank `r`, then `r ∉ green_i`. -/
 lemma mPruneOf_not_green_of_nonempty_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)

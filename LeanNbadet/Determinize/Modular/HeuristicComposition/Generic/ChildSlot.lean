@@ -69,29 +69,6 @@ def splitSlotOf (j : ℕ) (b : Fin 2) : ℕ := 2 * j + (b : ℕ)
 @[simp] lemma splitSlotOf_one (j : ℕ) : splitSlotOf j 1 = 2 * j + 1 := by
   simp [splitSlotOf]
 
-/-- The left child at flat position `2 * j` is the left (accepting) child. -/
-lemma stepSplit_two_mul {poolSize : ℕ} (c : MComponent Q poolSize) (j : Fin c.arity) :
-    c.stepSplit ⟨2 * (j : ℕ), by have := j.isLt; omega⟩ = (j, 0) := by
-  apply finProdFinEquiv.injective
-  change finProdFinEquiv (finProdFinEquiv.symm
-      (⟨2 * (j : ℕ), by have := j.isLt; omega⟩ : Fin (c.arity * 2))) = _
-  rw [Equiv.apply_symm_apply]
-  apply Fin.ext
-  simp [finProdFinEquiv]
-
-/-- The right child at flat position `2 * j + 1` is the right (non-accepting)
-child. -/
-lemma stepSplit_two_mul_add_one {poolSize : ℕ} (c : MComponent Q poolSize)
-    (j : Fin c.arity) :
-    c.stepSplit ⟨2 * (j : ℕ) + 1, by have := j.isLt; omega⟩ = (j, 1) := by
-  apply finProdFinEquiv.injective
-  change finProdFinEquiv (finProdFinEquiv.symm
-      (⟨2 * (j : ℕ) + 1, by have := j.isLt; omega⟩ : Fin (c.arity * 2))) = _
-  rw [Equiv.apply_symm_apply]
-  apply Fin.ext
-  simp [finProdFinEquiv]
-  omega
-
 /-- Child-slot shape of a rule whose step is the standard left/right split. -/
 lemma stepChildSlotMem (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     (c : MComponent Q poolSize) (x : Symbol) (off poolSize' : ℕ)

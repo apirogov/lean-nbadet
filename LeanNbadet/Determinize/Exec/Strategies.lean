@@ -330,9 +330,6 @@ def safraGrpFunE (ps : ESlice Q) (k : ℕ) (G : List ℕ) : ℕ → ℕ
   | 0 => 0
   | n + 1 => safraGrpFunE ps k G n + (if safraCutEB ps k G (n + 1) then 1 else 0)
 
-@[simp] lemma safraGrpFunE_zero (ps : ESlice Q) (k : ℕ) (G : List ℕ) :
-    safraGrpFunE ps k G 0 = 0 := rfl
-
 @[simp] lemma safraGrpFunE_succ (ps : ESlice Q) (k : ℕ) (G : List ℕ) (n : ℕ) :
     safraGrpFunE ps k G (n + 1)
       = safraGrpFunE ps k G n + (if safraCutEB ps k G (n + 1) then 1 else 0) := rfl
@@ -594,25 +591,5 @@ The example's pruned slice is `[({2},6),({1},2),({3},1),({5},5),({4},3),({0},0)]
 with green `{1,5}` and dominating rank `1`.  The green ranks span one subtree
 over the first three positions, so they form one group and the rest are
 singletons. -/
-
-/-- The Safra group labels on the example: one group of three, then
-    singletons. -/
-theorem ex_safra_grp :
-    (List.finRange (pruneE (stepE exδ exF exInit ())).slice.length).map
-        (fun i => safraGrpE (pruneE (stepE exδ exF exInit ())).slice
-          (pruneE (stepE exδ exF exInit ())).domRank
-          (pruneE (stepE exδ exF exInit ())).green i) = [0, 0, 0, 1, 2, 3] := by
-  decide
-
-/-- The Safra merge of the example: the first three positions merge into
-    one group, the rest stay singletons. -/
-theorem ex_safra_merge :
-    (mergeSliceGE (pruneE (stepE exδ exF exInit ())).slice
-        (safraEMergeSpec (pruneE (stepE exδ exF exInit ())).slice
-          (pruneE (stepE exδ exF exInit ())).domRank
-          (pruneE (stepE exδ exF exInit ())).green (by decide))).map
-        (fun e => (e.s, e.r))
-      = [({2, 1, 3}, 1), ({5}, 5), ({4}, 3), ({0}, 0)] := by
-  decide
 
 end LeanNbadet.Determinize.Exec

@@ -218,31 +218,6 @@ theorem hmono_step_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [← h_at_n] at h_pos_mono
   exact profileLEk_trans k h_step_mono h_pos_mono
 
-/-- **Arbitrary-start iterated global profile monotonicity.** -/
-theorem hmono_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (σ : ModularSetup Q) (σs : MergeStrategy Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hQs : u 0 ∈ s0.Qs)
-    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (k N : ℕ)
-    (hstep : ∀ n p, u (n + 1) ∈ MComponent.reducedSucc nba
-        ((mRun nba σs dec s0 w n).comps i) p (w n) →
-      profileLEk k
-        (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
-        (RankTuple.rankProfile ((mRun nba σs dec s0 w n).comps i).toRankTuple p)) :
-    ∀ m, profileLEk k
-      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (N + m))
-      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt N) := by
-  intro m
-  induction m with
-  | zero => exact Or.inr rfl
-  | succ m ih =>
-    exact profileLEk_trans k
-      (hmono_step_global_from nba σ σs dec s0 w u i hQs hinit hrun hprt k (N + m)
-        (hstep (N + m))) ih
-
 /-- **Arbitrary-start pruned-slice positivity.** -/
 lemma stepRegime_hlen_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)

@@ -6,7 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.PluginFinal
+public import LeanNbadet.Determinize.Modular.PluginCore
+public import LeanNbadet.Automata.Dpa
 
 /-!
 # Per-tuple component-rule dispatch for the modular plugin core
@@ -18,7 +19,7 @@ the tuple index, while the unmanaged store stays global.
 This file is the additive generic layer for that interface.  A
 `ComponentRuleFamily` maps `Fin σ.m` to component rules and a `PluginFamily`
 pairs such a family with one `StoreRule`.  The executable core is the exact
-counterpart of `RawState`/`PluginFinal`, with `p.component.ruleOf i` replacing
+counterpart of `RawState`/`PluginCore`, with `p.component.ruleOf i` replacing
 the single global `p.component` at tuple `i`.  `PluginFamily.ofPlugin` embeds
 every existing `Plugin` as a constant family, and the `*_ofPlugin` lemmas show
 that the whole layer projects back to the existing one.
@@ -61,31 +62,7 @@ namespace PluginFamily
 
 variable {σ : ModularSetup Q}
 
-/-- The constant family induced by a `Plugin`: every tuple uses the plugin's
-    single component rule, and the store rule is unchanged. -/
-def ofPlugin (p : Plugin Q Symbol) : PluginFamily Q Symbol σ where
-  component := { ruleOf := fun _ => p.component }
-  store := p.store
-
-@[simp] lemma ofPlugin_ruleOf (p : Plugin Q Symbol) (i : Fin σ.m) :
-    (PluginFamily.ofPlugin (σ := σ) p).component.ruleOf i = p.component := rfl
-
-@[simp] lemma ofPlugin_store (p : Plugin Q Symbol) :
-    (PluginFamily.ofPlugin (σ := σ) p).store = p.store := rfl
-
 end PluginFamily
-
-/-- The constant deterministic component family: every tuple uses
-    `deterministicComponentRule`. -/
-noncomputable def deterministicFamily (σ : ModularSetup Q) :
-    ComponentRuleFamily Q Symbol σ :=
-  ⟨fun _ => deterministicComponentRule⟩
-
-/-- The deterministic per-tuple plugin family with an empty store. -/
-noncomputable def deterministicPluginFamily (σ : ModularSetup Q) :
-    PluginFamily Q Symbol σ where
-  component := deterministicFamily σ
-  store := emptyStoreRule
 
 namespace RawState
 
@@ -273,12 +250,6 @@ noncomputable def prioFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
   exact let k := s.mKFam p nba x dec
     if k ∈ s.greenFam p nba x dec then 2 * k + 2 else 2 * k + 1
 
-/-- Alias for the faithful priority, retained for the legacy plugin packaging. -/
-noncomputable abbrev prioFam [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ :=
-  s.prioFamFaithful p nba x dec
-
 /-- The global dominating rank is at most any event rank. -/
 lemma mKFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
@@ -323,21 +294,6 @@ lemma allRanksFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
     s.allRanksFam p nba x dec σs = allRanksOf (s.mergedFam p nba x dec σs) := rfl
-
-/-- The final raw component after global reranking. -/
-noncomputable def finalCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) : RawComp Q :=
-  finalCompOf (s.mergedFam p nba x dec σs) (s.allRanksFam p nba x dec σs) i
-
-/-- The family-generic raw transition. -/
-noncomputable def transitionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    FinalState Q σ :=
-  transitionOf (s.allRanksFam p nba x dec σs).length
-    (fun i => s.finalCompFam p nba x dec σs i) (s.relocStateFam p nba x).store
 
 /-! ## Merge facts for the proof-carrying family component -/
 
@@ -405,13 +361,6 @@ noncomputable def finalCompCFam [Fintype Q] (p : PluginFamily Q Symbol σ)
   finalCompCOf (s.mergedFam p nba x dec σs)
     (fun i => s.mergedRanksNodupFam p nba x dec σs i)
     (fun i => s.mergedPairwiseDisjointFam p nba x dec σs i) i
-
-@[simp] lemma finalCompCFam_toPreSlice [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    (s.finalCompCFam p nba x dec σs i).toPreSlice
-      = (s.finalCompFam p nba x dec σs i).entries := rfl
 
 /-- A family merged rank comes from the relocated component's rank set. -/
 lemma mergedFam_rank_mem_reloc [Fintype Q] (p : PluginFamily Q Symbol σ)
@@ -487,34 +436,6 @@ end RawState
 
 /-! ## Family DPA -/
 
-/-- The family-generic plugin DPA: per-tuple component rules, the global store
-    rule, the family priority, and the family initial raw state. -/
-noncomputable def pluginDPAFam [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) :
-    DPA (RawState Q σ) Symbol where
-  tr := fun s x => s.finalStepFam p nba x dec σs
-  start := RawState.initFam p.store nba σ
-  prio := fun s x => s.prioFam p nba x dec
-
-@[simp] theorem pluginDPAFam_run_apply [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
-    (pluginDPAFam p nba dec σs).run w n
-      = RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [DA.run_succ, RawState.runFam_succ, ih]; rfl
-
-@[simp] theorem pluginDPAFam_prioSeq [Fintype Q] (p : PluginFamily Q Symbol σ)
-    (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
-    (pluginDPAFam p nba dec σs).prioSeq w n
-      = (RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n).prioFam
-          p nba (w n) dec := by
-  rw [DPA.prioSeq, pluginDPAFam_run_apply]
-  rfl
-
 /-! ## Constant-family projection
 
 Every existing `Plugin` is the constant family `PluginFamily.ofPlugin p`.  The
@@ -525,177 +446,9 @@ namespace RawState
 
 variable {σ : ModularSetup Q} (s : RawState Q σ)
 
-@[simp] lemma initFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol) :
-    RawState.initFam p.store nba σ = RawState.init p nba σ := rfl
-
-@[simp] lemma stepCompFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (i : Fin σ.m) :
-    s.stepCompFam (PluginFamily.ofPlugin p) nba x i = s.stepComp p nba x i := rfl
-
-@[simp] lemma stepStoreFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) :
-    s.stepStoreFam (PluginFamily.ofPlugin p) nba x = s.stepStore p nba x := rfl
-
-@[simp] lemma WiFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (i : Fin σ.m) :
-    s.WiFam (PluginFamily.ofPlugin p) nba x i = s.Wi p nba x i := rfl
-
-@[simp] lemma WallFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) :
-    s.WallFam (PluginFamily.ofPlugin p) nba x = s.Wall p nba x := rfl
-
-@[simp] lemma SnewFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (i : Fin σ.m) :
-    s.SnewFam (PluginFamily.ofPlugin p) nba x i = s.Snew p nba x i := rfl
-
-@[simp] lemma relocCompStoreFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (i : Fin σ.m) :
-    s.relocCompStoreFam (PluginFamily.ofPlugin p) nba x i
-      = s.relocCompStore p nba x i := rfl
-
-@[simp] lemma relocCompFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) (i : Fin σ.m) :
-    s.relocCompFam (PluginFamily.ofPlugin p) nba x i
-      = s.relocComp p nba x i := rfl
-
-@[simp] lemma relocStateFam_ofPlugin (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (x : Symbol) :
-    s.relocStateFam (PluginFamily.ofPlugin p) nba x = s.relocState p nba x := rfl
-
-@[simp] lemma pruneCompFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) :
-    s.pruneCompFam (PluginFamily.ofPlugin p) nba x dec i
-      = s.pruneComp p nba x dec i := rfl
-
-@[simp] lemma greenFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    s.greenFam (PluginFamily.ofPlugin p) nba x dec
-      = s.green p nba x dec := rfl
-
-@[simp] lemma redFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    s.redFam (PluginFamily.ofPlugin p) nba x dec
-      = s.red p nba x dec := rfl
-
-@[simp] lemma eventsFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    s.eventsFam (PluginFamily.ofPlugin p) nba x dec
-      = s.events p nba x dec := rfl
-
-@[simp] lemma mKFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    s.mKFam (PluginFamily.ofPlugin p) nba x dec
-      = s.mK p nba x dec := rfl
-
-@[simp] lemma prioFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    s.prioFam (PluginFamily.ofPlugin p) nba x dec
-      = s.prio p nba x dec := rfl
-
-@[simp] lemma mergedFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    s.mergedFam (PluginFamily.ofPlugin p) nba x dec σs i
-      = s.merged p nba x dec σs i := rfl
-
-@[simp] lemma allRanksFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    s.allRanksFam (PluginFamily.ofPlugin p) nba x dec σs
-      = s.allRanks p nba x dec σs := rfl
-
-@[simp] lemma finalCompFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    s.finalCompFam (PluginFamily.ofPlugin p) nba x dec σs i
-      = s.finalComp p nba x dec σs i := rfl
-
-@[simp] lemma finalCompCFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (i : Fin σ.m) :
-    s.finalCompCFam (PluginFamily.ofPlugin p) nba x dec σs i
-      = s.finalCompC p nba x dec σs i := rfl
-
-@[simp] lemma transitionFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    s.transitionFam (PluginFamily.ofPlugin p) nba x dec σs
-      = s.transition p nba x dec σs := rfl
-
-@[simp] lemma finalStepFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol)
-    (nba : NA.Buchi Q Symbol) (x : Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) :
-    s.finalStepFam (PluginFamily.ofPlugin p) nba x dec σs
-      = s.finalStep p nba x dec σs := rfl
-
-lemma runFam_ofPlugin [Fintype Q] (p : Plugin Q Symbol) (nba : NA.Buchi Q Symbol)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (s0 : RawState Q σ) (w : ωSequence Symbol) (n : ℕ) :
-    runFam (PluginFamily.ofPlugin p) nba dec σs s0 w n
-      = run p nba dec σs s0 w n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [runFam_succ, run_succ, ih, finalStepFam_ofPlugin]
-
 end RawState
 
 
-
-/-- Thesis accepting-SCC breakpoint family: every tuple uses the breakpoint
-    rule with background set `A`, and the store keeps all (rejecting and
-    background) states.  The intended setup has a single tuple responsible for
-    `A`, the union of all accepting SCCs, so this is the combined accepting /
-    rejecting heuristic of opt:489–515. -/
-noncomputable def acceptingBreakpointFamily (σ : ModularSetup Q) (A : Set Q) :
-    PluginFamily Q Symbol σ where
-  component := ⟨fun _ => acceptingBreakpointComponentRule A⟩
-  store := backgroundStoreRule Set.univ
-
-@[simp] lemma acceptingBreakpointFamily_ruleOf (σ : ModularSetup Q) (A : Set Q)
-    (i : Fin σ.m) :
-    (acceptingBreakpointFamily (Symbol := Symbol) σ A).component.ruleOf i
-      = acceptingBreakpointComponentRule A := rfl
-
-@[simp] lemma acceptingBreakpointFamily_store (σ : ModularSetup Q) (A : Set Q) :
-    (acceptingBreakpointFamily (Symbol := Symbol) σ A).store
-      = backgroundStoreRule (Set.univ : Set Q) := rfl
-
-
-/-- Intended per-tuple accepting-SCC breakpoint family: tuple `i0` uses the
-    breakpoint rule for `A`; every other tuple uses the standard rule.  The
-    store is the all-state background store. -/
-noncomputable def breakpointWithStandardFamily (σ : ModularSetup Q) (i0 : Fin σ.m)
-    (A : Set Q) : PluginFamily Q Symbol σ where
-  component := ⟨fun j =>
-    if j = i0 then acceptingBreakpointComponentRule A else standardComponentRule⟩
-  store := backgroundStoreRule (Set.univ : Set Q)
-
-@[simp] lemma breakpointWithStandardFamily_ruleOf_self (σ : ModularSetup Q)
-    (i0 : Fin σ.m) (A : Set Q) :
-    (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).component.ruleOf i0
-      = acceptingBreakpointComponentRule A := by
-  simp [breakpointWithStandardFamily]
-
-@[simp] lemma breakpointWithStandardFamily_ruleOf_ne (σ : ModularSetup Q)
-    (i0 j : Fin σ.m) (A : Set Q) (h : j ≠ i0) :
-    (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).component.ruleOf j
-      = standardComponentRule := by
-  simp [breakpointWithStandardFamily, h]
-
-@[simp] lemma breakpointWithStandardFamily_store (σ : ModularSetup Q)
-    (i0 : Fin σ.m) (A : Set Q) :
-    (breakpointWithStandardFamily (Symbol := Symbol) σ i0 A).store
-      = backgroundStoreRule (Set.univ : Set Q) := rfl
 
 /-- The family DPA with the thesis-faithful parity encoding. -/
 noncomputable def pluginDPAFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)

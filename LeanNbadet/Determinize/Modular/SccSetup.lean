@@ -8,7 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.PluginFinal
+public import LeanNbadet.Determinize.Modular.PluginCore
 
 /-!
 # Rejecting- and accepting-SCC setup data
@@ -77,37 +77,6 @@ lemma activeSCCSetup_covers [Fintype Q] (nba : NA.Buchi Q Symbol) :
 
 
 
-/-- The deterministic rule marks a rank green exactly when its pruned set
-    contains an accepting state. -/
-@[simp] lemma deterministicComponentRule_signals (nba : NA.Buchi Q Symbol)
-    (pr : PruneResult Q) :
-    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).signals nba pr
-      = ({r : ℕ | ∃ e ∈ pr.slice, e.r = r ∧ ∃ q ∈ e.s, q ∈ nba.accept}, pr.red) := rfl
-
-
-/-- The breakpoint rule marks every surviving pruned rank green. -/
-@[simp] lemma deterministicComponentRule_relocate {poolSize : ℕ}
-    (c : MComponent Q poolSize) (wrong incoming : Set Q)
-    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
-    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
-    (hin : Disjoint incoming c.Qt) :
-    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).relocate c wrong incoming
-        freshRank poolSize' hfresh hle hpoolFresh hin
-      = standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin := rfl
-
-
-/-- The breakpoint rule uses the standard relocation on the managed tuple. -/
-@[simp] lemma deterministicComponentRule_relocateStore {poolSize : ℕ}
-    (c : MComponent Q poolSize) (wrong incoming store : Set Q)
-    (freshRank poolSize' : ℕ) (hfresh : freshRank < poolSize')
-    (hle : poolSize ≤ poolSize') (hpoolFresh : poolSize ≤ freshRank)
-    (hin : Disjoint incoming c.Qt) :
-    (deterministicComponentRule (Q := Q) (Symbol := Symbol)).relocateStore c wrong
-        incoming store freshRank poolSize' hfresh hle hpoolFresh hin
-      = (standardRelocate c wrong incoming freshRank poolSize' hfresh hle hpoolFresh hin,
-          ∅, ∅) := rfl
-
-
 /-- An active responsibility contains only non-rejecting SCC states. -/
 lemma activeSCCSetup_prt_subset_nonrejecting [Fintype Q] (nba : NA.Buchi Q Symbol)
     (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) :
@@ -116,11 +85,6 @@ lemma activeSCCSetup_prt_subset_nonrejecting [Fintype Q] (nba : NA.Buchi Q Symbo
   intro q hq
   exact hq.1
 
-
-
-/-- An SCC is accepting when all its states are accepting. -/
-def AcceptingSCC (nba : NA.Buchi Q Symbol) (c : NbaSCC nba) : Prop :=
-  ∀ q : Q, (q : NbaSCC nba) = c → q ∈ nba.accept
 
 
 /-- Non-rejecting SCCs as a subtype. -/
@@ -136,15 +100,6 @@ noncomputable def extActiveIndex [Fintype Q] (nba : NA.Buchi Q Symbol)
 noncomputable def extBufferIndex [Fintype Q] (nba : NA.Buchi Q Symbol) :
     Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) + 1) :=
   ⟨Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba), by omega⟩
-
-@[simp] lemma extActiveIndex_val [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (i : Fin (Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba))) :
-    (extActiveIndex nba i).val = i.val := rfl
-
-@[simp] lemma extBufferIndex_val [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    (extBufferIndex nba).val = Fintype.card (ActiveSCC (Q := Q) (Symbol := Symbol) nba) := rfl
-
-
 
 /-- The extended all-SCC setup with the active tuples first and one final buffer
     tuple containing all rejecting states. -/

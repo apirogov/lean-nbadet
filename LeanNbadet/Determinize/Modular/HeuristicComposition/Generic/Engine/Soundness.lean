@@ -547,20 +547,6 @@ lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨M, hM⟩ := (analysis i).tailSound dec σs w N hstart hrun hinf hprt
   exact ⟨i, M, hM⟩
 
-/-- **NBA-to-DPA inclusion (family, all mixed SCCs included):** the heuristic
-    DPA accepts every word accepted by the NBA. -/
-lemma heuristicDPAFam_accepts_of_nba [Fintype Q] (nba : NA.Buchi Q Symbol)
-    [heuristicData : HeuristicData Q Symbol nba]
-    (analysis : ∀ i : Fin (extSetup nba).m,
-      RuleAnalysis nba (extSetup nba) (heuristicFamily nba) i)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) :
-    ωAcceptor.Accepts nba w →
-      ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w := by
-  rintro ⟨u, ⟨hstart, hrun⟩, hinf⟩
-  obtain ⟨i, N, hS⟩ := heuristicSoundAnalysisAll nba analysis dec σs w hstart hrun hinf
-  exact pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS
-
 /-- **Priority floor gives the event-rank bound (family).** -/
 lemma le_mKFam_of_prioFamFaithful_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]

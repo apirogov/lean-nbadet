@@ -1031,36 +1031,6 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 
 
-/-- **The rank-`k` entry (`e_k` construction, modular σ_lt_pool part 1):** from
-    `domRank = k` and `k ∈ red` (tuple `i`), produce a rank-`k` relocated entry
-    `e_k` — the right child of some `j₀`, with `e_k.r = rank j₀ = k`, which is
-    **empty** (`mReloc_rank_k_entry_empty`). -/
-lemma mRun_k_never_redσ_ek (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (s0 : MacroState Q σ) (i : Fin σ.m) (k n : ℕ)
-    (hklt : k < (mRun nba σs dec (s0) w n).poolSize)
-    (hdom_eq : (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).domRank = k)
-    (hk_red : k ∈ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).red) :
-    ∃ (e_k : PreEntry Q) (j₀ : Fin ((mRun nba σs dec (s0) w n).comps i).arity),
-      e_k ∈ ((mReloc nba (mRun nba σs dec (s0) w n) (w n)).comps i).toPreSlice ∧
-      (e_k.s = (MComponent.rightChild nba ((mRun nba σs dec (s0) w n).comps i) j₀ (w n)
-          \ Relocate.Wi σ (mStep nba (mRun nba σs dec (s0) w n) (w n)).comps i)) ∧
-      (e_k.r = (((mRun nba σs dec (s0) w n).comps i).rank j₀ : ℕ)) ∧
-      (e_k.r = k) ∧ ¬ e_k.s.Nonempty := by
-  obtain ⟨h_hat, _⟩ := (red_iff ((mReloc nba (mRun nba σs dec (s0) w n)
-    (w n)).comps i).toPreSlice k).mp hk_red
-  obtain ⟨e_k, he_k, hr_k⟩ := imgAlphaHat_rank_of_entry ((mReloc nba (mRun nba σs dec
-    (s0) w n) (w n)).comps i).toPreSlice k h_hat
-  have he_k_pool : e_k.r < (mRun nba σs dec (s0) w n).poolSize := by
-    rw [hr_k]; exact hklt
-  obtain ⟨j₀, hj₀s, hj₀r⟩ := mReloc_rank_lt_pool_is_rightChild nba σ
-    (mRun nba σs dec (s0) w n) (w n) i e_k he_k he_k_pool
-  have h_empty := mReloc_rank_k_entry_empty nba σ (mRun nba σs dec (s0) w n)
-    (w n) dec i k hdom_eq hk_red e_k he_k hr_k
-  exact ⟨e_k, j₀, he_k, hj₀s, hj₀r, hr_k, h_empty⟩
-
-
-
 /-- **The run's successor entry (`e*` construction, modular σ_lt_pool part 2):**
     the run's successor `u (n+1)` lies in a left/right child of some `p ≤ pos`;
     that child's relocated pre-slice entry `e*` (slot `2p` / `1+2p`) is nonempty
@@ -1412,68 +1382,6 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hm h_rho_pruned_ns h_gt B
     hB_slot_lt hB_r (pos_i : ℕ) hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le
     h_slot' h_case2 h_res
-
-
-/-- **`k_never_redσ` (modular wrapper):** for every `j ≥ i₀`, `k` cannot be a red
-    rank of the pruned step. Case `k = poolSize` dies via `kcutLast < k`
-    (`rankProfile_kcutLast_lt_of_rank_lt`) contradicting `h_step3_4`; case
-    `k < poolSize` is `mRun_k_never_redσ_lt_pool`. -/
-lemma mRun_k_never_redσ (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (s0 : MacroState Q σ) (hQs : u 0 ∈ s0.Qs)
-    (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
-    (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
-    (hm_ev : ∀ j ≥ i₀,
-      0 < (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).slice.length)
-    (hstable_ev : ∀ j ≥ i₀,
-      profileEqk k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j)
-      (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (j + 1)))
-    (hdom_ev : ∀ j ≥ i₀,
-      k ≤ (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).domRank)
-    (hpool_ev : ∀ j ≥ i₀, k ≤ (mRun nba σs dec (s0) w j).poolSize)
-    (h_step3_4_ev : ∀ j ≥ i₀,
-      k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j))
-    (hdense_ev : ∀ j ≥ i₀, ∀ v : ℕ, v < k →
-      v ∈ allRanks nba (mRun nba σs dec (s0) w j) (w j) dec σs)
-    (hdom_mK_ev : ∀ j ≥ i₀, k ≤ mK nba (mRun nba σs dec (s0) w j) (w j) dec) :
-    ∀ j ≥ i₀,
-      (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).domRank = k →
-      k ∈ (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).red → False := by
-  intro j hj hdom_eq hk_red
-  by_cases hkpool : k = (mRun nba σs dec (s0) w j).poolSize
-  · exfalso
-    obtain ⟨pos_i, _hidx, h_at'⟩ :=
-      profileAtGlobalFrom_eq_rankProfile nba σ σs dec s0 w u i hQs hinit hrun hprt j
-    have hlt :
-        kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j) < k := by
-      rw [h_at']
-      have hri : ((((mRun nba σs dec (s0) w j).comps i).toRankTuple).rank pos_i : ℕ) < k :=
-        by rw [hkpool]; exact Fin.isLt _
-      exact RankTuple.rankProfile_kcutLast_lt_of_rank_lt
-        (c := ((mRun nba σs dec (s0) w j).comps i).toRankTuple) pos_i hri
-    have h34 := h_step3_4_ev j hj
-    omega
-  · have hklt : k < (mRun nba σs dec (s0) w j).poolSize := by
-      have := hpool_ev j hj; omega
-    have h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).slice.map
-        (·.r) :=
-      ((red_iff (dec := dec)
-        ((mReloc nba (mRun nba σs dec (s0) w j) (w j)).comps i).toPreSlice k).mp hk_red).2
-    obtain ⟨_, j₀, _, _, he_k_r, h4, _⟩ :=
-      mRun_k_never_redσ_ek nba σ σs dec w s0 i k j hklt hdom_eq hk_red
-    have hrank_j₀ : (((mRun nba σs dec (s0) w j).comps i).rank j₀ : ℕ) = k :=
-      he_k_r.symm.trans h4
-    have hk_not_allRanks : k ∉ allRanks nba (mRun nba σs dec (s0) w j)
-        (w j) dec σs := by
-      rw [← hrank_j₀]
-      exact k_not_mem_allRanks_of_red nba σ σs dec _ _ i j₀ (by
-        rw [hrank_j₀]
-        exact h_hat_not)
-    exact mRun_k_never_redσ_lt_pool nba σ σs dec w u i s0 hQs hinit hrun hprt k j
-      (hm_ev j hj) (hdom_ev j hj) (hdom_mK_ev j hj) (hpool_ev j hj) (h_step3_4_ev j hj)
-      (hstable_ev j hj) (hdense_ev j hj) h_hat_not hk_not_allRanks
 
 
 /-- **Global `k`-never-red engine:** a red event in any tuple disappears from

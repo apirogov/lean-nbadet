@@ -378,33 +378,4 @@ lemma aux_anti_bounded_stabilizes (f : ℕ → ℕ) (lo hi : ℕ)
       exact aux_anti_bounded_stabilizes f (lo + 1) hi hanti hlo' hhi
   termination_by hi - lo
 
-/-- **Phase 3:** If `k` is the smallest value appearing infinitely often in an
-    ℕ-sequence `f` (i.e., `∀ p < k, ¬ ∃ᶠ f = p`), then eventually `k ≤ f i`.
-
-    Standard fact: `domRank < k` only finitely often → `domRank ≥ k` eventually.
-    Proof: `f i < k ↔ ∃ p < k, f i = p`; commute `∃ᶠ` past the finite `∃ p < k`
-    (`frequently_exists_iff` + `Set.finite_Iio`); then `not_frequently` +
-    `eventually_atTop`. -/
-lemma frequently_le_min_eventually_ge {f : ℕ → ℕ} {k : ℕ}
-    (hmin : ∀ p < k, ¬ ∃ᶠ i in Filter.atTop, f i = p) :
-    ∃ i₀, ∀ i ≥ i₀, k ≤ f i := by
-  -- f i < k ↔ ∃ p ∈ Finset.range k, f i = p
-  have h_lt_iff : ∀ i, f i < k ↔ ∃ p ∈ Finset.range k, f i = p := by
-    intro i
-    constructor
-    · intro hlt; exact ⟨f i, Finset.mem_range.mpr hlt, rfl⟩
-    · rintro ⟨p, hp, heq⟩; subst heq; exact Finset.mem_range.mp hp
-  -- ¬ ∃ᶠ i, f i < k  (from hmin via frequently_exists_finset)
-  have h_not_freq_lt : ¬ ∃ᶠ i in Filter.atTop, f i < k := by
-    intro h_freq
-    have h_freq' : ∃ᶠ i in Filter.atTop, ∃ p ∈ Finset.range k, f i = p :=
-      h_freq.mono fun i hi => (h_lt_iff i).mp hi
-    obtain ⟨p, hp, hfp⟩ := (Filter.frequently_exists_finset (Finset.range k)).mp h_freq'
-    exact hmin p (Finset.mem_range.mp hp) hfp
-  -- ∀ᶠ i, k ≤ f i  (from not_frequently + Nat.le_of_not_lt)
-  have h_ev : ∀ᶠ i in Filter.atTop, k ≤ f i :=
-    (Filter.not_frequently.mp h_not_freq_lt).mono fun _ hi => Nat.le_of_not_lt hi
-  exact Filter.eventually_atTop.mp h_ev
-
-
 end LeanNbadet.Determinize.Soundness

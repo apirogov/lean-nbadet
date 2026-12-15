@@ -79,35 +79,6 @@ theorem determinizeE_accepts_iff [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q S
       ↔ ωAcceptor.Accepts nba w :=
   ⟨determinizeE_complete nba hne htotal w, fun h => determinizeE_accepts nba htotal w h⟩
 
-/-- **Executable Safra determinization is complete.** -/
-theorem determinizeSafra_complete [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (hacc : ωAcceptor.Accepts
-      (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba)) w) :
-    ωAcceptor.Accepts nba w :=
-  determinizeG_complete nba (safraEMergeStrategy Q) (safraStrategy Q) strategyCorr_safra
-    hne htotal w hacc
-
-/-- **Executable max-collapse determinization is complete.** -/
-theorem determinizeMaxCollapse_complete [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol)
-    (hacc : ωAcceptor.Accepts
-      (determinizeG nba (maxCollapseEMergeStrategy (Q := Q)) (startSlice nba)
-        (startSlice_rank_lt nba)) w) :
-    ωAcceptor.Accepts nba w :=
-  determinizeG_complete nba (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
-    strategyCorr_maxCollapse hne htotal w hacc
-
-
-
 /-- **Language equality for the identity executable DPA** (`thm:muller-schupp`,
     det:453; `thm:det_correctness`, det:1308–1313). -/
 theorem determinizeE_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
@@ -132,34 +103,6 @@ theorem determinizeG_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
       = ωAcceptor.language nba := by
   ext w
   exact determinizeG_accepts_iff_any nba σs σsAbs hσ w hne htotal
-
-/-- **Language equality for the executable Safra determinization**
-    (`prp:emulate-safra`, det:1289–1294). -/
-theorem determinizeSafra_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ωAcceptor.language
-        (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba))
-      = ωAcceptor.language nba :=
-  determinizeG_language nba (safraEMergeStrategy Q) (safraStrategy Q) strategyCorr_safra
-    hne htotal
-
-/-- **Language equality for the executable max-collapse determinization**
-    (det:1262–1265). -/
-theorem determinizeMaxCollapse_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ωAcceptor.language
-        (determinizeG nba (maxCollapseEMergeStrategy (Q := Q)) (startSlice nba)
-          (startSlice_rank_lt nba))
-      = ωAcceptor.language nba :=
-  determinizeG_language nba (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
-    strategyCorr_maxCollapse hne htotal
-
 
 /-- The bounded valid states, the finite carrier of the size-bounded DPA. -/
 abbrev VState (Q : Type*) (n : ℕ) :=
@@ -338,32 +281,6 @@ theorem exists_finite_dpa_all {Q : Type u} {Symbol : Type v} [Finite Q]
       exact ⟨_, inferInstance, ⟨B.start⟩, B, hB⟩
   · obtain ⟨B, hB⟩ := exists_finite_dpa_emptyStart nba hne
     exact ⟨PUnit, inferInstance, ⟨⟨⟩⟩, B, hB⟩
-
-
-/-- **The executable DPA's priorities are bounded by `4|Q| + 3`.**  A direct
-    corollary of `prune_priority_le`: every reachable macro state has
-    `poolSize = arity ≤ |Q|` (the initial one has `poolSize = 1`). -/
-theorem determinizeE_prioSeq_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (n : ℕ) :
-    (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
-      ≤ 4 * Fintype.card Q + 3 := by
-  rw [prioSeq_eq_pipeline nba htotal hne w n]
-  refine prune_priority_le nba ((macroStateSeqσ nba (identityMergeStrategy Q)
-    (initialMacroState nba hne) w (htrans_of_total nba htotal w)) n).comp (w n) ?_
-  rcases n with _ | m
-  · change (initialMacroState nba hne).poolSize ≤ Fintype.card Q
-    rw [initialMacroState_poolSize]
-    have hcard : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨hne.choose⟩
-    simp only [startSlice, List.length_cons, List.length_nil]
-    omega
-  · rw [← macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
-      (initialMacroState nba hne) w (htrans_of_total nba htotal w) (m + 1) (by omega)]
-    exact Component.arity_le_card _
-
 
 
 /-! ## Size bounds

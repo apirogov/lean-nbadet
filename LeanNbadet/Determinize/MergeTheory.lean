@@ -514,23 +514,6 @@ lemma mergedEntry_rank_le_of_grp' {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps
     (mergedEntry ps σ j).r ≤ (ps[i]'i.isLt).r :=
   Nat.sInf_le ⟨i, hij, rfl⟩
 
-/-- **The σ-general rank bridge (replaces the identity pipeline's rank
-    density):** a group's merged rank is `< k` iff some member's rank is
-    `< k`.  Combined with `mergedEntry_rank_le_of_grp'` this says the merged
-    rank sits between the group's minimum member rank and each member rank —
-    exactly what the k-cut argument needs without dense rank names. -/
-lemma mergedEntry_rank_lt_iff_exists_lt {ps : PreSlice Q} {k : ℕ}
-    (σ : MergeSpec ps k) (j : Fin (σ.grpMax + 1)) :
-    (mergedEntry ps σ j).r < k ↔
-      ∃ i : Fin ps.length, σ.grp i = (j : ℕ) ∧ (ps[i]'i.isLt).r < k := by
-  constructor
-  · intro hlt
-    obtain ⟨i, hi, hr⟩ := mergedEntry_rank_mem σ j
-    exact ⟨i, hi, by rw [← hr]; exact hlt⟩
-  · rintro ⟨i, hi, hlt⟩
-    exact lt_of_le_of_lt (mergedEntry_rank_le_of_grp' σ i j hi) hlt
-
-
 /-- **The merged ranks are pairwise distinct:** distinct groups' infs are
     ranks of disjoint positions, and the pruned ranks are pairwise distinct.
     This is the σ-general substitute for `prune_ranks_nodup` — the normalize
@@ -561,13 +544,6 @@ lemma mergeSlice_ranks_nodup {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   intro i j hij
   by_contra hne
   exact absurd hij (mergedEntry_rank_ne_of_ne σ h i j (fun he => hne (Fin.ext he)))
-
-/-- The merged rank of a `< k` position's group is the position's own rank
-    (the C1 singleton's inf). -/
-lemma mergedEntry_rank_eq_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
-    (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
-    (mergedEntry ps σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩).r = (ps[l]'l.isLt).r := by
-  rw [mergedEntry_of_lt_k σ le_rfl l hlt]
 
 /-- The merged rank of a group equals a member's rank when that rank is `≤ K`
     (the group's inf is the member's rank, since all lower members would have

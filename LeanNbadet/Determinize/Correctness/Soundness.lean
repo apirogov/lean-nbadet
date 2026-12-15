@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
-public import LeanNbadet.Determinize.Correctness.Soundness.ProfileMono
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
 
 /-!

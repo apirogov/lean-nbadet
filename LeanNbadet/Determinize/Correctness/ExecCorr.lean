@@ -387,26 +387,4 @@ theorem strategyCorr_maxCollapse [DecidableEq Q] :
         from by simp]
 
 
-/-- **The DPA's priority sequence is the pipeline's priority sequence**
-    (`prioSeq_eq_pipeline_G` at the identity pair). -/
-lemma prioSeq_eq_pipeline [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hne : nba.start.Nonempty) (w : Cslib.ωSequence Symbol) :
-    ∀ n, (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
-      = (prune (step nba
-          ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
-            (htrans_of_total nba htotal w)) n).comp (w n))).priority := by
-  have h := prioSeq_eq_pipeline_G nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
-    strategyCorr_identity htotal hne w
-  have hdpa := determinizeG_identity nba (startSlice nba) (startSlice_rank_lt nba)
-  have hq : ∀ n, (determinizeG nba (identityEMergeStrategy (Q := Q))
-        (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
-      = (determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n :=
-    fun n => congrArg (fun a => a.prioSeq w n) hdpa
-  intro n
-  exact (hq n).symm.trans (h n)
-
-
 end LeanNbadet.Determinize.Packaging

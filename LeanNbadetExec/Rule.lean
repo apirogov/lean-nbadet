@@ -58,32 +58,6 @@ instance {Q : Type*} [DecidableEq Q] (σ : SetupE Q) :
       isTrue (by cases a; cases b; simp_all)
     else isFalse (by intro hc; exact h ⟨hc ▸ rfl, hc ▸ rfl, hc ▸ rfl⟩)
 
-/-- The all-deterministic abstract family over an executable setup. -/
-noncomputable def allDetPlugin {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) : PluginFamily Q Symbol σ.toSetup :=
-  deterministicPluginFamily σ.toSetup
-
-@[simp] lemma allDetPlugin_ruleOf {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) (i : Fin σ.m) :
-    (allDetPlugin (Symbol := Symbol) σ).component.ruleOf i = deterministicComponentRule := rfl
-
-@[simp] lemma allDetPlugin_store {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) :
-    (allDetPlugin (Symbol := Symbol) σ).store = emptyStoreRule := rfl
-
-/-- The all-standard abstract family over an executable setup. -/
-noncomputable def allStdPlugin {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) : PluginFamily Q Symbol σ.toSetup :=
-  PluginFamily.ofPlugin (basePlugin (Q := Q) (Symbol := Symbol))
-
-@[simp] lemma allStdPlugin_ruleOf {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) (i : Fin σ.m) :
-    (allStdPlugin (Symbol := Symbol) σ).component.ruleOf i = standardComponentRule := rfl
-
-@[simp] lemma allStdPlugin_store {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) :
-    (allStdPlugin (Symbol := Symbol) σ).store = emptyStoreRule := rfl
-
 /-- The abstract family selected by an arbitrary per-tuple assignment of
 executable rule kinds.  Standard, deterministic, and the corrected
 acceptance-aware breakpoint rule on the tuple's responsibility are the sound
@@ -104,29 +78,5 @@ noncomputable def kindFamily {Q Symbol : Type*} [DecidableEq Q]
     (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) :
     (kindFamily (Symbol := Symbol) σ kinds).store =
       backgroundStoreRule (Set.univ : Set Q) := rfl
-
-@[simp] lemma kindFamily_ruleOf_standard {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
-    (h : kinds i = .standardRule) :
-    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-      standardComponentRule := by
-  unfold kindFamily
-  simp [h]
-
-@[simp] lemma kindFamily_ruleOf_deterministic {Q Symbol : Type*} [DecidableEq Q]
-    (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
-    (h : kinds i = .deterministicRule) :
-    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-      deterministicComponentRule := by
-  unfold kindFamily
-  simp [h]
-
-@[simp] lemma kindFamily_ruleOf_acceptingBreakpoint {Q Symbol : Type*}
-    [DecidableEq Q] (σ : SetupE Q) (kinds : Fin σ.m → RuleKind) (i : Fin σ.m)
-    (h : kinds i = .acceptingBreakpointRule) :
-    (kindFamily (Symbol := Symbol) σ kinds).component.ruleOf i =
-      acceptingBreakpointComponentRule (σ.toSetup.prt i) := by
-  unfold kindFamily
-  simp [h]
 
 end LeanNbadet.Determinize

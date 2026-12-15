@@ -219,53 +219,6 @@ lemma exists_nacc_of_not_markedX [Fintype Q] (nba : NA.Buchi Q Symbol)
   push Not at h
   exact hnm fun q' hq' => h q' hq'
 
-/-- A **bad path over an abstract run sequence** `v` with letters `x`.  This
-phrases the run-DAG argument without the concrete time index, so its one-step
-tail is definitional (see `BadSeq_tail`); the concrete `mBadFromSame` is the
-instantiation `v s := mRun (t₀+s)`, `x s := w (t₀+s)`. -/
-def BadSeq [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (v : ℕ → MacroState Q σ) (x : ℕ → Symbol)
-    (hv : ∀ n, v (n + 1) = mTransition nba (v n) (x n) dec σs)
-    (i0 : Fin σ.m) (j0 : Fin ((v 0).comps i0).arity) : Prop :=
-  ∃ (j : ∀ s, Fin ((v s).comps i0).arity),
-    HEq (j 0) j0
-    ∧ (∀ s, mDagEdgeX nba σ σs dec (v s) (x s) i0 (j s) i0
-        (Fin.cast (by rw [hv s]; rfl) (j (s + 1))))
-    ∧ (∀ s, ¬ mDagMarkedX nba σ σs dec (v s) (x s) i0 (j s) i0
-        (Fin.cast (by rw [hv s]; rfl) (j (s + 1))))
-
-/-- **One-step tail of an abstract bad path:** definitional, no `mRun`
-time arithmetic. -/
-lemma BadSeq_tail [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (v : ℕ → MacroState Q σ) (x : ℕ → Symbol)
-    (hv : ∀ n, v (n + 1) = mTransition nba (v n) (x n) dec σs)
-    (i0 : Fin σ.m) (j0 : Fin ((v 0).comps i0).arity)
-    (h : BadSeq nba σ σs dec v x hv i0 j0) :
-    ∃ j1, BadSeq nba σ σs dec (fun s => v (s + 1)) (fun s => x (s + 1))
-      (fun n => hv (n + 1)) i0 j1 := by
-  obtain ⟨j, -, hedge, hnm⟩ := h
-  exact ⟨j 1, fun s => j (s + 1), HEq.rfl, fun s => hedge (s + 1),
-    fun s => hnm (s + 1)⟩
-
-/-- A **bad path in the `i`-th tuple's run-DAG** starting at `(t₀, j₀)`: an
-infinite path staying in tuple `i` (the one-tuple run-DAG of the thesis).  This
-is the faithful `BadFrom` for the good-left neighbour after the run has
-stabilised in a single tuple (see `optimizations.tex`, thm proof). -/
-def mBadFromSame [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (w : ωSequence Symbol) (t0 : ℕ) (i0 : Fin σ.m)
-    (j0 : Fin ((mRun nba σs dec (mInit nba σ) w t0).comps i0).arity) : Prop :=
-  ∃ (j : ∀ s, Fin ((mRun nba σs dec (mInit nba σ) w (t0 + s)).comps i0).arity),
-    HEq (j 0) j0
-    ∧ (∀ s, mDagEdgeX nba σ σs dec
-        (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
-        i0 (j s) i0 (j (s + 1)))
-    ∧ (∀ s, ¬ mDagMarkedX nba σ σs dec
-        (mRun nba σs dec (mInit nba σ) w (t0 + s)) (w (t0 + s))
-        i0 (j s) i0 (j (s + 1)))
-
 @[simp] lemma mDagPieceX_subset_source [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s : MacroState Q σ) (x : Symbol)

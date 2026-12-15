@@ -122,118 +122,6 @@ lemma parent_eq_some {poolSize : ℕ} (c : RankTuple Q poolSize)
   have heq := huniq _ _ (Classical.choose_spec hex) ⟨hij, hr, hmin⟩
   rw [heq]
 
-/-- **`parent` commutes with casting between `RankTuple`s with the same arity
-    and rank values** (the pool sizes may differ).  Used to compare the modular
-    and base local-dense views. -/
-lemma parent_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
-    (har : c₁.arity = c₂.arity)
-    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val)
-    (i : Fin c₁.arity) :
-    c₁.parent i = (c₂.parent (Fin.cast har i)).map (Fin.cast har.symm) := by
-  have key : ∀ (x : Fin c₁.arity) (y : Fin c₂.arity), y = Fin.cast har x →
-      (c₂.rank y).val = (c₁.rank x).val := by
-    intro x y hy; subst hy; exact (hrank x).symm
-  have keyv : ∀ (y : Fin c₂.arity), (c₂.rank y).val = (c₁.rank (Fin.cast har.symm y)).val := by
-    intro y; rw [key (Fin.cast har.symm y) y (by simp only [Fin.cast_cast, Fin.cast_eq_self])]
-  cases h2 : c₂.parent (Fin.cast har i) with
-  | none =>
-    rw [Option.map_none]
-    by_contra hne
-    obtain ⟨j1, hj1⟩ := Option.ne_none_iff_exists.mp hne
-    have hj1' : c₁.parent i = some j1 := hj1.symm
-    have hlt : (i : ℕ) < (j1 : ℕ) := parent_right_of c₁ hj1'
-    have hr : c₁.rank j1 < c₁.rank i := parent_rank_lt c₁ hj1'
-    have hlt2 : ((Fin.cast har i : Fin c₂.arity) : ℕ) < (Fin.cast har j1 : ℕ) := by
-      simp only [Fin.val_cast]; exact hlt
-    have hr2 : c₂.rank (Fin.cast har j1) < c₂.rank (Fin.cast har i) := by
-      rw [Fin.lt_def] at hr ⊢
-      rw [key j1 _ rfl, key i _ rfl]; exact hr
-    have hmin2 : ∀ k' : Fin c₂.arity, ((Fin.cast har i : Fin c₂.arity) : ℕ) < k' →
-        (k' : ℕ) < (Fin.cast har j1 : ℕ) → c₂.rank (Fin.cast har i) ≤ c₂.rank k' := by
-      intro k' hk1 hk2
-      have hk1' : (i : ℕ) < ((Fin.cast har.symm k' : Fin c₁.arity) : ℕ) := by
-        simp only [Fin.val_cast]; exact hk1
-      have hk2' : ((Fin.cast har.symm k' : Fin c₁.arity) : ℕ) < (j1 : ℕ) := by
-        simp only [Fin.val_cast]; exact hk2
-      have hle := parent_interval c₁ hj1' hk1' hk2'
-      rw [Fin.le_def] at hle ⊢
-      rw [key i _ rfl, keyv k']; exact hle
-    rw [parent_eq_some c₂ hlt2 hr2 hmin2] at h2
-    exact absurd h2 (by simp)
-  | some j2 =>
-    rw [Option.map_some]
-    apply parent_eq_some c₁
-    · have := parent_right_of c₂ h2
-      simp only [Fin.val_cast] at this ⊢; exact this
-    · have := parent_rank_lt c₂ h2
-      rw [Fin.lt_def] at this ⊢
-      rw [key (Fin.cast har.symm j2) j2 (by simp only [Fin.cast_cast, Fin.cast_eq_self]),
-        key i _ rfl] at this
-      exact this
-    · intro k' hk1 hk2
-      have hle := parent_interval c₂ h2
-        (k := Fin.cast har k') (by simp only [Fin.val_cast]; exact hk1)
-        (by simp only [Fin.val_cast]; exact hk2)
-      rw [Fin.le_def] at hle ⊢
-      rw [key i _ rfl, key k' _ rfl] at hle
-      exact hle
-
-/-- **`walkUp` commutes with casting between `RankTuple`s with the same arity
-    and rank values** (the pool sizes may differ). -/
-lemma walkUp_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
-    (har : c₁.arity = c₂.arity)
-    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val) :
-    ∀ (fuel : ℕ) (i : Fin c₁.arity),
-      c₁.walkUp fuel i = c₂.walkUp fuel (Fin.cast har i) := by
-  intro fuel
-  induction fuel with
-  | zero => intro i; rfl
-  | succ fuel ih =>
-    intro i
-    rw [RankTuple.walkUp_succ, RankTuple.walkUp_succ]
-    congr 1
-    · exact hrank i
-    · rw [parent_cast_eq c₁ c₂ har hrank i]
-      cases h2 : c₂.parent (Fin.cast har i) with
-      | none => rfl
-      | some p =>
-        simp only [Option.map_some]
-        by_cases hlt : (i : ℕ) < ((Fin.cast har.symm p : Fin c₁.arity) : ℕ)
-        · have hlt2 : ((Fin.cast har i : Fin c₂.arity) : ℕ) < (p : ℕ) := by
-            simp only [Fin.val_cast] at hlt ⊢; exact hlt
-          rw [ite_eq_left hlt, ite_eq_left hlt2]
-          have hih := ih (Fin.cast har.symm p)
-          simpa only [show Fin.cast har (Fin.cast har.symm p) = p from by
-            simp only [Fin.cast_cast, Fin.cast_eq_self]] using hih
-        · have hlt2 : ¬ ((Fin.cast har i : Fin c₂.arity) : ℕ) < (p : ℕ) := by
-            simp only [Fin.val_cast] at hlt ⊢; exact hlt
-          rw [ite_eq_right hlt, ite_eq_right hlt2]
-
-/-- **`rankProfile` commutes with casting** (same arity and rank values). -/
-lemma rankProfile_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
-    (har : c₁.arity = c₂.arity)
-    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val)
-    (i : Fin c₁.arity) :
-    c₁.rankProfile i = c₂.rankProfile (Fin.cast har i) := by
-  unfold RankTuple.rankProfile
-  rw [walkUp_cast_eq c₁ c₂ har hrank c₁.arity i]
-  congr 1
-  exact congrArg (fun f => f (Fin.cast har i)) (congrArg (RankTuple.walkUp c₂) har)
-
-/-- **`rankProfileOf` is determined by arity, sets and rank values** (pool sizes
-    may differ) — the resolution of the successor-correspondence wrinkle. -/
-lemma rankProfileOf_cast_eq {p₁ p₂ : ℕ} (c₁ : RankTuple Q p₁) (c₂ : RankTuple Q p₂)
-    (har : c₁.arity = c₂.arity)
-    (hsets : ∀ i : Fin c₁.arity, c₁.sets i = c₂.sets (Fin.cast har i))
-    (hrank : ∀ i : Fin c₁.arity, (c₁.rank i).val = (c₂.rank (Fin.cast har i)).val)
-    (q : Q) (hq₁ : q ∈ c₁.Qt) (hq₂ : q ∈ c₂.Qt) :
-    c₁.rankProfileOf q hq₁ = c₂.rankProfileOf q hq₂ := by
-  obtain ⟨i, hi⟩ := (RankTuple.mem_Qt (c := c₁)).mp hq₁
-  have hi2 : q ∈ c₂.sets (Fin.cast har i) := (hsets i) ▸ hi
-  rw [RankTuple.rankProfileOf_eq_of_mem c₁ q hq₁ i hi,
-      RankTuple.rankProfileOf_eq_of_mem c₂ q hq₂ (Fin.cast har i) hi2]
-  exact rankProfile_cast_eq c₁ c₂ har hrank i
-
 /-- If `parent i = none`, then no position `j > i` has `rank j < rank i`.
     Equivalently, for all `j > i`, `rank i ≤ rank j`. -/
 lemma parent_none_no_smaller {poolSize : ℕ} (c : RankTuple Q poolSize)
@@ -317,22 +205,6 @@ lemma rankProfile_last {poolSize : ℕ} (c : RankTuple Q poolSize)
   cases h : c.arity
   · omega
   · simp [walkUp]
-
-/-- If `c.rank i ≥ k`, then `kcutLast k (rankProfile c i) ≥ k`
-    (the rank is the last element of the profile, so the profile has an
-    element `≥ k`). -/
-lemma rankProfile_kcutLast_ge_of_rank_ge {k poolSize : ℕ} {c : RankTuple Q poolSize}
-    (i : Fin c.arity) (hri : k ≤ (c.rank i : ℕ)) :
-    k ≤ kcutLast k (rankProfile c i) := by
-  have hlast := rankProfile_last c i
-  unfold rankProfile at hlast
-  change (walkUp c c.arity i).reverse.getLast? = some ((c.rank i : ℕ)) at hlast
-  rw [List.getLast?_eq_some_iff] at hlast
-  obtain ⟨ys, hl⟩ := hlast
-  have hmem : (c.rank i : ℕ) ∈ rankProfile c i := by
-    unfold rankProfile
-    rw [hl]; simp
-  exact kcutLast_ge_of_exists_ge ⟨_, hmem, hri⟩
 
 /-- Every rank on the `walkUp` chain from `i` comes from a node at position
     `≥ i` (the chain walks strictly rightward by `parent_right_of`). -/
@@ -755,14 +627,6 @@ lemma walkUp_cons {poolSize : ℕ} (c : RankTuple Q poolSize)
   have hjp : (j : ℕ) < (p : ℕ) := parent_right_of c hpar
   simp only [walkUp, hpar, ite_eq_left hjp]
 
-/-- Helper: `walkUp` with `fuel + 1` fuel decomposes as `c.rank j :: []` when
-    `parent j = none` (j is a root). -/
-lemma walkUp_cons_none {poolSize : ℕ} (c : RankTuple Q poolSize)
-    (fuel : ℕ) (j : Fin c.arity)
-    (hpar : c.parent j = none) :
-    walkUp c (fuel + 1) j = [(c.rank j : ℕ)] := by
-  simp [walkUp, hpar]
-
 /-- Position-aware fuel-monotonicity:
     `walkUp c (c.arity + extra - (k:ℕ)) k = walkUp c (c.arity - (k:ℕ)) k`
     for all `extra`. The fuel `c.arity - (k:ℕ)` is sufficient because the parent
@@ -882,50 +746,6 @@ lemma chain_split_of_bounded_candidate {poolSize : ℕ} (c : RankTuple Q poolSiz
       exact ⟨[], by rw [List.append_nil], by intro x hx; simp at hx⟩
   exact main ((w : ℕ) - (z : ℕ)) z rfl hzw hz hexcl
 
-
-/-- If `parent i = some p` and `i < k < p`, then `rankProfile c k` has
-    `rankProfile c p` as a prefix: `rp k = rp p ++ suffix` with `suffix ≠ []`.
-
-    Proof: strong induction on `p - k - 1`. If `parent k = r` (exists by
-    `parent_in_interval`), then `rp k = rp r ++ [rank k]`. If `r = p`, done.
-    If `r < p`, by IH (since `p - r - 1 < p - k - 1`), `rp r = rp p ++ suffix_r`,
-    so `rp k = rp p ++ suffix_r ++ [rank k]`. -/
-lemma rankProfile_prefix_of_interval {poolSize : ℕ} (c : RankTuple Q poolSize)
-    {i p k : Fin c.arity} (hpar : c.parent i = some p)
-    (hik : (i : ℕ) < k) (hkp : (k : ℕ) < (p : ℕ)) :
-    ∃ suffix : List ℕ, suffix ≠ [] ∧ rankProfile c k = rankProfile c p ++ suffix := by
-  -- Strong induction on (p - k - 1)
-  have aux : ∀ (d : ℕ) (w : Fin c.arity),
-      (i : ℕ) < (w : ℕ) → (w : ℕ) < (p : ℕ) → (p : ℕ) - (w : ℕ) - 1 = d →
-      ∃ suffix : List ℕ, suffix ≠ [] ∧ rankProfile c w = rankProfile c p ++ suffix := by
-    intro d
-    refine Nat.strongRecOn d ?_
-    intro d' hd' w hiw hwp hw_eq
-    -- parent w = some r with r ≤ p (by parent_in_interval)
-    obtain ⟨r, hpar_r, hwr, hrp⟩ := parent_in_interval c hpar hiw hwp
-    -- rankProfile c w = rankProfile c r ++ [rank w]
-    have hrp_w : rankProfile c w = rankProfile c r ++ [(c.rank w : ℕ)] :=
-      rankProfile_cons_parent c hpar_r
-    -- Case 1: r = p
-    by_cases hrp_eq : (r : ℕ) = (p : ℕ)
-    · -- r = p (Fin equality)
-      have hr_eq_p : r = p := Fin.eq_of_val_eq hrp_eq
-      -- suffix = [rank w]
-      refine ⟨[(c.rank w : ℕ)], by simp, ?_⟩
-      subst hr_eq_p
-      -- Now r is replaced by p, so hrp_w: rankProfile c w = rankProfile c p ++ [rank w]
-      exact hrp_w
-    · -- Case 2: r < p, apply IH
-      have hrp_lt : (r : ℕ) < (p : ℕ) := by omega
-      have hd'' : (p : ℕ) - (r : ℕ) - 1 < d' := by omega
-      obtain ⟨suffix_r, hne_r, hrp_r⟩ :=
-          hd' ((p : ℕ) - (r : ℕ) - 1) hd'' r (by omega) hrp_lt (by rfl)
-      -- rankProfile c w = rankProfile c r ++ [rank w] = (rankProfile c p ++ suffix_r) ++ [rank w]
-      --                  = rankProfile c p ++ (suffix_r ++ [rank w])
-      refine ⟨suffix_r ++ [(c.rank w : ℕ)], ?_, ?_⟩
-      · simp [hne_r]
-      · rw [hrp_w, hrp_r, List.append_assoc]
-  exact aux ((p : ℕ) - k - 1) k hik hkp (by rfl)
 
 /-- If `parent i = none`, then `rp i = [rank i]` (single-element profile). -/
 lemma rankProfile_root {poolSize : ℕ} (c : RankTuple Q poolSize)
@@ -1083,18 +903,6 @@ lemma chain_descent_lt_split {poolSize : ℕ} (c : RankTuple Q poolSize) (K : �
             exact hj'
   exact main (c.rank j : ℕ) j rfl hj
 
-/-- If `parent i = none` and `i < m`, then for every element `x` of
-    `rankProfile c m`, `(c.rank i : ℕ) ≤ x` (and by injectivity, `< x`).
-
-    Proof: strong induction on `arity - 1 - m`. All positions on the parent chain
-    from `m` to the root are > i (since parent goes right and `m > i`), so by
-    `parent_none_no_smaller`, their ranks are ≥ `rank i`. -/
-lemma rankProfile_elements_bound {poolSize : ℕ} (c : RankTuple Q poolSize)
-    {i m : Fin c.arity} (hpi : c.parent i = none) (him : (i : ℕ) < (m : ℕ))
-    (x : ℕ) (hx : x ∈ rankProfile c m) : (c.rank i : ℕ) ≤ x := by
-  obtain ⟨u, hu, hiu⟩ := rankProfile_mem_pos c m x hx
-  rw [← hu]
-  exact parent_none_no_smaller c hpi (by omega)
 /-- Strengthened: if `parent i = none` and `i < m`, then every element `x` of
     `rankProfile c m` satisfies `(c.rank i : ℕ) < x` (strict inequality).
     This follows from `rankProfile_elements_bound` + injectivity: `x ≤ rank i`

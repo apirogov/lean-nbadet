@@ -116,48 +116,6 @@ lemma mReloc_rank_lt_pool_is_rightChild (nba : NA.Buchi Q Symbol) (σ : ModularS
     omega
 
 
-/-- **Rank-`k` relocated entries are empty when `domRank = k` and `k` is red**
-    (modular `rank_k_step_entry_empty`): a nonempty rank-`k` entry would survive
-    with rank `≤ k`; rank `= k` contradicts `k ∈ red`, rank `< k` is green and
-    forces `domRank < k`. -/
-lemma mReloc_rank_k_entry_empty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) (k : ℕ)
-    (hdom_eq : (mPruneOf nba s x dec i).domRank = k)
-    (hk_red : k ∈ (mPruneOf nba s x dec i).red) :
-    ∀ e ∈ ((mReloc nba s x).comps i).toPreSlice, e.r = k → ¬ e.s.Nonempty := by
-  intro e he hrk hne
-  have hdisj : ((mReloc nba s x).comps i).toPreSlice.Pairwise
-      (fun a b => Disjoint a.s b.s) :=
-    toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
-  change (prune ((mReloc nba s x).comps i).toPreSlice).domRank = k at hdom_eq
-  change k ∈ (prune ((mReloc nba s x).comps i).toPreSlice).red at hk_red
-  obtain ⟨e', he'mem, he's, he'r_le⟩ :=
-    nonempty_entry_survives_prune_rank_le ((mReloc nba s x).comps i).toPreSlice e he hne
-  have hle : e'.r ≤ k := by rw [hrk] at he'r_le; exact he'r_le
-  have h_r_map : e'.r ∈ (prune ((mReloc nba s x).comps i).toPreSlice).slice.map (·.r) :=
-    List.mem_map.mpr ⟨e', he'mem, rfl⟩
-  by_cases hr_eq : e'.r = k
-  · rw [hr_eq] at h_r_map
-    obtain ⟨_, h2⟩ := (red_iff ((mReloc nba s x).comps i).toPreSlice k).mp hk_red
-    exact h2 h_r_map
-  · have hlt : e'.r < k := by omega
-    have h_uniq : ∀ e'' ∈ ((mReloc nba s x).comps i).toPreSlice, e''.s = e.s → e''.r = e.r := by
-      intro e'' he'' hs''
-      have heq := pairwise_set_entry_eq _ hdisj e e'' he he'' hne (hs''.symm)
-      exact congrArg PreEntry.r heq.symm
-    have h_rae : e'.r ∈ (pruneWalk ((mReloc nba s x).comps i).toPreSlice none []
-        ⟨[], [], []⟩).ranksAtEmpty :=
-      consolidated_lt_original_in_ranksAtEmpty ((mReloc nba s x).comps i).toPreSlice e he hne
-        h_uniq e'.r ⟨e', he'mem, he's, rfl⟩ (fun h => hr_eq (h.trans hrk))
-    have h_green : e'.r ∈ (prune ((mReloc nba s x).comps i).toPreSlice).green :=
-      (green_iff_in_slice_and_ranksAtEmpty ((mReloc nba s x).comps i).toPreSlice e'.r).mpr
-        ⟨h_r_map, h_rae⟩
-    have h_dom_le := domRank_le_of_green ((mReloc nba s x).comps i).toPreSlice e'.r h_green
-    rw [hdom_eq] at h_dom_le
-    omega
-
-
 /-- **Death lemma (modular `kcutLast_lt_of_merged_survivor_rank_lt`):** if a
     pruned survivor slot `n` has rank `< k` (with `k ≤ mK`) and ranks are dense
     below `k`, then the `finalComp` profile at `n`'s merged group has `k`-cut
@@ -317,45 +275,6 @@ lemma mRun_pruned_slot_mem_finalComp (nba : NA.Buchi Q Symbol) (σ : ModularSetu
   exact finalComp_sets_mergedEntry nba σ σs dec s x i hm _ hq_me
 
 
-/-- **Pruned-slice ranks stay in the pre-slice `imgAlphaHat`:** every rank of a
-    `prune` survivor is a pre-slice entry's rank or a `ranksAtEmpty` value. -/
-lemma prune_slice_rank_mem_imgAlphaHat (ps : PreSlice Q)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty] (r : ℕ)
-    (hr : r ∈ (prune ps).slice.map (·.r)) :
-    r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat := by
-  rcases consolidated_rank_tracking ps r hr with hrae | ⟨e, he, _, her⟩
-  · exact ranksAtEmpty_mem_imgAlphaHat ps r hrae
-  · rw [← her]; exact imgAlphaHat_mem_of_mem ps e he
-
-/-- **Origin of a pruned rank below `poolSize`:** a pruned-slice rank `r` with
-    `r < s.poolSize` is an old rank `(s.comps i).rank m`. -/
-lemma mPruneOf_pruned_lt_pool_origin (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) (r : ℕ)
-    (hr_mem : r ∈ (mPruneOf nba s x dec i).slice.map (·.r)) (hr_pool : r < s.poolSize) :
-    ∃ m : Fin (s.comps i).arity, r = ((s.comps i).rank m : ℕ) := by
-  set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
-  have hprune : mPruneOf nba s x dec i = prune ps (dec := dec) := by
-    unfold mPruneOf MComponent.mPrune
-    rw [hps, mReloc_toPreSlice]
-  rw [hprune] at hr_mem
-  have hhat : r ∈ (pruneWalk ps none [] ⟨[], [], []⟩).imgAlphaHat :=
-    prune_slice_rank_mem_imgAlphaHat ps r hr_mem
-  obtain ⟨e, he_mem, he_r⟩ := imgAlphaHat_rank_of_entry ps r hhat
-  rw [hps, mReloc_toPreSlice] at he_mem
-  rcases List.mem_append.mp he_mem with hmap | hsingle
-  · obtain ⟨e0, he0_mem, he0_eq⟩ := List.mem_map.mp hmap
-    have he0_r : e0.r = r := (congrArg PreEntry.r he0_eq).trans he_r
-    rcases mStep_preSlice_rank_shape nba s x i e0 he0_mem with hfresh | hold
-    · rw [he0_r] at hfresh; omega
-    · obtain ⟨m, hm⟩ := hold
-      exact ⟨m, he0_r ▸ hm⟩
-  · rw [List.mem_singleton] at hsingle
-    rw [← he_r, hsingle] at hr_pool
-    simp only [mStep, stepPool] at hr_pool
-    omega
-
-
 /-- **Merged-slice ranks are pruned-slice ranks:** a rank in
     `(mergedSlices i).map (·.r)` is a rank of tuple `i`'s pruned slice. -/
 lemma mergedSlices_rank_mem_pruned (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -374,35 +293,6 @@ lemma mergedSlices_rank_mem_pruned (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   obtain ⟨m, _, hmr⟩ := mergedEntry_rank_mem
     (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm) g
   exact List.mem_map.mpr ⟨_, List.getElem_mem _, hmr.symm.trans her⟩
-
-/-- **`k` (a dropped old rank of tuple `i`) is absent from `allRanks`:** since
-    per-tuple rank sets are disjoint and `k < poolSize` is an old rank, `k` can
-    only appear in `allRanks` as tuple `i`'s pruned rank — but `hMk` excludes
-    that. -/
-lemma k_not_mem_allRanks_of_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) (j₀ : Fin (s.comps i).arity)
-    (hMk : ((s.comps i).rank j₀ : ℕ) ∉ (mPruneOf nba s x dec i).slice.map (·.r)) :
-    ((s.comps i).rank j₀ : ℕ) ∉ allRanks nba s x dec σs := by
-  intro hmem
-  rw [allRanks, List.mem_flatten] at hmem
-  obtain ⟨l, hl_mem, hk_l⟩ := hmem
-  rw [List.mem_ofFn] at hl_mem
-  obtain ⟨i', rfl⟩ := hl_mem
-  have hk_pr : ((s.comps i).rank j₀ : ℕ) ∈ (mPruneOf nba s x dec i').slice.map (·.r) :=
-    mergedSlices_rank_mem_pruned nba σ σs dec s x i' _ hk_l
-  have hk_pool : ((s.comps i).rank j₀ : ℕ) < s.poolSize := ((s.comps i).rank j₀).isLt
-  obtain ⟨m, hm⟩ := mPruneOf_pruned_lt_pool_origin nba σ s x dec i' _ hk_pr hk_pool
-  have hii : i' = i := by
-    by_contra hne
-    have hdisj := s.rank_disjoint i' i hne
-    have hki : (s.comps i).rank j₀ ∈ (s.comps i).rankSet := Set.mem_range.mpr ⟨j₀, rfl⟩
-    have hki' : (s.comps i).rank j₀ ∈ (s.comps i').rankSet := by
-      rw [show (s.comps i).rank j₀ = (s.comps i').rank m from Fin.ext hm]
-      exact Set.mem_range.mpr ⟨m, rfl⟩
-    exact Set.disjoint_left.mp hdisj hki' hki
-  exact hMk (hii ▸ hk_pr)
-
 
 /-- **Dense-rerank drop (modular `k_never_red_dropσ`):** the `finalComp` rank at
     the merged position of `n_s` (identified by `hpos_val`) is `≤ pr[n_s].r - 1`. -/
@@ -786,25 +676,6 @@ lemma mReloc_toPreSlice_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularS
   · rw [List.getElem_append_left (by rw [List.length_map]; exact hstep), List.getElem_map]
     exact hset
 
-/-- **`finalComp` arity is positive:** the modular pruned slice is always nonempty
-    (`stepRegime_hlen`), so the merged successor component is nonempty. -/
-lemma mRun_finalComp_arity_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
-    0 < (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity := by
-  rw [finalComp_arity_eq_grpMax nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i
-    (stepRegime_hlen nba σ σs w u i hstart hrun hprt n)]
-  omega
-
-/-- **The `dlt` density witness** (`∀ n, Fin (finalComp …).arity`). -/
-noncomputable def mRunDlt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
-    (hstart : u 0 ∈ nba.start) (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
-    (hprt : ∀ n, u n ∈ σ.prt i) :
-    ∀ n, Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity :=
-  fun n => ⟨0, mRun_finalComp_arity_pos nba σ σs w u i hstart hrun hprt n⟩
-
 /-- **Red ranks are relocated-slice ranks:** every `red` rank of `mPruneOf i` lies in
     the relocated pre-slice's rank list (via `imgAlphaHat`). -/
 lemma mPruneOf_red_subset (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -861,46 +732,6 @@ lemma mPruneOf_red_not_mem_allRanks (nba : NA.Buchi Q Symbol) (σ : ModularSetup
       prune_slice_ranks_subset _ (dec := dec) r hrpr
     exact mPruneOf_red_not_mem_of_reloc_mem nba σ s x dec hji hrreloc hr
 
-/-- **Density forces the next pool bound:** if every natural below `k` occurs
-    in `allRanks`, nodupness gives at least `k` entries, and the successor pool
-    size is exactly that list's length. -/
-lemma mRun_poolSize_succ_ge_of_dense (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n k : ℕ)
-    (hdense : ∀ v : ℕ, v < k →
-      v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) :
-    k ≤ (mState nba σ σs w (n + 1)).poolSize := by
-  let ranks := allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs
-  have hsub : (Finset.Iio k) ⊆ ranks.toFinset := by
-    intro v hv
-    rw [Finset.mem_Iio] at hv
-    exact List.mem_toFinset.mpr (hdense v hv)
-  have hc := Finset.card_le_card hsub
-  rw [Nat.card_Iio, List.toFinset_card_of_nodup (allRanks_nodup nba
-    (mState nba σ σs w n) (w n) (ambientDec Q) σs)] at hc
-  simpa only [mState, mRun_succ, mTransition, mPool] using hc
-
-/-- **`hev` from an active component:** if some tuple's `pruneA` is nonempty
-    (`green ∪ red ≠ ∅`), then the global event set `mEvents = mGreen ∪ mRed` is
-    nonempty.  So `hev` reduces to the active-component hypothesis `hA_ev`. -/
-lemma mRun_hev_of_active (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i₀ : Fin σ.m)
-    (hA : ∀ᶠ n in Filter.atTop,
-      pruneA ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice
-        (dec := ambientDec Q) ≠ []) :
-    ∀ᶠ n in Filter.atTop,
-      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty := by
-  filter_upwards [hA] with n hn
-  obtain ⟨r, hr⟩ := List.length_pos_iff_exists_mem.mp (List.length_pos_iff_ne_nil.mpr hn)
-  have hmem : r ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i₀).green
-      ∪ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i₀).red :=
-    (mem_pruneA (dec := ambientDec Q)
-      ((mReloc nba (mState nba σ σs w n) (w n)).comps i₀).toPreSlice r).mp hr
-  refine ⟨r, ?_⟩
-  rw [mEvents, Set.mem_union, mGreen, mRed]
-  rcases hmem with hg | hr'
-  · exact Or.inl (Set.mem_iUnion.mpr ⟨i₀, hg⟩)
-  · exact Or.inr (Set.mem_iUnion.mpr ⟨i₀, hr'⟩)
-
 /-- **Event nonemptiness at hits from the pool bound:** if `k ≤ poolSize`,
     the empty-event sentinel `stepPool + m + 1` is strictly larger than `k`.
     Thus a step with `mK = k` must have a genuine event. -/
@@ -916,60 +747,5 @@ lemma mRun_hev_at_hits_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hle := hpool n hn
   simp only [MacroState.stepPool] at hmk
   omega
-
-/-- **The pool bound follows from event activity at hits:** once `k` is a
-    genuine event at one late hit, `k < stepPool + σ.m`, so rank density gives
-    `k ≤ poolSize` at the next step.  The pool bound then bootstraps itself:
-    `poolSize ≤ stepPool` keeps density valid forever. -/
-lemma mRun_poolSize_ge_of_hev_hits (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
-    (hk : ∀ᶠ n in Filter.atTop, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hhits : ∃ᶠ n in Filter.atTop,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k)
-    (hev : ∀ᶠ n in Filter.atTop,
-      mK nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
-      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty) :
-    ∃ N, ∀ n ≥ N, k ≤ (mState nba σ σs w n).poolSize := by
-  obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hk
-  obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.mp hev
-  rw [Filter.frequently_atTop] at hhits
-  obtain ⟨j, hj_ge, hj_hit⟩ := hhits (max N₀ (max N₁ 1))
-  have hjN₀ : N₀ ≤ j := le_trans (le_max_left _ _) hj_ge
-  have hjN₁ : N₁ ≤ j :=
-    le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hj_ge
-  have hjpos : 0 < j :=
-    le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hj_ge
-  have hevj := hN₁ j hjN₁ hj_hit
-  have hmem := mK_mem_mEvents nba σ (mState nba σ σs w j) (w j) (ambientDec Q) hevj
-  have hrlt := mEvents_lt nba (mState nba σ σs w j) (w j) (ambientDec Q) hmem
-  have hmkle := mK_le_of_mem_events nba (mState nba σ σs w j) (w j) (ambientDec Q) hmem
-  have hrB : k < (mState nba σ σs w j).stepPool + σ.m := by omega
-  have hdense : ∀ v : ℕ, v < k →
-      v ∈ allRanks nba (mState nba σ σs w j) (w j) (ambientDec Q) σs :=
-    allRanks_dense_below_of_mK nba σ σs w hjpos hrB (hN₀ j hjN₀)
-  have hpoolj : k ≤ (mState nba σ σs w (j + 1)).poolSize :=
-    mRun_poolSize_succ_ge_of_dense nba σ σs w j k hdense
-  have hstep : ∀ n ≥ j + 1, k ≤ (mState nba σ σs w n).poolSize →
-      k ≤ (mState nba σ σs w (n + 1)).poolSize := by
-    intro n hn hp
-    have hrBn : k < (mState nba σ σs w n).stepPool + σ.m := by
-      have hle : (mState nba σ σs w n).poolSize ≤ (mState nba σ σs w n).stepPool := by
-        rw [MacroState.stepPool]; omega
-      have hmpos : 0 < σ.m := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
-      omega
-    have hdn : ∀ v : ℕ, v < k →
-        v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs :=
-      allRanks_dense_below_of_mK nba σ σs w (by omega) hrBn
-        (hN₀ n (le_trans hjN₀ (by omega)))
-    exact mRun_poolSize_succ_ge_of_dense nba σ σs w n k hdn
-  have hmono : ∀ d, k ≤ (mState nba σ σs w (j + 1 + d)).poolSize := by
-    intro d
-    induction d with
-    | zero => simpa using hpoolj
-    | succ d ih =>
-      simpa only [Nat.add_assoc] using hstep (j + 1 + d) (by omega) ih
-  refine ⟨j + 1, fun n hn => ?_⟩
-  obtain ⟨d, rfl⟩ : ∃ d, n = j + 1 + d := ⟨n - (j + 1), by omega⟩
-  exact hmono d
 
 end LeanNbadet.Determinize

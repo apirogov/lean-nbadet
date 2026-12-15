@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Correctness.Completeness.E0
-public import LeanNbadet.Determinize.Correctness.Completeness.E1
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 

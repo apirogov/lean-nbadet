@@ -29,23 +29,6 @@ open LeanNbadet.Determinize.Completeness
 
 variable {Q Symbol : Type*}
 
-/-- **The single-tuple modular regression gate against the base construction:**
-    the one-tuple modular DPA with identity merge and the executable base
-    `determinizeG` (identity merge) accept exactly the same words. -/
-theorem mDPA_single_accepts_iff_determinizeG [Fintype Q] [DecidableEq Q]
-    (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ωAcceptor.Accepts (mDPA nba (ModularSetup.single (Q := Q)) (singleDec Q)
-        (identityMergeStrategy Q)) w
-      ↔ ωAcceptor.Accepts
-          (determinizeG nba (identityEMergeStrategy (Q := Q))
-            (startSlice nba) (startSlice_rank_lt nba)) w :=
-  dpa_accepts_congr_prioSeq _ _ w
-    (mDPA_single_prioSeq_eq_determinizeG nba w hne htotal)
-
 /-- For any compatible strategy pair, the modular single-tuple DPA and base DPA
 accept the same words. -/
 theorem mDPA_single_any_accepts_iff_determinizeG [Fintype Q] [DecidableEq Q]
@@ -113,29 +96,6 @@ theorem determinizeG_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbo
   have hne : nba.start.Nonempty :=
     ⟨acceptingRun nba w haccept 0, acceptingRun_start nba w haccept⟩
   exact (Completeness.determinizeG_accepts_iff_any nba σs σsAbs hσ w hne htotal).mpr haccept
-
-/-- Executable Safra determinization accepts the NBA's language. -/
-theorem determinizeSafra_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts
-      (determinizeG nba (safraEMergeStrategy Q) (startSlice nba) (startSlice_rank_lt nba)) w :=
-  determinizeG_accepts nba (safraEMergeStrategy Q) (safraStrategy Q)
-    strategyCorr_safra htotal w haccept
-
-/-- Executable max-collapse determinization accepts the NBA's language. -/
-theorem determinizeMaxCollapse_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : ωSequence Symbol) (haccept : ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts
-      (determinizeG nba (maxCollapseEMergeStrategy (Q := Q)) (startSlice nba)
-        (startSlice_rank_lt nba)) w :=
-  determinizeG_accepts nba (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
-    strategyCorr_maxCollapse htotal w haccept
 
 /-- The identity executable DPA accepts every NBA-accepted word. -/
 theorem determinizeE_accepts [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)

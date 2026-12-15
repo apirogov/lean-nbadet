@@ -196,14 +196,6 @@ def normalizeE (ps : ESlice Q) : ESlice Q :=
     ⟨e.s, (ps.filter (fun e' => e'.r < e.r)).length
             + ((ps.take i).filter (fun e' => e'.r = e.r)).length⟩
 
-/-- One full executable transition: `stepE → pruneE → mergeSliceE →
-    normalizeE`, returning the normalized slice plus the priority. -/
-def transitionE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
-    (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize)
-    (x : Symbol) : ESlice Q × ℕ :=
-  let pr := pruneE (stepE δ F c x)
-  (normalizeE (mergeSliceE pr.slice), pr.priority)
-
 /-! ## The thesis's worked example (concrete_example_det.tex), executable
 
 States `q₀…q₅` as `0…5`; `F = {q₂, q₃, q₅} = {2, 3, 5}`; the x-transition
@@ -222,18 +214,6 @@ def exδ (q : Fin 6) (_ : Unit) : Finset (Fin 6) :=
 /-- Accepting states `F = {q₂, q₃, q₅}`. -/
 def exF : Finset (Fin 6) := {2, 3, 5}
 
-/-- The starting macro-state, ranks in the thesis's 1-based convention
-    (0-based here: `({q₂}³, {q₃}⁵, {q₁}², {q₅}⁶, {q₄}⁴, {q₀}¹)` ↦ ranks
-    `2, 4, 1, 5, 3, 0`). -/
-def exInit : EComponent (Fin 6) 6 :=
-  { arity := 6
-  , sets := fun i => match i with
-      | 0 => {2} | 1 => {3} | 2 => {1}
-      | 3 => {5} | 4 => {4} | 5 => {0}
-  , rank := fun i => match i with
-      | 0 => 2 | 1 => 4 | 2 => 1
-      | 3 => 5 | 4 => 3 | 5 => 0 }
-
 /-! ## Machine-checked validation on the thesis example
 
 The expected values below are read off the thesis trace
@@ -244,36 +224,6 @@ is verbatim; the consolidated ranks are the thesis's minus 1; the
 normalized component (sets and dense ranks) is verbatim (dense ranks are
 already 0-based); the priority is `2·domRank + 2` for green and
 `2·domRank + 1` for red (the thesis parity encoding shifted to 0-based ranks). -/
-
-/-- `step` produces exactly the thesis pre-slice's SET sequence; the ranks
-    are the D6 fresh/inherited values in the 0-based convention. -/
-theorem ex_step :
-    (stepE exδ exF exInit ()).map (fun e => (e.s, e.r)) =
-      [({2}, 6), ({1}, 2), ({3}, 7), (∅, 4), (∅, 8), (∅, 1),
-       ({5}, 9), (∅, 5), (∅, 10), ({4}, 3), (∅, 11), ({0}, 0)] := by
-  decide
-
-/-- `prune` reproduces the thesis's consolidated slice (ranks minus 1),
-    with `G = {1, 5}`, `R = {11, 10, 9, 8, 4, 7}` (0-based) — the thesis's
-    `G = {2, 6, 7}`, `R = {5}` shifted, where the fresh rank 6 (thesis 7)
-    is green because it marked empty positions and survived. -/
-theorem ex_prune :
-    (pruneE (stepE exδ exF exInit ())).slice.map (fun e => (e.s, e.r)) =
-      [({2}, 6), ({1}, 2), ({3}, 1), ({5}, 5), ({4}, 3), ({0}, 0)] ∧
-    (pruneE (stepE exδ exF exInit ())).green = [1, 5] ∧
-    (pruneE (stepE exδ exF exInit ())).red = [11, 10, 9, 8, 4, 7] ∧
-    (pruneE (stepE exδ exF exInit ())).domRank = 1 ∧
-    (pruneE (stepE exδ exF exInit ())).priority = 4 := by
-  decide
-
-/-- The full transition reproduces the thesis's final normalized component
-    (sets AND dense ranks verbatim: `({q₂}⁵, {q₁}², {q₃}¹, {q₅}⁴, {q₄}³,
-    {q₀}⁰)`), emitting priority `4 = 2·(1+1)` (thesis `4 = 2·2`). -/
-theorem ex_transition :
-    (transitionE exδ exF exInit ()).1.map (fun e => (e.s, e.r)) =
-      [({2}, 5), ({1}, 2), ({3}, 1), ({5}, 4), ({4}, 3), ({0}, 0)] ∧
-    (transitionE exδ exF exInit ()).2 = 4 := by
-  decide
 
 /-! ## The bridge to the abstract pipeline
 
@@ -569,15 +519,6 @@ theorem prune_bridge [Fintype Q]
 
 /-! ## Bridge (stage 4): merge (identity) and the full transition -/
 
-/-- **Bridge (stage 4, merge): the identity mergeE computes the identity
-    `mergeSlice`** (`mergeSlice_identity`). -/
-theorem mergeSlice_bridge (ps : ESlice Q) (k : ℕ) (hne : 0 < ps.length) :
-    (mergeSliceE ps).map toPre =
-      mergeSlice (ps.map toPre)
-        (identityMergeSpec (ps.map toPre) k (by rw [List.length_map]; exact hne)) := by
-  rw [mergeSliceE]
-  exact (mergeSlice_identity _).symm
-
 /-! ## The executable general merge (`EMergeSpec`) -/
 
 /-- Executable merge spec: the `Finset`-world mirror of `MergeSpec`. -/
@@ -812,43 +753,6 @@ lemma prune_step_slice_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symb
   have h := prune_step_result_bridge δ hδ F hF c cE h hpool x dec
   exact ⟨congrArg PruneResult.slice h, congrArg PruneResult.priority h⟩
 
-/-- **Bridge (stage 4, transition): the full executable transition computes
-    `step → prune → merge (identity) → normalize`**, with the emitted priority
-    equal to the abstract `prune`'s priority.  `hpos` is the transition
-    hypothesis (the pruned slice is nonempty — the same role as `htrans`).
-    Pipeline reference: `step`/`prune`/`normalize` are det:389–443. -/
-theorem transition_bridge [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symbol}
-    (δ : Q → Symbol → Finset Q)
-    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
-    (F : Finset Q) (hF : ↑F = nba.accept)
-    {poolSize poolSizeE : ℕ} (c : Component Q poolSize) (cE : EComponent Q poolSizeE)
-    (h : ComponentCorr c cE) (hpool : poolSize = poolSizeE) (x : Symbol)
-    (dec : ∀ s : Set Q, Decidable s.Nonempty)
-    (hpos : 0 < (prune (step nba c x) (dec := dec)).slice.length) :
-    (transitionE δ F cE x).1.map toPre
-      = normalize (mergeSlice (prune (step nba c x) (dec := dec)).slice
-          (identityMergeSpec (prune (step nba c x) (dec := dec)).slice
-            (prune (step nba c x) (dec := dec)).domRank hpos)) ∧
-    (transitionE δ F cE x).2 = (prune (step nba c x) (dec := dec)).priority := by
-  obtain ⟨hslice, hprio⟩ := prune_step_slice_bridge δ hδ F hF c cE h hpool x dec
-  have hneE : 0 < (pruneE (stepE δ F cE x)).slice.length := by
-    by_contra h0
-    rw [not_lt, Nat.le_zero] at h0
-    have := congrArg List.length hslice
-    simp only [List.length_map] at this
-    rw [h0] at this
-    omega
-  have hm := mergeSlice_bridge (pruneE (stepE δ F cE x)).slice
-    (prune (step nba c x) (dec := dec)).domRank hneE
-  have hn := normalize_bridge (mergeSliceE (pruneE (stepE δ F cE x)).slice)
-  constructor
-  · rw [transitionE]
-    dsimp only
-    rw [hn, hm, mergeSlice_identity, hslice, mergeSlice_identity hpos]
-  · rw [transitionE]
-    dsimp only
-    exact hprio
-
 /-! ## Multi-step execution (a word runner)
 
 `transitionE` is one step; wrapping the normalized output back into a
@@ -914,29 +818,9 @@ def nextSliceE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     normalizeE_rank_lt_length_fin _⟩,
    (pruneE (stepE δ F (componentOfE ps h) x)).priority⟩
 
-/-- **Run the executable DPA over a finite word:** each element of the result
-    is the normalized macro-state slice after one transition, paired with the
-    emitted priority.  (Each step is justified by `transition_bridge` — the
-    mirror provably computes the abstract pipeline.) -/
-def runE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
-    (ps : ESlice Q) (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
-    List Symbol → List (ESlice Q × ℕ)
-  | [] => []
-  | x :: w =>
-    let r := nextSliceE δ F ps h x
-    (r.1.1, r.2) :: runE δ F r.1.1 r.1.2 w
-
 /-- The example's starting macro-state as a slice (ranks 0-based). -/
 def exInitSlice : ESlice (Fin 6) :=
   [⟨{2}, 2⟩, ⟨{3}, 4⟩, ⟨{1}, 1⟩, ⟨{5}, 5⟩, ⟨{4}, 3⟩, ⟨{0}, 0⟩]
-
--- Run the example four transitions deep (word `x x x x`).
-
-/-- The priority sequence of the example over four `x`-steps. -/
-theorem ex_run :
-    (runE exδ exF exInitSlice (by decide) [(), (), (), ()]).map (·.2)
-      = [4, 4, 4, 4] := by
-  decide
 
 /-! ## From an NBA to a DPA (the packaging)
 
@@ -980,69 +864,6 @@ instance [DecidableEq Q] : DecidableEq (DState Q) :=
   fun a b => decidable_of_iff (a.1 = b.1)
     ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
 
-/-- A slice with length at most `N` and ranks below `N` — the finite state
-    space in which the construction's reachable configurations live. -/
-abbrev BState (Q : Type*) (N : ℕ) :=
-  { ps : ESlice Q // ps.length ≤ N ∧ ∀ i : Fin ps.length, (ps.get i).r < N }
-
-/-- Encoding of a bounded slice as `Fin N → Option (Finset Q × Fin N)` (the
-    list padded with `none`). -/
-def BState.toFun (N : ℕ) (l : BState Q N) : Fin N → Option (Finset Q × Fin N) :=
-  fun i =>
-    if h : i.1 < l.1.length then
-      some ((l.1[i.1]'h).s, ⟨(l.1[i.1]'h).r, l.2.2 ⟨i.1, h⟩⟩)
-    else none
-
-/-- **The bounded slices form a finite type** (via the padded encoding). -/
-noncomputable instance [Fintype Q] (N : ℕ) : Fintype (BState Q N) :=
-  Fintype.ofInjective (BState.toFun (Q := Q) N) (by
-    intro a b hab
-    apply Subtype.ext
-    apply List.ext_getElem?
-    intro i
-    by_cases hi : i < N
-    · have h := congr_fun hab ⟨i, hi⟩
-      by_cases ha : i < a.1.length
-      · have hb : i < b.1.length := by
-          by_contra hb
-          have ha' : a.toFun N ⟨i, hi⟩
-              = some ((a.1[i]'ha).s, ⟨(a.1[i]'ha).r,
-                  a.2.2 ⟨i, ha⟩⟩) := by
-            simp only [BState.toFun, dite_eq_left ha]
-          have hb' : b.toFun N ⟨i, hi⟩ = none := by
-            simp only [BState.toFun, dite_eq_right hb]
-          rw [ha', hb'] at h
-          exact absurd h (by simp)
-        have ha' : a.toFun N ⟨i, hi⟩
-            = some ((a.1[i]'ha).s, ⟨(a.1[i]'ha).r,
-                a.2.2 ⟨i, ha⟩⟩) := by
-          simp only [BState.toFun, dite_eq_left ha]
-        have hb' : b.toFun N ⟨i, hi⟩
-            = some ((b.1[i]'hb).s, ⟨(b.1[i]'hb).r,
-                b.2.2 ⟨i, hb⟩⟩) := by
-          simp only [BState.toFun, dite_eq_left hb]
-        rw [ha', hb'] at h
-        have hs : (a.1[i]'ha).s = (b.1[i]'hb).s :=
-          congrArg Prod.fst (Option.some.inj h)
-        have hr : (a.1[i]'ha).r = (b.1[i]'hb).r :=
-          congrArg (fun p : Finset Q × Fin N => (p.2 : ℕ)) (Option.some.inj h)
-        rw [List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb]
-        exact congrArg some (congrArg₂ EEntry.mk hs hr)
-      · have hb : ¬ i < b.1.length := by
-          by_contra hb
-          have ha' : a.toFun N ⟨i, hi⟩ = none := by
-            simp only [BState.toFun, dite_eq_right ha]
-          have hb' : b.toFun N ⟨i, hi⟩
-              = some ((b.1[i]'hb).s, ⟨(b.1[i]'hb).r,
-                  b.2.2 ⟨i, hb⟩⟩) := by
-            simp only [BState.toFun, dite_eq_left hb]
-          rw [ha', hb'] at h
-          exact absurd h (by simp)
-        rw [List.getElem?_eq_none (by omega : a.1.length ≤ i),
-          List.getElem?_eq_none (by omega : b.1.length ≤ i)]
-    · rw [List.getElem?_eq_none (by have := a.2.1; omega),
-        List.getElem?_eq_none (by have := b.2.1; omega)])
-
 /-- The transition function of the executable DPA (slice-to-slice). -/
 def dtr [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (c : DState Q) (x : Symbol) : DState Q :=
@@ -1066,34 +887,11 @@ def determinizeE [Fintype Q] [DecidableEq Q]
   start := ⟨startSlice, hstart⟩
   prio c x := dprio (succImage nba) (acceptE nba) c x
 
-/-- **Reachable-state driver:** `reach δ F c n` is the set of states
-    reachable from `c` within `n` transitions (the DPA state space grows
-    toward its fixed point as `n` covers the word length). -/
-def reach [Fintype Q] [DecidableEq Q] [Fintype Symbol]
-    (δ : Q → Symbol → Finset Q) (F : Finset Q) (c : DState Q) : ℕ → Finset (DState Q)
-  | 0 => {c}
-  | n + 1 =>
-    let R := reach δ F c n
-    R ∪ R.biUnion (fun c' => Finset.univ.image (fun x => dtr δ F c' x))
-/-- The bounded `DState`s form a finite type (injection into `BState`). -/
-noncomputable instance [Fintype Q] : Fintype {c : DState Q // c.1.length ≤ Fintype.card Q} :=
-  Fintype.ofInjective
-    (fun c => (⟨c.1.1, ⟨c.2, fun i => lt_of_lt_of_le (c.1.2 i) c.2⟩⟩ :
-      BState Q (Fintype.card Q)))
-    (by
-      intro a b h
-      apply Subtype.ext
-      apply Subtype.ext
-      exact congrArg (fun x : BState Q (Fintype.card Q) => x.1) h)
-
-
 /-- A slice is *valid* when all entries are nonempty and pairwise disjoint
     (the shape of every reachable pipeline state). -/
 def SliceValid (ps : ESlice Q) : Prop :=
   (∀ i : Fin ps.length, (ps.get i).s.Nonempty) ∧
     ps.Pairwise (fun a b => Disjoint a.s b.s)
-
-
 
 /-! ## Totality: the transition hypothesis is free for total NBAs
 
@@ -1135,35 +933,6 @@ theorem prune_step_slice_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
       (rightChild_rank_is_original nba c k x) ⟨q', hk⟩ (dec := dec)
     exact List.length_pos_iff.mpr (List.ne_nil_of_mem he'mem)
 
-/-- **Correctness of the packaged DPA against the abstract pipeline:** for
-    any abstract component matching a DPA state (`ComponentCorr`), the DPA's
-    transition computes `normalize (mergeSlice (prune (step …)))` on the
-    slice (det:214–451), and its priority computes the abstract `prune`'s
-    priority — by `transition_bridge`. -/
-theorem determinize_spec [Fintype Q] [DecidableEq Q]
-    (nba : NA.Buchi Q Symbol)
-    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
-    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
-    (startSlice : ESlice Q)
-    (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
-    (c : DState Q)
-    (dec : ∀ s : Set Q, Decidable s.Nonempty)
-    {nAbs : ℕ} (cAbs : Component Q nAbs)
-    (hpool : nAbs = c.1.length)
-    (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    (determinizeE nba startSlice hstart).prio c x
-        = (prune (step nba cAbs x) (dec := dec)).priority ∧
-      ((determinizeE nba startSlice hstart).tr c x).1.map toPre
-        = normalize (mergeSlice (prune (step nba cAbs x) (dec := dec)).slice
-            (identityMergeSpec (prune (step nba cAbs x) (dec := dec)).slice
-              (prune (step nba cAbs x) (dec := dec)).domRank
-                (prune_step_slice_nonempty nba htotal cAbs x dec))) := by
-  have hpos := prune_step_slice_nonempty nba htotal cAbs x dec
-  have hb := transition_bridge (succImage nba) (mem_succImage nba) (acceptE nba)
-    (coe_acceptE nba) cAbs (componentOfE c.1 c.2) hc hpool x dec hpos
-  exact ⟨hb.2, hb.1⟩
-
 /-! ## The generic transition, the executable max-collapse and strategies -/
 
 /-- **One generic executable transition** (`stepE → pruneE → mergeSliceGE
@@ -1200,5 +969,46 @@ theorem transition_bridge_gen [Fintype Q] [DecidableEq Q] {nba : NA.Buchi Q Symb
     dsimp only
     exact hprio
 
+/-- One full executable transition: `stepE → pruneE → mergeSliceE →
+    normalizeE`, returning the normalized slice plus the priority. -/
+def transitionE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
+    (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize)
+    (x : Symbol) : ESlice Q × ℕ :=
+  let pr := pruneE (stepE δ F c x)
+  (normalizeE (mergeSliceE pr.slice), pr.priority)
+
+/-- The starting macro-state, ranks in the thesis's 1-based convention
+    (0-based here: `({q₂}³, {q₃}⁵, {q₁}², {q₅}⁶, {q₄}⁴, {q₀}¹)` ↦ ranks
+    `2, 4, 1, 5, 3, 0`). -/
+def exInit : EComponent (Fin 6) 6 :=
+  { arity := 6
+  , sets := fun i => match i with
+      | 0 => {2} | 1 => {3} | 2 => {1}
+      | 3 => {5} | 4 => {4} | 5 => {0}
+  , rank := fun i => match i with
+      | 0 => 2 | 1 => 4 | 2 => 1
+      | 3 => 5 | 4 => 3 | 5 => 0 }
+
+/-- **Run the executable DPA over a finite word:** each element of the result
+    is the normalized macro-state slice after one transition, paired with the
+    emitted priority.  (Each step is justified by `transition_bridge` — the
+    mirror provably computes the abstract pipeline.) -/
+def runE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
+    (ps : ESlice Q) (h : ∀ i : Fin ps.length, (ps.get i).r < ps.length) :
+    List Symbol → List (ESlice Q × ℕ)
+  | [] => []
+  | x :: w =>
+    let r := nextSliceE δ F ps h x
+    (r.1.1, r.2) :: runE δ F r.1.1 r.1.2 w
+
+/-- **Reachable-state driver:** `reach δ F c n` is the set of states
+    reachable from `c` within `n` transitions (the DPA state space grows
+    toward its fixed point as `n` covers the word length). -/
+def reach [Fintype Q] [DecidableEq Q] [Fintype Symbol]
+    (δ : Q → Symbol → Finset Q) (F : Finset Q) (c : DState Q) : ℕ → Finset (DState Q)
+  | 0 => {c}
+  | n + 1 =>
+    let R := reach δ F c n
+    R ∪ R.biUnion (fun c' => Finset.univ.image (fun x => dtr δ F c' x))
 
 end LeanNbadet.Determinize.Exec

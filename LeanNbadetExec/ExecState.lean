@@ -159,13 +159,6 @@ def prioFaithful (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   let k := s.mK kinds δ F x
   if k ∈ s.green kinds δ F x then 2 * k + 2 else 2 * k + 1
 
-/-- The merged slice.  This mirror uses the identity merge, which is
-    definitionally the pruned slice (`mergeSliceGEOpt_identity`). -/
-def merged (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
-    (δ : Q → Symbol → Finset Q) (F : Finset Q) (i : Fin σ.m)
-    (x : Symbol) : ESlice Q :=
-  (s.prune kinds δ F i x).slice
-
 /-- The merged slice under an arbitrary executable merge strategy. -/
 def mergedStrategy (s : FamStateE Q σ)
     (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
@@ -208,11 +201,6 @@ def runStrategy (s0 : FamStateE Q σ)
     (σs : EMergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
     runStrategy s0 kinds δ F σs w (n + 1) =
       (runStrategy s0 kinds δ F σs w n).transitionStrategy kinds δ F σs (w n) := rfl
-
-/-- All merged ranks, in tuple order. -/
-def allRanks (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
-    (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : List ℕ :=
-  (List.ofFn fun i : Fin σ.m => (s.merged kinds δ F i x).map (·.r)).flatten
 
 /-- Executable family initial state. -/
 def init (start : Finset Q) (σ : SetupE Q) : FamStateE Q σ where

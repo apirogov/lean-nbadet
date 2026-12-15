@@ -54,21 +54,6 @@ variable {poolSize : ℕ} (c : Component Q poolSize)
 instance : Coe (Component Q poolSize) (RankTuple Q poolSize) :=
   ⟨Component.toRankTuple⟩
 
-/-- State `q` belongs to at most one set (by disjointness). -/
-lemma idxOf_unique {q : Q} {i j : Fin c.arity}
-    (hi : q ∈ c.sets i) (hj : q ∈ c.sets j) : i = j :=
-  RankTuple.idxOf_unique (c := c.toRankTuple) hi hj
-
-/-- The index of a member is its position. -/
-lemma idxOf_eq_some_of_mem {q : Q} {j : Fin c.arity} (h : q ∈ c.sets j) :
-    c.idxOf q = some j :=
-  RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) h
-
-/-- The profile-of-state equals the profile at its (unique) position. -/
-lemma rankProfileOf_eq_of_mem (q : Q) (hq : q ∈ c.Qt) (i : Fin c.arity)
-    (hi : q ∈ c.sets i) : c.rankProfileOf q hq = c.rankProfile i :=
-  RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) q hq i hi
-
 /-- The arity of a component is at most `|Q|`. -/
 lemma arity_le_card [Fintype Q] : c.arity ≤ Fintype.card Q := by
   have h_ex : ∀ i : Fin c.arity, ∃ q : Q, q ∈ c.sets i := c.nonempty

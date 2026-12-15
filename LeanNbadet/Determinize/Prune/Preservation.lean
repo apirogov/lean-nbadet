@@ -318,69 +318,6 @@ lemma prune_preserves_low_rank_nonempty (ps : PreSlice Q)
   have hdom := domRank_le_of_green ps e'.r h_green
   omega
 
-/-- **The quiet-values pigeonhole (M4.4c δ-phase):** if every value `v < k`
-    occurs somewhere in the slice and the value at `z` is `≥ k`, then at
-    least `k` entries have rank strictly below the value at `z`. -/
-lemma filter_below_length_ge_of_quiet (s : PreSlice Q)
-    (k : ℕ) (z : ℕ) (hz : z < s.length)
-    (hquiet : ∀ v : ℕ, v < k → v ∈ s.map (·.r))
-    (hval : k ≤ (s[z]'hz).r) :
-    k ≤ (s.filter (fun e => e.r < (s[z]'hz).r)).length := by
-  classical
-  -- the k quiet values sit strictly below the slice value at z
-  have h_sub : ∀ v ∈ Finset.range k,
-      v ∈ (s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r) := by
-    intro v hv
-    have hvk : v < k := Finset.mem_range.mp hv
-    obtain ⟨e', he'_mem, he'_r⟩ := List.mem_map.mp (hquiet v hvk)
-    refine List.mem_map.mpr ⟨e', ?_, he'_r⟩
-    refine List.mem_filter.mpr ⟨he'_mem, ?_⟩
-    have hltv : e'.r < (s[z]'hz).r := by omega
-    rw [decide_eq_true_iff.mpr hltv]
-  have hrange : (Finset.range k).card = k := Finset.card_range k
-  have hcard : (Finset.range k).card ≤
-      ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).toFinset.card := by
-    refine Finset.card_le_card ?_
-    intro v hv
-    exact List.mem_toFinset.mpr (h_sub v hv)
-  have hcard2 : ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).toFinset.card
-      ≤ ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).length :=
-    List.toFinset_card_le _
-  have hmaplen : ((s.filter (fun e => e.r < (s[z]'hz).r)).map (·.r)).length
-      = (s.filter (fun e => e.r < (s[z]'hz).r)).length := by simp
-  omega
-
-/-- **The dense-rank floor from the quiet names (M4.4c, the hardened seam-floor
-    core — no old-component density anywhere):** in a pre-slice with
-    pairwise-distinct ranks, if the value at position `z` is `≥ k` and every
-    value `v < k` occurs somewhere in the slice, then the dense-normalized
-    rank at `z` is `≥ k` — there are `k` distinct values strictly below. -/
-lemma normalize_rank_ge_of_quiet (s : PreSlice Q)
-    (h_inj : ∀ (a b : ℕ) (ha : a < s.length) (hb : b < s.length), a ≠ b →
-      (s[a]'ha).r ≠ (s[b]'hb).r)
-    (k : ℕ) (z : ℕ) (hz : z < s.length)
-    (hquiet : ∀ v : ℕ, v < k → v ∈ s.map (·.r))
-    (hval : k ≤ (s[z]'hz).r) :
-    k ≤ ((normalize s)[z]'(by rw [normalize_length]; exact hz)).r := by
-  classical
-  have h_len := filter_below_length_ge_of_quiet s k z hz hquiet hval
-  have h_count := normalize_dense_rank_eq_count s h_inj z hz
-  rw [h_count]
-  exact h_len
-
-/-- **The dense-rank lower bound by the below-count (M4.4c δ-phase, the
-    duplicate-tolerant form of `normalize_dense_rank_eq_count`):** the dense
-    rank at `i` is at least the number of entries with strictly smaller rank
-    (the tie term only adds).  Holds unconditionally — no injectivity. -/
-lemma normalize_rank_ge_count (ps : PreSlice Q)
-        (i : ℕ) (hi : i < ps.length) :
-    (ps.filter (fun e' => e'.r < (ps[i]'hi).r)).length ≤
-      ((normalize ps)[i]'(by rw [normalize_length ps]; exact hi)).r := by
-  classical
-  simp only [normalize, List.getElem_mapIdx]
-  omega
-
-
 end classical
 
 end LeanNbadet.Determinize

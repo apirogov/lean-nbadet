@@ -13,7 +13,6 @@ public import LeanNbadet.Determinize.PruneFacts
 public import LeanNbadet.Determinize.RankShift
 public import LeanNbadet.Determinize.ComponentOf
 public import Mathlib.Algebra.BigOperators.Fin
-public import LeanNbadet.Determinize.Modular.RankEmbedding
 public import LeanNbadet.Determinize.Modular.State
 
 /-!
@@ -133,21 +132,28 @@ lemma rankShift_lt_length {ranks : List ℕ} {r : ℕ} (hr : r ∈ ranks) :
         simp only [List.length_cons]
         omega
 
-/-- **`rankShift` is invariant under an order embedding of the ranks:** for `φ`
-    strictly increasing and reflecting on `l`, `rankShift` of `φ r` in `l.map φ`
-    equals `rankShift` of `r` in `l`. -/
-lemma rankShift_map_of_monoOn {l : List ℕ} {φ : ℕ → ℕ} {r : ℕ} (hr : r ∈ l)
-    (hmono : ∀ a ∈ l, ∀ b ∈ l, a < b → φ a < φ b)
-    (hreflect : ∀ a ∈ l, ∀ b ∈ l, φ a < φ b → a < b) :
-    rankShift (l.map φ) (φ r) = rankShift l r := by
-  rw [rankShift, rankShift, List.filter_map, List.length_map]
-  congr 1
-  apply List.filter_congr
-  intro y hy
-  change decide (φ y < φ r) = decide (y < r)
-  by_cases h : y < r
-  · rw [decide_eq_true (hmono y hy r hr h), decide_eq_true h]
-  · rw [decide_eq_false (fun hlt => h (hreflect y hy r hr hlt)), decide_eq_false h]
+/-- **`rankShift` is onto `0..length-1`** on a `Nodup` rank list: every value below
+    the length occurs as `rankShift ranks r` for some `r ∈ ranks`. -/
+lemma rankShift_surj {ranks : List ℕ} (hnodup : ranks.Nodup) :
+    ∀ v < ranks.length, ∃ r ∈ ranks, rankShift ranks r = v := by
+  intro v hv
+  have hcard_ts : ranks.toFinset.card = ranks.length := List.toFinset_card_of_nodup hnodup
+  have hinj : Set.InjOn (rankShift ranks) ↑ranks.toFinset := by
+    intro a ha b hb h
+    exact rankShift_inj_of_mem (by simpa using ha) (by simpa using hb) h
+  have hcard_img : ((ranks.toFinset).image (rankShift ranks)).card = ranks.length := by
+    rw [Finset.card_image_of_injOn hinj, hcard_ts]
+  have hsub : (ranks.toFinset).image (rankShift ranks) ⊆ Finset.range ranks.length := by
+    intro x hx
+    obtain ⟨r, hr, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_range.mpr (rankShift_lt_length (by simpa using hr))
+  have heq : (ranks.toFinset).image (rankShift ranks) = Finset.range ranks.length := by
+    apply Finset.eq_of_subset_of_card_le hsub
+    rw [Finset.card_range, hcard_img]
+  have hmem : v ∈ (ranks.toFinset).image (rankShift ranks) := by
+    rw [heq]; exact Finset.mem_range.mpr hv
+  obtain ⟨r, hr, hrv⟩ := Finset.mem_image.mp hmem
+  exact ⟨r, by simpa using hr, hrv⟩
 
 namespace MComponent
 
@@ -186,46 +192,8 @@ noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q poo
     exact c.rank_injective (Fin.ext hval)
   disjoint := c.disjoint
 
-@[simp] lemma toRankTupleLocal_arity (c : MComponent Q poolSize) :
-    c.toRankTupleLocal.arity = c.arity := rfl
-
-@[simp] lemma toRankTupleLocal_sets (c : MComponent Q poolSize) :
-    c.toRankTupleLocal.sets = c.sets := rfl
-
-@[simp] lemma toRankTupleLocal_rank_val (c : MComponent Q poolSize) (i : Fin c.arity) :
-    ((c.toRankTupleLocal).rank i).val
-      = rankShift (c.toPreSlice.map (·.r)) ((c.rank i).val) := rfl
-
 @[simp] lemma toRankTupleLocal_Qt (c : MComponent Q poolSize) :
     c.toRankTupleLocal.Qt = c.Qt := rfl
-
-/-- **Local-dense view of an `MComponent`:** the same sets as `c`, with ranks
-    re-densified to `0 .. arity-1` — the scale in which the base pipeline
-    (`step`/`prune`/`merge`/`normalize`) is scale-coherent, unlike the
-    global-dense `c.rank` of the modular construction.  Its `RankTuple` is
-    definitionally `c.toRankTupleLocal`. -/
-noncomputable def toComponentLocal (c : MComponent Q poolSize) (hpos : 0 < c.arity)
-    (hne : ∀ i, (c.sets i).Nonempty) : Component Q poolSize where
-  arity := c.arity
-  arity_pos := hpos
-  sets := c.sets
-  rank := c.toRankTupleLocal.rank
-  rank_injective := c.toRankTupleLocal.rank_injective
-  disjoint := c.disjoint
-  nonempty := hne
-
-@[simp] lemma toComponentLocal_arity (c : MComponent Q poolSize) (hpos : 0 < c.arity)
-    (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponentLocal hpos hne).arity = c.arity := rfl
-
-@[simp] lemma toComponentLocal_sets (c : MComponent Q poolSize) (hpos : 0 < c.arity)
-    (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponentLocal hpos hne).sets = c.sets := rfl
-
-/-- The `RankTuple` of `toComponentLocal` is `toRankTupleLocal`. -/
-@[simp] lemma toComponentLocal_toRankTuple (c : MComponent Q poolSize) (hpos : 0 < c.arity)
-    (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponentLocal hpos hne).toRankTuple = c.toRankTupleLocal := rfl
 
 end MComponent
 
@@ -664,19 +632,6 @@ lemma finalComp_sets_nonempty (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (j : Fin (finalComp nba s x dec σs i).arity) :
     ((finalComp nba s x dec σs i).rank j).val
       = rankShift (allRanks nba s x dec σs) ((mergedSlices nba s x dec σs i).get j).r := rfl
-
-/-- `finalComp`'s rank list is `rankShift` applied to the merged slice's ranks. -/
-lemma finalComp_toPreSlice_ranks (nba : NA.Buchi Q Symbol)
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) :
-    (finalComp nba s x dec σs i).toPreSlice.map (·.r)
-      = (mergedSlices nba s x dec σs i).map (fun e => rankShift (allRanks nba s x dec σs) e.r) := by
-  apply List.ext_getElem
-  · rw [List.length_map, List.length_map, MComponent.toPreSlice_length]; rfl
-  · intro n h1 h2
-    rw [List.getElem_map, List.getElem_map]
-    simp only [MComponent.toPreSlice, List.getElem_ofFn, finalComp_rank_val]
-    rfl
 
 omit [Fintype Q] in
 /-- The union of a component's pre-slice sets is its tracked set `Qt`. -/
@@ -1311,165 +1266,6 @@ lemma ofComponent_step_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q poo
         rfl
       rw [hs, hr]
 
-/-- **General `toComponent` step bridge:** for an arbitrary `MComponent` `c`
-    viewed as a base `Component`, the modular `step` at offset `0` produces the
-    base `step` list.  Generalises `ofComponent_step_toPreSlice` (which covers
-    only `ofComponent c`). -/
-lemma toComponent_step (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
-    (x : Symbol) (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
-    (poolSize' : ℕ) (h : poolSize + 0 + c.arity ≤ poolSize') :
-    (MComponent.step nba c x 0 poolSize' h).toPreSlice
-      = LeanNbadet.Determinize.step nba (c.toComponent hpos hne) x := by
-  have h' : poolSize + 0 + (MComponent.ofComponent (c.toComponent hpos hne)).arity
-      ≤ poolSize' := by
-    simpa using h
-  have heq : MComponent.step nba c x 0 poolSize' h
-      = MComponent.step nba (MComponent.ofComponent (c.toComponent hpos hne)) x 0
-          poolSize' h' := rfl
-  rw [heq]
-  exact ofComponent_step_toPreSlice nba (c.toComponent hpos hne) x poolSize' h'
-
-/-- **Offset bridge:** the `MComponent.step` list of `ofComponent c` at offset
-    `off` equals the base `step` list with the fresh left-child ranks shifted by
-    `off` (right-child ranks are unchanged). -/
-lemma ofComponent_step_toPreSlice_off (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
-    (x : Symbol) (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
-    (MComponent.step nba (MComponent.ofComponent c) x off poolSize' h).toPreSlice
-      = List.ofFn (fun j : Fin (c.arity * 2) =>
-          if j.val % 2 = 0
-          then (⟨LeanNbadet.Determinize.leftChild nba c
-              ⟨j.val / 2, by have := j.isLt; omega⟩ x,
-            poolSize + off + j.val / 2⟩ : PreEntry Q)
-          else (⟨LeanNbadet.Determinize.rightChild nba c
-              ⟨j.val / 2, by have := j.isLt; omega⟩ x,
-            (c.rank ⟨j.val / 2, by have := j.isLt; omega⟩ : ℕ)⟩ : PreEntry Q)) := by
-  apply List.ext_getElem
-  · rw [MComponent.toPreSlice_length, List.length_ofFn]
-    change (MComponent.ofComponent c).arity * 2 = c.arity * 2
-    rw [MComponent.ofComponent_arity]
-  · intro n h1 h2
-    have hn : n < c.arity * 2 := by
-      have h' := h1
-      rw [MComponent.toPreSlice_length] at h'
-      simp only [MComponent.step, MComponent.ofComponent] at h'
-      exact h'
-    have hlhs : ((MComponent.step nba (MComponent.ofComponent c) x off
-        poolSize' h).toPreSlice)[n]'h1 =
-        (⟨(MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩,
-          ((MComponent.ofComponent c).stepRank off poolSize' h
-            ⟨n, hn⟩).val⟩ : PreEntry Q) :=
-      toPreSlice_getElem _ _ _
-    rw [hlhs]
-    have h2' : n < c.arity * 2 := by rwa [List.length_ofFn] at h2
-    rw [List.getElem_ofFn]
-    rcases Nat.mod_two_eq_zero_or_one n with hmod | hmod
-    · have hn_eq : n = 2 * (n / 2) := by omega
-      have hmm : n / 2 < c.arity := by omega
-      have hsplit : (MComponent.ofComponent c).stepSplit ⟨n, hn⟩ =
-          (⟨n / 2, hmm⟩, (0 : Fin 2)) := by
-        apply MComponent.stepSplit_eq_of_val (m := n / 2) (hm := hmm) (b := (0 : Fin 2))
-        change n = 0 + 2 * (n / 2)
-        omega
-      have hpar : ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).2.val = 0 := by
-        rw [hsplit]
-        change ((0 : Fin 2).val = 0)
-        decide
-      have hs : (MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩ =
-          LeanNbadet.Determinize.leftChild nba c ⟨n / 2, hmm⟩ x := by
-        rw [MComponent.stepSet_left _ _ _ hpar, hsplit]
-        rfl
-      have hr : ((MComponent.ofComponent c).stepRank off poolSize' h
-          ⟨n, hn⟩).val = poolSize + off + n / 2 := by
-        have hrank := congrArg Fin.val (MComponent.stepRank_left
-          (c := MComponent.ofComponent c) (off := off) (poolSize' := poolSize')
-          (h := h) (hj := hpar))
-        rw [hrank]
-        change poolSize + off + ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1.val
-          = poolSize + off + n / 2
-        rw [hsplit]
-      rw [ite_eq_left (show n % 2 = 0 from hmod), hs, hr]
-    · have hn_eq : n = 2 * (n / 2) + 1 := by omega
-      have hmm : n / 2 < c.arity := by omega
-      have hsplit : (MComponent.ofComponent c).stepSplit ⟨n, hn⟩ =
-          (⟨n / 2, hmm⟩, (1 : Fin 2)) := by
-        apply MComponent.stepSplit_eq_of_val (m := n / 2) (hm := hmm) (b := (1 : Fin 2))
-        change n = 1 + 2 * (n / 2)
-        omega
-      have hpar : ¬ ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).2.val = 0 := by
-        rw [hsplit]
-        change ¬ ((1 : Fin 2).val = 0)
-        decide
-      have hs : (MComponent.ofComponent c).stepSet nba x ⟨n, hn⟩ =
-          LeanNbadet.Determinize.rightChild nba c ⟨n / 2, hmm⟩ x := by
-        rw [MComponent.stepSet_right _ _ _ hpar, hsplit]
-        rfl
-      have hr : ((MComponent.ofComponent c).stepRank off poolSize' h
-          ⟨n, hn⟩).val = (c.rank ⟨n / 2, hmm⟩ : ℕ) := by
-        have hrank := congrArg Fin.val (MComponent.stepRank_right
-          (c := MComponent.ofComponent c) (off := off) (poolSize' := poolSize')
-          (h := h) (hj := hpar))
-        rw [hrank]
-        change ((MComponent.ofComponent c).rank
-          ((MComponent.ofComponent c).stepSplit ⟨n, hn⟩).1).val
-          = (c.rank ⟨n / 2, hmm⟩ : ℕ)
-        rw [hsplit]
-        rfl
-      rw [ite_eq_right (by rw [hmod]; decide), hs, hr]
-
-/-- The offset relabel `φ r = if poolSize ≤ r then r + off else r` is strictly
-    increasing on the ranks appearing in the base `step nba c x` list: fresh
-    left-child ranks (`poolSize + p`) are shifted by `off`, inherited
-    right-child ranks (`c.rank p`, all `< poolSize`) are fixed. -/
-lemma step_rank_relabel_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
-    (x : Symbol) (off : ℕ) {a b : ℕ}
-    (ha : a ∈ (LeanNbadet.Determinize.step nba c x).map (·.r))
-    (hb : b ∈ (LeanNbadet.Determinize.step nba c x).map (·.r)) (hab : a < b) :
-    (if poolSize ≤ a then a + off else a) < (if poolSize ≤ b then b + off else b) := by
-  have key : ∀ {r : ℕ}, r ∈ (LeanNbadet.Determinize.step nba c x).map (·.r) →
-      (∃ p : Fin c.arity, r = poolSize + (p : ℕ))
-        ∨ (∃ p : Fin c.arity, r = (c.rank p : ℕ)) := by
-    intro r hr
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hr
-    rcases step_entry_shape nba c x e he with ⟨p, rfl⟩ | ⟨p, rfl⟩
-    · exact Or.inl ⟨p, rfl⟩
-    · exact Or.inr ⟨p, rfl⟩
-  obtain ⟨p, hap⟩ | ⟨p, hap⟩ := key ha <;> obtain ⟨q, hbq⟩ | ⟨q, hbq⟩ := key hb
-  · rw [hap, hbq]
-    split <;> split <;> omega
-  · rw [hap, hbq]
-    exact absurd hab (by have := (c.rank q).isLt; omega)
-  · rw [hap, hbq]
-    have := (c.rank p).isLt
-    split <;> split <;> omega
-  · rw [hap, hbq]
-    split <;> split <;> omega
-
-/-- **General `toComponent` offset bridge:** as `toComponent_step`, at arbitrary
-    offset `off` (fresh left-child ranks shifted by `off`).  Generalises
-    `ofComponent_step_toPreSlice_off`. -/
-lemma toComponent_step_off (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
-    (x : Symbol) (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty)
-    (off poolSize' : ℕ) (h : poolSize + off + c.arity ≤ poolSize') :
-    (MComponent.step nba c x off poolSize' h).toPreSlice
-      = List.ofFn (fun j : Fin (c.arity * 2) =>
-          if j.val % 2 = 0
-          then (⟨LeanNbadet.Determinize.leftChild nba (c.toComponent hpos hne)
-              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin c.arity) x,
-            poolSize + off + j.val / 2⟩ : PreEntry Q)
-          else (⟨LeanNbadet.Determinize.rightChild nba (c.toComponent hpos hne)
-              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin c.arity) x,
-            ((c.toComponent hpos hne).rank
-              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin c.arity) : ℕ)⟩
-              : PreEntry Q)) := by
-  have h' : poolSize + off + (MComponent.ofComponent (c.toComponent hpos hne)).arity
-      ≤ poolSize' := by
-    simpa using h
-  have heq : MComponent.step nba c x off poolSize' h
-      = MComponent.step nba (MComponent.ofComponent (c.toComponent hpos hne)) x off
-          poolSize' h' := rfl
-  rw [heq]
-  exact ofComponent_step_toPreSlice_off nba (c.toComponent hpos hne) x off poolSize' h'
-
 end MComponent
 
 namespace MacroState
@@ -1492,11 +1288,6 @@ variable {Symbol : Type*} {poolSize : ℕ}
     (MacroState.single poolSize c).stepPool = poolSize + c.arity := by
   rw [MacroState.stepPool, single_totalArity]
   rfl
-
-/-- Tuple `0` of the single macro-state starts its fresh-rank block at `0`. -/
-@[simp] lemma single_offset_zero (c : Component Q poolSize) :
-    (MacroState.single poolSize c).offset 0 = 0 := by
-  simp [MacroState.offset, MacroState.single]
 
 /-- With `prt 0 = univ` there are no wrongly placed states. -/
 @[simp] lemma single_Wi (t : StepState Q (ModularSetup.single (Q := Q)))
@@ -1570,34 +1361,6 @@ lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q 
   unfold mPruneOf MComponent.mPrune
   rw [mReloc_toPreSlice]
 
-/-- Dropping `W` from the sets of a pre-slice is a no-op when every set avoids
-    `W` (the settled regime: entries already lie in `prt i`). -/
-lemma map_sdiff_eq_self {ps : PreSlice Q} {W : Set Q} (h : ∀ e ∈ ps, e.s ⊆ Wᶜ) :
-    ps.map (fun e => (⟨e.s \ W, e.r⟩ : PreEntry Q)) = ps := by
-  induction ps with
-  | nil => rfl
-  | cons e es ih =>
-    simp only [List.map_cons, List.cons.injEq]
-    refine ⟨?_, ih (fun e' he' => h e' (List.mem_cons_of_mem e he'))⟩
-    rw [PreEntry.mk.injEq]
-    refine ⟨?_, rfl⟩
-    exact Set.Subset.antisymm Set.sdiff_subset
-      (fun q hq => ⟨hq, h e List.mem_cons_self hq⟩)
-
-/-- **Settled prune bridge (step form):** in the settled regime (`Wᵢ` avoided by
-    every stepped entry, `S_new = ∅`), tuple `i`'s pruned slice is the `prune`
-    of the stepped list with a trailing empty entry. -/
-lemma mPruneOf_slice_settled_step (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m)
-    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
-      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
-    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅) :
-    (mPruneOf nba s x dec i).slice
-      = (prune (((mStep nba s x).comps i).toPreSlice
-          ++ [⟨∅, (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
-  rw [mPruneOf_slice_eq, map_sdiff_eq_self hsub, hSnew]
-
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
     rightmost set with fresh rank `t.poolSize`): the list representation of the
     relocated component is the stepped list with one empty entry appended. -/
@@ -1637,175 +1400,6 @@ lemma single_mStep_comp_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q po
   simpa [MacroState.mStep, MacroState.single, MacroState.offset, MacroState.offsetNat]
     using h
 
-/-- **`mStep` tuple bridge:** the stepped tuple `i` of `mStep` is the base
-    `step` of the tuple's `toComponent` view, with fresh left-child ranks
-    shifted by `offset i`. -/
-lemma mStep_comps_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
-    (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
-    ((mStep nba s x).comps i).toPreSlice
-      = List.ofFn (fun j : Fin ((s.comps i).arity * 2) =>
-          if j.val % 2 = 0
-          then (⟨LeanNbadet.Determinize.leftChild nba ((s.comps i).toComponent hpos hne)
-              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin (s.comps i).arity) x,
-            s.poolSize + s.offset i + j.val / 2⟩ : PreEntry Q)
-          else (⟨LeanNbadet.Determinize.rightChild nba ((s.comps i).toComponent hpos hne)
-              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin (s.comps i).arity) x,
-            (((s.comps i).toComponent hpos hne).rank
-              (⟨j.val / 2, by have := j.isLt; omega⟩ : Fin (s.comps i).arity) : ℕ)⟩
-              : PreEntry Q)) := by
-  have hfit : s.poolSize + s.offset i + (s.comps i).arity ≤ s.stepPool := by
-    have h1 := s.offset_add_arity_le_total i
-    simp only [stepPool]
-    omega
-  have h := MComponent.toComponent_step_off nba (s.comps i) x hpos hne
-    (s.offset i) s.stepPool hfit
-  simpa only [mStep] using h
-
-/-- **`mStep` tuple relabel form:** the stepped tuple `i` of `mStep` is the base
-    `step` of the tuple's `toComponent` view with the fresh left-child ranks
-    shifted by `offset i` (the relabel `φ`). -/
-lemma mStep_comps_eq_relabel (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
-    (i : Fin σ.m) (hpos : 0 < (s.comps i).arity)
-    (hne : ∀ j, ((s.comps i).sets j).Nonempty) :
-    ((mStep nba s x).comps i).toPreSlice
-      = (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
-          (PreEntry.relabel
-            (fun r => if s.poolSize ≤ r then r + s.offset i else r)) := by
-  rw [mStep_comps_toPreSlice nba s x i hpos hne]
-  apply List.ext_getElem
-  · rw [List.length_ofFn, List.length_map, step_length, MComponent.toComponent_arity]
-    omega
-  · intro n h1 h2
-    rw [List.getElem_ofFn, List.getElem_map]
-    have hn : n < (s.comps i).arity * 2 := by rwa [List.length_ofFn] at h1
-    have h2' : n < (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).length :=
-      by rwa [List.length_map] at h2
-    have hmm : n / 2 < (s.comps i).arity := by omega
-    have hmmc : n / 2 < ((s.comps i).toComponent hpos hne).arity := by
-      rw [MComponent.toComponent_arity]; exact hmm
-    rcases Nat.mod_two_eq_zero_or_one n with hmod | hmod
-    · have hget : (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)[n]'h2'
-          = (⟨LeanNbadet.Determinize.leftChild nba ((s.comps i).toComponent hpos hne)
-              ⟨n / 2, hmmc⟩ x, s.poolSize + n / 2⟩ : PreEntry Q) := by
-        have hbase := step_getElem?_leftChild nba ((s.comps i).toComponent hpos hne) x
-          ⟨n / 2, hmmc⟩
-        rw [show 2 * (⟨n / 2, hmmc⟩ : Fin ((s.comps i).toComponent hpos hne).arity).val = n
-            from by dsimp only; omega] at hbase
-        obtain ⟨_, hg⟩ := List.getElem?_eq_some_iff.mp hbase
-        exact hg
-      rw [hget, ite_eq_left (show n % 2 = 0 from hmod)]
-      congr 1
-      dsimp only
-      rw [ite_eq_left (by omega : s.poolSize ≤ s.poolSize + n / 2)]
-      omega
-    · have hget : (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)[n]'h2'
-          = (⟨LeanNbadet.Determinize.rightChild nba ((s.comps i).toComponent hpos hne)
-              ⟨n / 2, hmmc⟩ x,
-              (((s.comps i).toComponent hpos hne).rank ⟨n / 2, hmmc⟩ : ℕ)⟩ : PreEntry Q) := by
-        have hbase := step_getElem?_rightChild nba ((s.comps i).toComponent hpos hne) x
-          ⟨n / 2, hmmc⟩
-        rw [show 2 * (⟨n / 2, hmmc⟩ : Fin ((s.comps i).toComponent hpos hne).arity).val + 1 = n
-            from by dsimp only; omega] at hbase
-        obtain ⟨_, hg⟩ := List.getElem?_eq_some_iff.mp hbase
-        exact hg
-      rw [hget, ite_eq_right (by rw [hmod]; decide)]
-      congr 1
-      dsimp only
-      rw [ite_eq_right (by
-        have h := (((s.comps i).toComponent hpos hne).rank ⟨n / 2, hmmc⟩).isLt
-        omega)]
-      rfl
-
-/-- `leftUnion` is invariant under a set-preserving rank relabel of a component. -/
-lemma leftUnion_cast_eq {poolSize : ℕ} (c c' : Component Q poolSize)
-    (har : c.arity = c'.arity)
-    (hsets : ∀ i : Fin c.arity, c'.sets (Fin.cast har i) = c.sets i)
-    (i : Fin c.arity) :
-    leftUnion c' (Fin.cast har i) = leftUnion c i := by
-  ext q
-  constructor
-  · intro hq
-    rw [leftUnion, RankTuple.leftUnion] at hq
-    rw [Set.mem_iUnion] at hq
-    obtain ⟨j, hqj⟩ := hq
-    rw [leftUnion, RankTuple.leftUnion]
-    rw [Set.mem_iUnion]
-    let j0 : Fin c.arity := ⟨j.val, lt_trans j.property i.isLt⟩
-    have hj_lt : (j0 : ℕ) < i := by simpa [j0] using j.prop
-    refine ⟨⟨j0, hj_lt⟩, ?_⟩
-    have hcast : Fin.cast har j0 = j := Fin.ext rfl
-    rw [← hsets j0, hcast]
-    exact hqj
-  · intro hq
-    rw [leftUnion, RankTuple.leftUnion] at hq
-    rw [Set.mem_iUnion] at hq
-    obtain ⟨j, hqj⟩ := hq
-    rw [leftUnion, RankTuple.leftUnion]
-    rw [Set.mem_iUnion]
-    let j' : Fin c'.arity := ⟨j.val, by rw [← har]; exact lt_trans j.property i.isLt⟩
-    have hj_lt : (j' : ℕ) < (Fin.cast har i : ℕ) := by simpa [j', Fin.val_cast] using j.prop
-    refine ⟨⟨j', hj_lt⟩, ?_⟩
-    simpa [j'] using (hsets j).symm ▸ hqj
-
-/-- **`step` commutes with a set-preserving rank relabel.** -/
-lemma step_map_relabel (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
-    (c c' : Component Q poolSize) (x : Symbol) (ρ : ℕ → ℕ)
-    (har : c.arity = c'.arity)
-    (hsets : ∀ i : Fin c.arity, c'.sets (Fin.cast har i) = c.sets i)
-    (hrank : ∀ i : Fin c.arity, (c'.rank (Fin.cast har i)).val = ρ (c.rank i).val)
-    (hfresh : ∀ n, ρ (poolSize + n) = poolSize + n) :
-    step nba c' x = (step nba c x).map (PreEntry.relabel ρ) := by
-  have hLU : ∀ i : Fin c.arity, leftUnion c' (Fin.cast har i) = leftUnion c i :=
-    fun i => leftUnion_cast_eq c c' har hsets i
-  have hset : ∀ i : Fin c.arity, c'.sets (Fin.cast har i) = c.sets i := hsets
-  unfold step
-  rw [List.map_flatMap]
-  rw [show List.range c'.arity = List.range c.arity from by rw [har.symm]]
-  apply List.flatMap_congr
-  intro n hn
-  rw [List.mem_range] at hn
-  have hn' : n < c'.arity := by rw [← har]; exact hn
-  rw [dite_eq_left hn', dite_eq_left hn, List.map_cons, List.map_cons, List.map_nil]
-  have hset_n : c'.sets (Fin.cast har ⟨n, hn⟩) = c.sets ⟨n, hn⟩ := hset ⟨n, hn⟩
-  have hLU_n : RankTuple.leftUnion c'.toRankTuple (Fin.cast har ⟨n, hn⟩)
-      = RankTuple.leftUnion c.toRankTuple ⟨n, hn⟩ := by
-    simpa only [leftUnion] using hLU ⟨n, hn⟩
-  have hLC : leftChild nba c' (Fin.cast har ⟨n, hn⟩) x = leftChild nba c ⟨n, hn⟩ x := by
-    simp only [leftChild, reducedSucc, RankTuple.reducedSucc, hset_n, hLU_n]
-  have hRC : rightChild nba c' (Fin.cast har ⟨n, hn⟩) x = rightChild nba c ⟨n, hn⟩ x := by
-    simp only [rightChild, reducedSucc, RankTuple.reducedSucc, hset_n, hLU_n]
-  rw [show (⟨n, hn'⟩ : Fin c'.arity) = Fin.cast har ⟨n, hn⟩ from Fin.ext rfl]
-  simp only [PreEntry.relabel, hLC, hRC, hrank ⟨n, hn⟩, hfresh n]
-
-/-- **Settled prune bridge:** in the settled regime, tuple `i`'s pruned slice is
-    the base `step`-prune's slice with the fresh left-child ranks shifted by
-    `offset i`. -/
-lemma mPruneOf_slice_settled (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
-    (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
-    (hpos : 0 < (s.comps i).arity) (hne : ∀ j, ((s.comps i).sets j).Nonempty)
-    (hsub : ∀ e ∈ ((mStep nba s x).comps i).toPreSlice,
-      e.s ⊆ (Relocate.Wi σ (mStep nba s x).comps i)ᶜ)
-    (hSnew : Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i = ∅)
-    (hbig : ∀ e ∈ (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
-        (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)),
-        e.r < (mStep nba s x).poolSize + i) :
-    (mPruneOf nba s x dec i).slice
-      = ((prune (LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x)
-            (dec := dec)).slice).map
-          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)) := by
-  rw [mPruneOf_slice_settled_step nba s x dec i hsub hSnew,
-      mStep_comps_eq_relabel nba s x i hpos hne]
-  rw [(prune_snoc_empty_slice_green
-        ((LeanNbadet.Determinize.step nba ((s.comps i).toComponent hpos hne) x).map
-          (PreEntry.relabel (fun r => if s.poolSize ≤ r then r + s.offset i else r)))
-        ((mStep nba s x).poolSize + i) hbig).1]
-  exact prune_slice_relabel _ _
-    (fun a ha b hb hab =>
-      MComponent.step_rank_relabel_lt nba ((s.comps i).toComponent hpos hne) x (s.offset i)
-        ha hb hab)
-
-
 /-- Ranks produced by the base `step` stay below `poolSize + arity`. -/
 lemma step_ranks_lt (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     (e : PreEntry Q) (he : e ∈ LeanNbadet.Determinize.step nba c x) :
@@ -1833,13 +1427,6 @@ theorem single_mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (c : Component Q pool
   refine ⟨?_, rfl⟩
   rw [show (mStep nba (MacroState.single poolSize c) x).poolSize = poolSize + c.arity
       from single_stepPool c]
-
-/-- The identity strategy's merge is the identity on the slice. -/
-lemma identityMergeStrategy_mergeSlice (ps : PreSlice Q) (k : ℕ) (G : Set ℕ)
-    (hne : 0 < ps.length) :
-    mergeSlice ps ((identityMergeStrategy Q).choose ps k G hne) = ps := by
-  rw [show (identityMergeStrategy Q).choose ps k G hne = identityMergeSpec ps k hne from rfl]
-  exact mergeSlice_identity hne
 
 /-- The single setup has exactly one tuple index. -/
 lemma single_fin_eq_zero (i : Fin (ModularSetup.single (Q := Q)).m) :

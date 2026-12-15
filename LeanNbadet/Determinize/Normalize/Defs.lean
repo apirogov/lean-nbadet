@@ -73,18 +73,6 @@ lemma normalize_keeps_nonempty (ps : PreSlice Q)
   rw [normalize_get_s ps i h']
   exact h _ (List.getElem_mem h')
 
-/-- `normalize` preserves the union of sets (membership direction; matches the
-    signature used by `run_containment`). -/
-lemma normalize_preserves_union (ps : PreSlice Q) (q : Q)
-    (hq : q ∈ ⋃ e ∈ ps, (e : PreEntry Q).s) :
-    q ∈ ⋃ e ∈ normalize ps, (e : PreEntry Q).s := by
-  simp only [Set.mem_iUnion] at hq ⊢
-  obtain ⟨e, he_mem, he_q⟩ := hq
-  obtain ⟨i, hi, hi_eq⟩ := List.mem_iff_getElem.mp he_mem
-  have hi'' : i < (normalize ps).length := by rw [normalize_length ps]; exact hi
-  refine ⟨(normalize ps)[i]'hi'', List.getElem_mem hi'', ?_⟩
-  rw [normalize_get_s ps i hi, hi_eq]; exact he_q
-
 /-- `normalize` preserves pairwise-disjointness of `.s` (order unchanged →
     `Pairwise` on `.s` transfers directly). -/
 lemma normalize_preserves_pairwise_s (ps : PreSlice Q)

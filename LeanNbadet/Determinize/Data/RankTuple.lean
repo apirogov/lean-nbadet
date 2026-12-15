@@ -56,10 +56,6 @@ attribute [local instance] Classical.propDecidable
 /-- Union of all sets — all states tracked by this tuple. -/
 def Qt : Set Q := ⋃ i : Fin c.arity, c.sets i
 
-/-- Membership characterization of `Qt`. -/
-lemma mem_Qt {q : Q} : q ∈ c.Qt ↔ ∃ i : Fin c.arity, q ∈ c.sets i := by
-  simp [Qt]
-
 /-- Union of all sets strictly left of position `i` (det:391). -/
 def leftUnion (c : RankTuple Q poolSize) (i : Fin c.arity) : Set Q :=
   ⋃ j : {j : Fin c.arity // (j : ℕ) < i}, c.sets j
@@ -190,19 +186,6 @@ noncomputable def parent (i : Fin c.arity) : Option (Fin c.arity) :=
   if h : ∃ j : Fin c.arity, (i : ℕ) < j ∧ c.rank j < c.rank i ∧
          ∀ k : Fin c.arity, (i : ℕ) < k → (k : ℕ) < j → c.rank i ≤ c.rank k
   then some (Classical.choose h) else none
-
-/-- The **left subtree boundary** of position `i`.  Thesis (det:508). -/
-noncomputable def leftBound (i : Fin c.arity) : Option (Fin c.arity) :=
-  if h : ∃ j : Fin c.arity, (j : ℕ) < i ∧ c.rank j ≤ c.rank i ∧
-         ∀ k : Fin c.arity, (j : ℕ) < k → (k : ℕ) < i → c.rank i < c.rank k
-  then some (Classical.choose h) else none
-
-/-- The **subtree set** at position `i`.  Thesis (det:607). -/
-noncomputable def subtree (i : Fin c.arity) : Set Q :=
-  match c.leftBound i with
-  | none => ⋃ k : Fin c.arity, if (k : ℕ) ≤ i then c.sets k else (∅ : Set Q)
-  | some j => ⋃ k : Fin c.arity,
-      if (j : ℕ) < k ∧ (k : ℕ) ≤ i then c.sets k else (∅ : Set Q)
 
 /-- Find the position of state `q` in the tuple (unique by disjointness). -/
 noncomputable def idxOf (q : Q) : Option (Fin c.arity) :=

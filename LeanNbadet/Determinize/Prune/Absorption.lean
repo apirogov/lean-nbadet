@@ -155,53 +155,6 @@ lemma prune_zero_not_red_of_prefix (front back : PreSlice Q) (e0 : PreEntry Q)
   obtain ⟨x, hx, hxr⟩ := hsurv
   exact hnot (List.mem_map.mpr ⟨x, hx, hxr⟩)
 
-/-- **Rank-`0` red elimination (two-head form):** if the pre-slice begins
-    `e₀ :: e₁ :: rest`, rank `0` is not the head (`e₀.r ≠ 0`), and one of the
-    first two entries is non-empty, then rank `0` is not red.  This is the
-    shape supplied by the modular `step` (the rank-`0` entry is a right child
-    at position `≥ 1`, and the leftmost parent's reduced successors are
-    non-empty), reducing the modular rank-`0` obligation to the prefix lemma. -/
-lemma prune_zero_not_red_of_two_head (e0 e1 : PreEntry Q) (rest : PreSlice Q)
-    [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (he0 : e0.r ≠ 0) (h : e0.s.Nonempty ∨ e1.s.Nonempty) :
-    0 ∉ (prune (e0 :: e1 :: rest)).red := by
-  set ps : PreSlice Q := e0 :: e1 :: rest with hps
-  intro hred
-  rw [prune_red, Set.mem_ofPred_eq] at hred
-  obtain ⟨hhat, hdec⟩ := List.mem_filter.mp hred
-  have hnot : 0 ∉ (prune ps).slice.map (·.r) := of_decide_eq_true hdec
-  obtain ⟨e, he, her⟩ := imgAlphaHat_rank_of_entry ps 0 hhat
-  obtain ⟨p, hp, hpe⟩ := List.mem_iff_getElem.mp he
-  have hpsplit : ps = ps.take p ++ ps[p] :: ps.drop (p + 1) := by
-    conv_lhs => rw [← List.take_append_drop p ps]
-    rw [List.drop_eq_getElem_cons hp]
-  have hepr : (ps[p]).r = 0 := by rw [hpe]; exact her
-  by_cases hpn : (ps[p]).s.Nonempty
-  · obtain ⟨e', he', -, hle⟩ :=
-      nonempty_entry_survives_prune_rank_le ps (ps[p]) (List.getElem_mem hp) hpn
-    exact hnot (List.mem_map.mpr ⟨e', he', by omega⟩)
-  · have hp1 : 1 ≤ p := by
-      rcases Nat.eq_zero_or_pos p with h0 | h0
-      · subst h0
-        have : (ps[0]).r = e0.r := by simp [hps]
-        omega
-      · exact h0
-    have hfront : ∃ y ∈ ps.take p, y.s.Nonempty := by
-      rcases h with h0 | h1
-      · exact ⟨e0, by
-          rw [List.mem_take_iff_getElem]
-          exact ⟨0, by simp only [Nat.lt_min]; exact ⟨hp1, by simp [hps]⟩, by simp [hps]⟩, h0⟩
-      · by_cases hp2 : 1 < p
-        · exact ⟨e1, by
-            rw [List.mem_take_iff_getElem]
-            exact ⟨1, by simp only [Nat.lt_min]; exact ⟨hp2, by simp [hps]⟩, by simp [hps]⟩, h1⟩
-        · have hp1' : p = 1 := by omega
-          have hpeq : ps[p] = e1 := by cases hp1'; simp [hps]
-          exact absurd (hpeq ▸ h1) hpn
-    have := prune_zero_not_red_of_prefix (ps.take p) (ps.drop (p + 1)) (ps[p]) hepr hfront
-    rw [← hpsplit] at this
-    exact this hred
-
 end classical
 
 end LeanNbadet.Determinize

@@ -6,8 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Correctness.Completeness.E1
 public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Completeness.E0
 
 /-!
 # completeness E2 — the interval argument and the regime
@@ -43,128 +43,10 @@ attribute [local instance] Classical.propDecidable
 The rank-k set exists at every time `i ≥ i₀`; `good(i)` is the union of the
 nodes from the maximal bad-path starting index up to the rank-k set. -/
 
-/-- **Rank surjectivity for `preSliceToComponentNormalize` outputs:** the
-    dense normalized ranks hit every value below the arity. -/
-lemma preSliceToComponentNormalize_rank_surjective (ps : PreSlice Q)
-    (hpos : 0 < (normalize ps).length)
-    (hne : ∀ i : Fin (normalize ps).length, ((normalize ps).get i).s.Nonempty)
-    (hdj : ∀ i j : Fin (normalize ps).length, i ≠ j →
-      Disjoint ((normalize ps).get i).s ((normalize ps).get j).s)
-    {k : ℕ} (hk : k < (preSliceToComponentNormalize ps hpos hne hdj).arity) :
-    ∃ j : Fin (preSliceToComponentNormalize ps hpos hne hdj).arity,
-      ((preSliceToComponentNormalize ps hpos hne hdj).rank j : ℕ) = k := by
-  have hk' : k < (normalize ps).length := hk
-  obtain ⟨j, hj, hjr⟩ := normalize_rank_surjective ps k (by rw [← normalize_length]; exact hk')
-  refine ⟨⟨j, ?_⟩, ?_⟩
-  · change j < (normalize ps).length
-    rw [normalize_length]
-    exact hj
-  · have hj' : j < (normalize ps).length := by rw [normalize_length]; exact hj
-    change (((normalize ps).get ⟨j, hj'⟩).r) = k
-    rw [List.get_eq_getElem]
-    exact hjr
-
-/-- One pipeline step at the macro-state level. -/
-lemma pipeSeq_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i : ℕ) :
-    pipeSeq nba hne htotal w (i + 1)
-      = macroTransition nba (pipeSeq nba hne htotal w i) (w i)
-          (identityMergeStrategy Q)
-          (htrans_of_total nba htotal w i (pipeSeq nba hne htotal w i)) := by
-  change macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne) w
-      (htrans_of_total nba htotal w) (i + 1)
-    = macroTransition nba (macroStateSeqσ nba (identityMergeStrategy Q)
-        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i)
-        (w i) (identityMergeStrategy Q)
-        (htrans_of_total nba htotal w i (macroStateSeqσ nba (identityMergeStrategy Q)
-          (initialMacroState nba hne) w (htrans_of_total nba htotal w) i))
-  rw [macroStateSeqσ_succ]
-
-/-- The component of the `(i+1)`-th macro state is the `msComponentTransition`
-    output (the identity-strategy transition). -/
-lemma pipeSeq_comp_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (i : ℕ) :
-    (pipeSeq nba hne htotal w (i + 1)).comp
-      = msComponentTransition nba ((pipeSeq nba hne htotal w i).comp) (w i)
-          (identityMergeStrategy Q)
-          (htrans_of_total nba htotal w i ((pipeSeq nba hne htotal w i))) := by
-  cases pipeSeq_succ nba hne htotal w i
-  rfl
-
-/-- Rank surjectivity for `msComponentTransition` outputs (the macro-state
-    transitions): dense ranks hit every value below the arity. -/
-lemma msComponentTransition_rank_surjective [Fintype Q] (nba : NA.Buchi Q Symbol)
-    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol)
-    (hpos : 0 < (normalize (prune (step nba c x)).slice).length)
-    {k : ℕ} (hk : k < (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity) :
-    ∃ j : Fin (msComponentTransition nba c x (identityMergeStrategy Q) hpos).arity,
-      ((msComponentTransition nba c x (identityMergeStrategy Q) hpos).rank j : ℕ) = k := by
-  unfold msComponentTransition preSliceToComponentNormalize preSliceToComponent
-  exact preSliceToComponentNormalize_rank_surjective _ _ _ _ hk
-
-/-- **The rank-`k` set exists at time `i ≥ 1` whenever `k` is below the
-    arity** (the macro-state ranks are dense). -/
-lemma rank_exists [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {i k : ℕ} (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    ∃ j : Fin (pipeSeq nba hne htotal w i).comp.arity,
-      ((pipeSeq nba hne htotal w i).comp.rank j : ℕ) = k := by
-  obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-  rw [pipeSeq_comp_succ nba hne htotal w i']
-  exact msComponentTransition_rank_surjective nba ((pipeSeq nba hne htotal w i').comp) (w i') _ hk
-
-/-- The index of the rank-`k` set at time `i` (det:1697). -/
-noncomputable def rankIdx [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    Fin (pipeSeq nba hne htotal w i).comp.arity :=
-  Classical.choose (rank_exists nba hne htotal w hi hk)
-
-lemma rankIdx_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i : ℕ) (hi : 1 ≤ i)
-    (hk : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    ((pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hk) : ℕ)
-      = k :=
-  Classical.choose_spec (rank_exists nba hne htotal w hi hk)
-
 /-! ## E2 — the transition regime (after `i₀`)
 
 The hypotheses extracted in E0, bundled: the rank-`k` set exists from `i₀`
 on, no rank `< k` is ever active again, and `k` is never red. -/
-
-/-- The eventual regime of the dominating events along an accepting run:
-    the rank-`k` set exists from `i₀` on, no rank `< k` is ever active again,
-    and `k` is never red (E2). -/
-structure Regime [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) (k i₀ : ℕ) : Prop where
-  /-- `i₀` is positive (the macro-state structure lemma needs `i ≥ 1`). -/
-  hi₀ : 1 ≤ i₀
-  /-- the rank-`k` set exists at every time `i ≥ i₀`. -/
-  hlt : ∀ i ≥ i₀, k < (pipeSeq nba hne htotal w i).comp.arity
-  /-- a fixed bound on `k`. -/
-  hk_card : k < Fintype.card Q
-  /-- no rank `< k` is active at any transition `i ≥ i₀`. -/
-  hno_small : ∀ i ≥ i₀, ∀ r, r < k →
-    r ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).green
-      ∪ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red
-  /-- `k` is never red at any transition `i ≥ i₀`. -/
-  hk_nred : ∀ i ≥ i₀,
-    k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red
-  /-- `k` is infinitely often green (the acceptance witness). -/
-  hgreen : ∃ᶠ i in atTop,
-    k ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).green
 
 /-- **The dominating rank is active if any rank is** (from a disjunction
     witness). -/
@@ -225,136 +107,6 @@ lemma MergeSpec.grp_lt_of_right {ps : PreSlice Q} {k' : ℕ} (σ : MergeSpec ps 
   have hmono := σ.mono p j (le_of_lt hpj)
   omega
 
-/-- **The rank-`k` right child is in the step pre-slice** (the k-set's
-    lineage marker). -/
-lemma rightChild_k_mem_step [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    (⟨rightChild nba ((pipeSeq nba hne htotal w i).comp)
-        (rankIdx nba hne htotal w k i hi hklt) (w i), k⟩ : PreEntry Q)
-      ∈ step nba ((pipeSeq nba hne htotal w i).comp) (w i) := by
-  have hb : 2 * ((rankIdx nba hne htotal w k i hi hklt : Fin _) : ℕ) + 1
-      < (step nba ((pipeSeq nba hne htotal w i).comp) (w i)).length := by
-    rw [step_length]
-    have := (rankIdx nba hne htotal w k i hi hklt).isLt
-    omega
-  have hentry : (⟨rightChild nba ((pipeSeq nba hne htotal w i).comp)
-        (rankIdx nba hne htotal w k i hi hklt) (w i), k⟩ : PreEntry Q)
-      = (step nba ((pipeSeq nba hne htotal w i).comp) (w i))[
-          2 * ((rankIdx nba hne htotal w k i hi hklt : Fin _) : ℕ) + 1]'hb := by
-    rw [step_entry_rightChild nba ((pipeSeq nba hne htotal w i).comp) (w i)
-      (rankIdx nba hne htotal w k i hi hklt) hb]
-    exact congrArg (fun r => (⟨rightChild nba ((pipeSeq nba hne htotal w i).comp)
-      (rankIdx nba hne htotal w k i hi hklt) (w i), r⟩ : PreEntry Q))
-      (rankIdx_spec nba hne htotal w k i hi hklt).symm
-  rw [hentry]
-  exact List.getElem_mem hb
-
-/-- `k` occurs among the step's ranks. -/
-lemma k_mem_imgAlphaHat [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity) :
-    k ∈ (pruneWalk (step nba ((pipeSeq nba hne htotal w i).comp) (w i))
-      none [] ⟨[], [], []⟩).imgAlphaHat :=
-  imgAlphaHat_mem_of_mem _ _ (rightChild_k_mem_step nba hne htotal w hi hklt)
-
-/-- `k` survives the prune whenever it is not red. -/
-lemma k_mem_pruned [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
-    ∃ e ∈ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice, e.r = k := by
-  by_contra hcon
-  apply hnred
-  simp only [prune] at hcon ⊢
-  rw [Set.mem_ofPred_eq, List.mem_filter]
-  refine ⟨k_mem_imgAlphaHat nba hne htotal w hi hklt, ?_⟩
-  rw [decide_eq_true_iff]
-  intro hmemT
-  obtain ⟨e, he, her⟩ := List.mem_map.mp hmemT
-  exact hcon (by
-    have : e ∈ (pruneWalk (step nba ((pipeSeq nba hne htotal w i).comp) (w i))
-        none [] ⟨[], [], []⟩).sliceRev.reverse := he
-    exact ⟨e, this, her⟩)
-
-/-- The pruned position of the rank-`k` entry exists (whenever `k` is not
-    red). -/
-lemma kSlot_exists [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
-    ∃ p : Fin ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice).length,
-      ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.get p).r = k := by
-  obtain ⟨e, he, her⟩ := k_mem_pruned nba hne htotal w hi hklt hnred
-  obtain ⟨p, hp, hpe⟩ := List.mem_iff_getElem.mp he
-  refine ⟨⟨p, hp⟩, ?_⟩
-  rw [List.get_eq_getElem, hpe]
-  exact her
-
-/-- The pruned position of the rank-`k` set (the slot that carries the
-    lineage through `prune`). -/
-noncomputable def kSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
-    Fin ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice).length :=
-  Classical.choose (kSlot_exists nba hne htotal w hi hklt hnred)
-
-lemma kSlot_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    (hnred : k ∉ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).red) :
-    ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.get
-      (kSlot nba hne htotal w hi hklt hnred)).r = k :=
-  Classical.choose_spec (kSlot_exists nba hne htotal w hi hklt hnred)
-
-/-- **The left subtree boundary of the rank-`k` set has rank `< k`** (the
-    thesis's `lsibling` fact, det:1880–1885): positions strictly left of the
-    k-set can only share the boundary if their rank is `≤ k`, and ranks are
-    distinct. -/
-lemma leftBound_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i : ℕ} (hi : 1 ≤ i)
-    (hklt : k < (pipeSeq nba hne htotal w i).comp.arity)
-    {j : Fin (pipeSeq nba hne htotal w i).comp.arity}
-    (hj : (pipeSeq nba hne htotal w i).comp.leftBound
-      (rankIdx nba hne htotal w k i hi hklt) = some j) :
-    (j : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
-    (pipeSeq nba hne htotal w i).comp.rank j ≤
-      (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) ∧
-    ∀ k' : Fin (pipeSeq nba hne htotal w i).comp.arity,
-      (j : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
-      (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
-        (pipeSeq nba hne htotal w i).comp.rank k' := by
-  unfold RankTuple.leftBound at hj
-  by_cases h : ∃ j' : Fin (pipeSeq nba hne htotal w i).comp.arity,
-      (j' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) ∧
-      (pipeSeq nba hne htotal w i).comp.rank j' ≤
-        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) ∧
-      ∀ k' : Fin (pipeSeq nba hne htotal w i).comp.arity,
-        (j' : ℕ) < (k' : ℕ) → (k' : ℕ) < (rankIdx nba hne htotal w k i hi hklt : Fin _) →
-        (pipeSeq nba hne htotal w i).comp.rank (rankIdx nba hne htotal w k i hi hklt) <
-          (pipeSeq nba hne htotal w i).comp.rank k'
-  · rw [dite_eq_left h] at hj
-    rw [Option.some.injEq] at hj
-    obtain hspec := h.choose_spec
-    rwa [show h.choose = j from hj] at hspec
-  · rw [dite_eq_right h] at hj
-    simp at hj
-
 /-- **Slice set-uniqueness:** two positions in the pruned slice whose
     (nonempty) sets agree are the same position (disjointness). -/
 lemma prune_slice_pos_eq_of_set_eq (ps : PreSlice Q)
@@ -388,19 +140,6 @@ lemma prune_slice_pos_eq_of_set_eq (ps : PreSlice Q)
     rw [← hset] at hdisj
     obtain ⟨q, hq⟩ := hne2
     exact Set.disjoint_left.mp hdisj (hset.symm ▸ hq) (hset.symm ▸ hq)
-
-/-- **Slice rank-uniqueness:** two positions in the pruned step-slice with the
-    same rank are the same position (surviving ranks are distinct). -/
-lemma prune_step_pos_eq_of_rank_eq [Fintype Q] {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    {p₁ p₂ : ℕ} (h₁ : p₁ < (prune (step nba c x)).slice.length)
-    (h₂ : p₂ < (prune (step nba c x)).slice.length)
-    (hrank : ((prune (step nba c x)).slice[p₁]'h₁).r
-      = ((prune (step nba c x)).slice[p₂]'h₂).r) :
-    p₁ = p₂ := by
-  by_contra hne
-  exact prune_slice_rank_ne nba c x p₁ p₂ h₁ h₂ hne hrank
 
 /-- **The `q`-th filtered nonempty entry and its original position:** if `q`
     ranges over the nonempty entries, there is an original position `i`
@@ -787,86 +526,6 @@ lemma count_le_kSlot_of_nonempty_lt [Fintype Q] (ps : PreSlice Q)
     exact le_of_lt hlt'
   · rw [heq, hcount]
 
-/-- **Every value below `k` occurs in the pruned step-slice** (the frozen
-    zone): the count is exactly `k`, and the distinct surviving ranks below
-    `k` must then be all of `{0, …, k-1}`. -/
-lemma frozen_all_below [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (w : Cslib.ωSequence Symbol) {k i₀ i : ℕ}
-    (R : Regime nba hne htotal w k i₀) (hi : i₀ ≤ i) {v : ℕ} (hv : v < k) :
-    ∃ (l : ℕ) (hl : l < (prune (step nba ((pipeSeq nba hne htotal w i).comp)
-        (w i))).slice.length),
-      ((prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice.get
-        ⟨l, hl⟩).r = v := by
-  have hi1 : 1 ≤ i := le_trans R.hi₀ hi
-  set sl : PreSlice Q := (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).slice
-    with hsl
-  have hnod : (sl.map (·.r)).Nodup := by
-    rw [hsl]
-    exact prune_ranks_nodup _ (step_ranks_nodup_gen nba _ (w i))
-  have hnodf : ((sl.filter (·.r < k)).map (·.r)).Nodup :=
-    hnod.sublist (List.Sublist.map (fun x : PreEntry Q => x.r)
-      (List.filter_sublist (p := fun x : PreEntry Q => decide (x.r < k)) (l := sl)))
-  have hfloor : k ≤ (sl.filter (·.r < k)).length := by
-    have hdom : k ≤ (prune (step nba ((pipeSeq nba hne htotal w i).comp) (w i))).domRank :=
-      le_domRank_of_not_active_below _
-        (R.hno_small i hi) (by have := R.hk_card; omega)
-    have har : k ≤ (macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
-        w (htrans_of_total nba htotal w) i).comp.arity := by
-      have h := R.hlt i hi
-      change k < (macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
-        w (htrans_of_total nba htotal w) i).comp.arity at h
-      omega
-    have hthis := frozen_of_arity_geσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
-      w (htrans_of_total nba htotal w) k i hi1 hdom har
-    rw [show (prune (step nba (macroStateSeqσ nba (identityMergeStrategy Q)
-        (initialMacroState nba hne) w (htrans_of_total nba htotal w) i).comp
-        (w i))).slice = sl from by rw [hsl]; rfl] at hthis
-    exact hthis
-  have hcap : (sl.filter (·.r < k)).length ≤ k := by
-    have hcard : ((sl.filter (·.r < k)).map (·.r)).toFinset.card ≤ k := by
-      have hsub : ((sl.filter (·.r < k)).map (·.r)).toFinset ⊆ Finset.range k := by
-        intro x hx
-        rw [Finset.mem_range]
-        obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
-        rw [List.mem_filter] at he
-        exact decide_eq_true_iff.mp he.2
-      have h1 := Finset.card_le_card hsub
-      rwa [Finset.card_range] at h1
-    rw [List.toFinset_card_of_nodup hnodf, List.length_map] at hcard
-    exact hcard
-  have hlen : (sl.filter (·.r < k)).length = k := le_antisymm hcap hfloor
-  have hrange : Finset.range k ⊆ ((sl.filter (·.r < k)).map (·.r)).toFinset := by
-    intro x hx
-    by_contra hcon
-    have hsub : ((sl.filter (·.r < k)).map (·.r)).toFinset ⊆ (Finset.range k).erase x := by
-      intro y hy
-      rw [Finset.mem_erase]
-      refine ⟨?_, ?_⟩
-      · intro hyx
-        exact hcon (hyx ▸ hy)
-      · rw [Finset.mem_range]
-        obtain ⟨e, he, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hy)
-        rw [List.mem_filter] at he
-        exact decide_eq_true_iff.mp he.2
-    have hcard2 : ((sl.filter (·.r < k)).map (·.r)).toFinset.card = k := by
-      rw [List.toFinset_card_of_nodup hnodf, List.length_map, hlen]
-    have h1 := Finset.card_le_card hsub
-    rw [hcard2, Finset.card_erase_of_mem hx, Finset.card_range] at h1
-    omega
-  have hvmem : v ∈ ((sl.filter (·.r < k)).map (·.r)).toFinset :=
-    hrange (Finset.mem_range.mpr hv)
-  obtain ⟨e, he, her⟩ := List.mem_map.mp (List.mem_toFinset.mp hvmem)
-  rw [List.mem_filter] at he
-  obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he.1
-  refine ⟨l, ?_, ?_⟩
-  · rw [hsl]
-    exact hl
-  · change (sl.get ⟨l, hl⟩).r = v
-    rw [List.get_eq_getElem, hle]
-    exact her
-
 /-- A member's state lies in its merged group's set. -/
 lemma mem_mergedEntry_of_mem {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     {l : Fin ps.length} {q : Q} (hq : q ∈ (ps[l]'l.isLt).s) :
@@ -889,46 +548,6 @@ def RunSegAcc (nba : NA.Buchi Q Symbol) (w : Cslib.ωSequence Symbol)
   ∃ qs : ℕ → Q, qs 0 = p ∧ qs len = q
     ∧ (∀ r < len, nba.Tr (qs r) (w (base + r)) (qs (r + 1)))
     ∧ ∃ r < len, qs (r + 1) ∈ nba.accept
-
-
-/-- **If the rank-`k` set's right child is nonempty, `k` is not green at
-    this transition**: the label `k` sits at a nonempty position. -/
-lemma k_not_green_of_rightChild_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
-    {poolSize : ℕ} (c : Component Q poolSize) (x : Symbol) {k : ℕ}
-    (j : Fin c.arity) (hj : (c.rank j : ℕ) = k)
-    {q : Q} (hq : q ∈ rightChild nba c j x) :
-    k ∉ (prune (step nba c x)).green := by
-  intro hgreen
-  have hrae : k ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).ranksAtEmpty := by
-    have := (green_iff_in_slice_and_ranksAtEmpty (step nba c x) k).mp hgreen
-    exact this.2
-  obtain ⟨e, he, her, hemp⟩ := exists_empty_of_mem_ranksAtEmpty (step nba c x) hrae
-  have hmem_rc : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈ step nba c x :=
-    rightChild_rank_is_original nba c j x
-  have hne_rc : (rightChild nba c j x).Nonempty := ⟨q, hq⟩
-  have hrc_rank : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q).r = e.r := by
-    rw [her, hj]
-  -- the rank-k entry is unique, so `e` IS the nonempty right child
-  have hpair := List.pairwise_iff_getElem.mp
-    (show ((step nba c x).map (·.r)).Pairwise (· ≠ ·) from step_ranks_nodup_gen nba c x)
-  obtain ⟨a, ha, hea⟩ := List.mem_iff_getElem.mp he
-  obtain ⟨b, hb, hrb⟩ := List.mem_iff_getElem.mp hmem_rc
-  have hab : a = b := by
-    by_contra hne'
-    rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
-    · have hdis := hpair a b (by rw [List.length_map]; exact ha)
-        (by rw [List.length_map]; exact hb) hlt
-      rw [List.getElem_map, List.getElem_map] at hdis
-      exact hdis (by rw [hea, hrb, hrc_rank])
-    · have hdis := hpair b a (by rw [List.length_map]; exact hb)
-        (by rw [List.length_map]; exact ha) hgt
-      rw [List.getElem_map, List.getElem_map] at hdis
-      exact hdis (by rw [hrb, hea, hrc_rank])
-  have hee : e = (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) := by
-    rw [← hea, ← hrb]
-    subst hab
-    rfl
-  exact hemp (by rw [hee]; exact hne_rc)
 
 
 end LeanNbadet.Determinize.Completeness

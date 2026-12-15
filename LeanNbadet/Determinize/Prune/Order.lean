@@ -463,19 +463,6 @@ lemma last_nonempty_before (ps : PreSlice Q)
   intro i' hi1 hi2 x hx
   exact hfind_spec i' (by omega) hi2 x hx
 
-/-- **The pruned-survivor position of a nonempty step entry (the LC/RC-case
-    opening idiom, deduped):** a nonempty step entry survives the prune at
-    some pruned position with the same set and a rank `≤` the original. -/
-lemma pruned_survivor_of_nonempty (ps : PreSlice Q)
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (E : PreEntry Q) (hE : E ∈ ps) (hE_ne : E.s.Nonempty) :
-    ∃ (u : ℕ) (hu : u < (prune ps).slice.length),
-      ((prune ps).slice[u]'hu).s = E.s ∧ ((prune ps).slice[u]'hu).r ≤ E.r := by
-  obtain ⟨e, hemem, hes, her⟩ := nonempty_entry_survives_prune_rank_le ps E hE hE_ne
-  obtain ⟨u, hu, hu_eq⟩ := List.mem_iff_getElem.mp hemem
-  exact ⟨u, hu, by rw [hu_eq]; exact hes, by rw [hu_eq]; exact her⟩
-
 /-- **The consolidated-into-green floor (deduped):** if the step's `e₀`-set
     entry has a unique original rank and its pruned image `e₁` has a DIFFERENT
     rank, then `e₁` was consolidated, its rank is green, hence
@@ -496,82 +483,6 @@ lemma consolidated_green_floor (ps : PreSlice Q)
   have h_green : e₁.r ∈ (prune ps).green :=
     (green_iff_in_slice_and_ranksAtEmpty ps e₁.r).mpr ⟨h_r_in_slice, h_in_empty⟩
   exact domRank_le_of_green ps e₁.r h_green
-
-/-- **LC(p)/RC(p) survivor positions are adjacent (M4.4c G2):** with both
-    children nonempty, their entries' pruned positions differ by one — L(p)
-    sits at step-index `2p`, R(p) at `2p+1`, and L(p)'s nonemptiness steps
-    the filter count. -/
-lemma lc_rc_survivor_positions_adjacent {poolSize : ℕ}
-    [Fintype Q] (nba : NA.Buchi Q Symbol)
-    (c : Component Q poolSize) (x : Symbol) (p : Fin c.arity)
-    (h_lc_ne : (leftChild nba c p x).Nonempty) (h_rc_ne : (rightChild nba c p x).Nonempty)
-    (u_lc u_rc : ℕ)
-    (hu_lc_mem : u_lc < (prune (step nba c x)).slice.length)
-    (hu_rc_mem : u_rc < (prune (step nba c x)).slice.length)
-    (hu_lc_s : ((prune (step nba c x)).slice[u_lc]'hu_lc_mem).s = leftChild nba c p x)
-    (hu_rc_s : ((prune (step nba c x)).slice[u_rc]'hu_rc_mem).s = rightChild nba c p x) :
-    u_rc = u_lc + 1 := by
-  let ps := step nba c x
-  have hdisj := step_pairwise_disjoint nba c x
-  have hinj := prune_slice_set_injective ps hdisj
-  have hp2 : 2 * (p:ℕ) < ps.length := by rw [step_length nba c x]; omega
-  have hp21 : 2 * (p:ℕ)+1 < ps.length := by rw [step_length nba c x]; omega
-  have h_ps_2p : (ps[2 * (p:ℕ)]'hp2) = ⟨leftChild nba c p x, poolSize + (p : ℕ)⟩ := by
-    obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_leftChild nba c x p)
-    exact hget
-  have h_ps_2p1 : (ps[2 * (p:ℕ)+1]'hp21) = ⟨rightChild nba c p x, (c.rank p : ℕ)⟩ := by
-    obtain ⟨_hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x p)
-    exact hget
-  have h_lc_ps : (ps[2 * (p:ℕ)]'hp2).s.Nonempty := by rw [h_ps_2p]; exact h_lc_ne
-  have h_rc_ps : (ps[2 * (p:ℕ)+1]'hp21).s.Nonempty := by rw [h_ps_2p1]; exact h_rc_ne
-  obtain ⟨a_lc, ha_lc, ha_lc_s, ha_lc_eq⟩ := prune_slice_getElem_of_nonempty ps _ hp2 h_lc_ps
-  obtain ⟨a_rc, ha_rc, ha_rc_s, ha_rc_eq⟩ := prune_slice_getElem_of_nonempty ps _ hp21 h_rc_ps
-  have ha_lc_s' : ((prune ps).slice[a_lc]'ha_lc).s = leftChild nba c p x := by
-    rw [ha_lc_s, h_ps_2p]
-  have ha_rc_s' : ((prune ps).slice[a_rc]'ha_rc).s = rightChild nba c p x := by
-    rw [ha_rc_s, h_ps_2p1]
-  have h_alc : a_lc = u_lc := hinj a_lc u_lc ha_lc hu_lc_mem (ha_lc_s'.trans hu_lc_s.symm)
-  have h_arc : a_rc = u_rc := hinj a_rc u_rc ha_rc hu_rc_mem (ha_rc_s'.trans hu_rc_s.symm)
-  have h_take : ps.take (2 * (p:ℕ)+1) = ps.take (2 * (p:ℕ)) ++ [ps[2 * (p:ℕ)]'hp2] := by
-    rw [List.take_add_one,
-      show (ps[2 * (p:ℕ)]? = some (ps[2 * (p:ℕ)]'hp2)) from List.getElem?_eq_getElem _]
-    simp
-  have h_count : ((ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty)).length =
-      ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)).length + 1 := by
-    have h1 : (ps.take (2 * (p:ℕ)+1)).filter (·.s.Nonempty) =
-        ((ps.take (2 * (p:ℕ))).filter (·.s.Nonempty)) ++
-          ([ps[2 * (p:ℕ)]'hp2].filter (·.s.Nonempty)) := by
-      rw [h_take, List.filter_append]
-    rw [h1, List.length_append]
-    have h2 : ([ps[2 * (p:ℕ)]'hp2].filter (·.s.Nonempty)).length = 1 := by
-      have h_dec : decide ((ps[2 * (p:ℕ)]'hp2).s.Nonempty) = true :=
-        decide_eq_true_iff.mpr h_lc_ps
-      simp [h_dec]
-    rw [h2]
-  rw [← h_arc, ← h_alc, ha_rc_eq, ha_lc_eq, h_count]
-
-/-- **Position uniqueness by set (M4.4c G8'):** in a set-pairwise-disjoint
-    slice with nonempty entries, two positions carrying the same set coincide
-    (their entries would otherwise be disjoint yet equal and nonempty).  The
-    position-level form the σ C-cases consume on the merged-normalized
-    slice. -/
-lemma slice_set_injective (ps : PreSlice Q)
-    (hpw : ps.Pairwise (fun x y => Disjoint x.s y.s))
-    (hne : ∀ (i : ℕ) (hi : i < ps.length), (ps[i]'hi).s.Nonempty)
-    (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length)
-    (h : (ps[a]'ha).s = (ps[b]'hb).s) : a = b := by
-  by_contra hne_ab
-  rcases Nat.lt_or_gt_of_ne hne_ab with hlt | hgt
-  · have h_pair := List.pairwise_iff_get.mp hpw ⟨a, ha⟩ ⟨b, hb⟩ hlt
-    simp only [List.get_eq_getElem] at h_pair
-    have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
-    rw [h, Set.inter_self] at h_inter
-    exact absurd h_inter (hne b hb).ne_empty
-  · have h_pair := List.pairwise_iff_get.mp hpw ⟨b, hb⟩ ⟨a, ha⟩ hgt
-    simp only [List.get_eq_getElem] at h_pair
-    have h_inter := Set.disjoint_iff_inter_eq_empty.mp h_pair
-    rw [← h, Set.inter_self] at h_inter
-    exact absurd h_inter (hne a ha).ne_empty
 
 /-- **Entry uniqueness by set (M4.4c G8):** in a set-pairwise-disjoint slice,
     two nonempty-set entries with the same set are the same entry (else their
@@ -622,62 +533,6 @@ lemma prune_slice_s_order (ps : PreSlice Q)
     rw [rfl_a, rfl_b]
     exact filter_nonempty_position_lt ps i j hi hj hij hne_i
   exact ⟨a, b, ha, hb, ha_s, hb_s, hlt⟩
-
-
-/-- **Right-child slice positions are order-preserving:** for two `< k`-rank
-    positions `j₁ < j₂`, their surviving right-child entries appear in the
-    pruned slice in the same order. Uses `prune_slice_s_order` on the step
-    indices `2*j₁+1 < 2*j₂+1` and set-position uniqueness
-    (`prune_slice_set_injective`). -/
-lemma rc_pos_monotone {poolSize : ℕ}
-    [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (k : ℕ)
-    (hdom : k ≤ (prune (step nba c x)).domRank)
-    (j₁ j₂ : Fin c.arity) (hj₁ : (c.rank j₁ : ℕ) < k) (hj₂ : (c.rank j₂ : ℕ) < k)
-    (hjj : (j₁ : ℕ) < (j₂ : ℕ))
-    (i₁ : ℕ) (hi₁ : i₁ < (prune (step nba c x)).slice.length)
-    (hg₁ : ((prune (step nba c x)).slice.get ⟨i₁, hi₁⟩).s = rightChild nba c j₁ x)
-    (i₂ : ℕ) (hi₂ : i₂ < (prune (step nba c x)).slice.length)
-    (hg₂ : ((prune (step nba c x)).slice.get ⟨i₂, hi₂⟩).s = rightChild nba c j₂ x) :
-    i₁ < i₂ := by
-  have hne₁ : (rightChild nba c j₁ x).Nonempty :=
-    nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₁ x, (c.rank j₁ : ℕ)⟩
-      (rightChild_rank_is_original nba c j₁ x) (hj₁.trans_le hdom)
-  have hne₂ : (rightChild nba c j₂ x).Nonempty :=
-    nonempty_of_rank_lt_domRank (step nba c x) ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩
-      (rightChild_rank_is_original nba c j₂ x) (hj₂.trans_le hdom)
-  have hpos₁ : 2 * (j₁:ℕ)+1 < (step nba c x).length := by
-    rw [step_length nba c x]; omega
-  have hpos₂ : 2 * (j₂:ℕ)+1 < (step nba c x).length := by
-    rw [step_length nba c x]; omega
-  have hs₁ : ((step nba c x)[2 * (j₁:ℕ)+1]'hpos₁).s = rightChild nba c j₁ x := by
-    obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₁)
-    have hval : (step nba c x)[2 * (j₁:ℕ)+1]'hpos₁ =
-        ⟨rightChild nba c j₁ x, (c.rank j₁ : ℕ)⟩ := hget
-    rw [hval]
-  have hs₂ : ((step nba c x)[2 * (j₂:ℕ)+1]'hpos₂).s = rightChild nba c j₂ x := by
-    obtain ⟨hb, hget⟩ := List.getElem?_eq_some_iff.mp (step_getElem?_rightChild nba c x j₂)
-    have hval : (step nba c x)[2 * (j₂:ℕ)+1]'hpos₂ =
-        ⟨rightChild nba c j₂ x, (c.rank j₂ : ℕ)⟩ := hget
-    rw [hval]
-  obtain ⟨a, b, ha, hb, ha_s, hb_s, hab⟩ :=
-    prune_slice_s_order (step nba c x) (2 * (j₁:ℕ)+1) (2 * (j₂:ℕ)+1) hpos₁ hpos₂ (by omega)
-      (by rw [hs₁]; exact hne₁) (by rw [hs₂]; exact hne₂)
-  have hra : ((prune (step nba c x)).slice[a]'ha).s = rightChild nba c j₁ x :=
-    ha_s.trans hs₁
-  have hrb : ((prune (step nba c x)).slice[b]'hb).s = rightChild nba c j₂ x :=
-    hb_s.trans hs₂
-  have hg₁' : ((prune (step nba c x)).slice[i₁]'hi₁).s = rightChild nba c j₁ x := hg₁
-  have hg₂' : ((prune (step nba c x)).slice[i₂]'hi₂).s = rightChild nba c j₂ x := hg₂
-  have ha_eq : a = i₁ :=
-    prune_slice_set_injective (step nba c x) (step_pairwise_disjoint nba c x)
-      a i₁ ha hi₁ (hra.trans hg₁'.symm)
-  have hb_eq : b = i₂ :=
-    prune_slice_set_injective (step nba c x) (step_pairwise_disjoint nba c x)
-      b i₂ hb hi₂ (hrb.trans hg₂'.symm)
-  omega
-
 
 
 end classical

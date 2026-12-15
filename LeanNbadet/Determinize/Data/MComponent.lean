@@ -72,12 +72,6 @@ def ofComponent (c : Component Q poolSize) : MComponent Q poolSize where
 @[simp] lemma ofComponent_arity (c : Component Q poolSize) :
     (ofComponent c).arity = c.arity := rfl
 
-@[simp] lemma ofComponent_sets (c : Component Q poolSize) (i : Fin c.arity) :
-    (ofComponent c).sets i = c.sets i := rfl
-
-@[simp] lemma ofComponent_Qt (c : Component Q poolSize) :
-    (ofComponent c).Qt = c.Qt := rfl
-
 /-! ### `step` for a modular component (opt:216, det:389–400) -/
 
 /-- Union of all sets strictly left of position `i` (det:391). -/
@@ -106,23 +100,6 @@ lemma leftUnion_zero (c : MComponent Q poolSize) (h : 0 < c.arity) :
   simp only [Set.mem_iUnion, Set.mem_empty_iff_false, iff_false, not_exists]
   intro j
   omega
-
-/-- The reduced successors of the leftmost position are nonempty when the
-    leftmost set is nonempty and the NBA is total (`leftUnion 0 = ∅`, so
-    `reducedSucc 0 = setImage(sets 0, x)`). -/
-lemma reducedSucc_zero_nonempty (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize)
-    (h : 0 < c.arity) (x : Symbol) (hne : (c.sets ⟨0, h⟩).Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    (c.reducedSucc nba ⟨0, h⟩ x).Nonempty := by
-  obtain ⟨q, hq⟩ := hne
-  obtain ⟨q', hq'⟩ := htotal q x
-  refine ⟨q', ?_, ?_⟩
-  · rw [LTS.mem_setImage]; exact ⟨q, hq, hq'⟩
-  · rw [leftUnion_zero c h]
-    intro hmem
-    rw [LTS.mem_setImage] at hmem
-    obtain ⟨r, hr, -⟩ := hmem
-    exact hr
 
 /-- The union of all reduced successors equals the full image of `Qt` (det:391):
 
@@ -316,30 +293,6 @@ lemma step_Qt (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
         decide
       rw [stepSet_right nba c x hpar, hsplit]
       exact ⟨hi, hacc⟩
-
-/-- View a non-empty `MComponent` as a basic `Component`, so the base
-    rank-tree/profile machinery can be reused on the modular terminal tuple. -/
-noncomputable def toComponent (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
-    Component Q poolSize where
-  arity := c.arity
-  arity_pos := hpos
-  sets := c.sets
-  rank := c.rank
-  rank_injective := c.rank_injective
-  disjoint := c.disjoint
-  nonempty := hne
-
-@[simp] lemma toComponent_arity (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponent hpos hne).arity = c.arity := rfl
-
-@[simp] lemma toComponent_sets (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponent hpos hne).sets = c.sets := rfl
-
-@[simp] lemma toComponent_rank (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponent hpos hne).rank = c.rank := rfl
-
-@[simp] lemma toComponent_Qt (hpos : 0 < c.arity) (hne : ∀ i, (c.sets i).Nonempty) :
-    (c.toComponent hpos hne).Qt = c.Qt := rfl
 
 end MComponent
 

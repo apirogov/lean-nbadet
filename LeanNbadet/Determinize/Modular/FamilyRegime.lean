@@ -86,20 +86,6 @@ lemma relocCompFamQtSubsetPrtOfNoDeferral (p : PluginFamily Q Symbol σ)
       exact hq.2 (by rw [RawState.WiFam]; exact ⟨hq.1, hprt⟩)
     · exact hq.1.2
 
-/-- Deterministic-SCC heuristic family over the extended setup: active SCC
-    tuples use the deterministic rule, the rejecting buffer uses the standard
-    rule, and the unmanaged store is empty. -/
-noncomputable def extDeterministicFamily [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    PluginFamily Q Symbol (extSetup nba) := by
-  classical
-  exact
-    { component := ⟨fun j =>
-        if j = extBufferIndex nba then standardComponentRule else deterministicComponentRule⟩
-      store := emptyStoreRule }
-
-@[simp] lemma extDeterministicFamily_store [Fintype Q] (nba : NA.Buchi Q Symbol) :
-    (extDeterministicFamily nba).store = emptyStoreRule := rfl
-
 /-- The extended setup covers every state. -/
 lemma extSetup_prt_union [Fintype Q] (nba : NA.Buchi Q Symbol) :
     (⋃ j, (extSetup nba).prt j) = (Set.univ : Set Q) := by

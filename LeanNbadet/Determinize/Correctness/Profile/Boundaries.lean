@@ -513,11 +513,6 @@ private lemma profileLT_cons_iff (x : ℕ) (la lb : List ℕ) :
       omega
 
 
-/-- Raw cut-comparison: `profileLT` or equality — the shape of `profileLEk`
-    without the cut level (`profileLEk k a b` is definitionally
-    `cutLE (kcut k a) (kcut k b)`). -/
-private def cutLE (a b : List ℕ) : Prop := profileLT a b ∨ a = b
-
 /-- Helper: extract head relation from Lex on cons lists. -/
 private lemma lex_cons_heads (h₁ : ℕ) (t₁ : List ℕ) (h₂ : ℕ) (t₂ : List ℕ)
     (h : List.Lex (· < ·) (h₁ :: t₁) (h₂ :: t₂)) :

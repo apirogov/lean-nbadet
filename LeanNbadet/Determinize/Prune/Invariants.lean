@@ -425,32 +425,6 @@ lemma imgAlphaHat_rank_of_entry (ps : PreSlice Q)
   · exact hex
 
 
-/-- **Every component rank below k survives the prune** (k-never-red asset):
-    a position j with rank r < k has its RC entry in the step with rank r;
-    if r were not in img(α~), r would be red (r ∈ img(α̂), r ∉ img(α~)),
-    forcing domRank ≤ r < k — contradicting domRank ≥ k.  Hence r ∈ img(α~). -/
-lemma rank_lt_k_in_slice {poolSize : ℕ}
-    (nba : NA.Buchi Q Symbol) [Fintype Q]
-    (c : Component Q poolSize) (x : Symbol)
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (j : Fin c.arity) :
-    (c.rank j : ℕ) < k →
-    (c.rank j : ℕ) ∈ (prune (step nba c x)).slice.map (·.r) := by
-  intro hjk
-  have he : (⟨rightChild nba c j x, (c.rank j : ℕ)⟩ : PreEntry Q) ∈ step nba c x := by
-    rw [List.mem_iff_getElem?]
-    refine ⟨2 * (j : ℕ) + 1, ?_⟩
-    exact step_getElem?_rightChild nba c x j
-  have hhat : (c.rank j : ℕ)
-      ∈ (pruneWalk (step nba c x) none [] ⟨[], [], []⟩).imgAlphaHat :=
-    imgAlphaHat_mem_of_mem (step nba c x) _ he
-  by_contra hnot
-  have hred : (c.rank j : ℕ) ∈ (prune (step nba c x)).red :=
-    (red_iff (step nba c x) _).mpr ⟨hhat, hnot⟩
-  have := domRank_le_of_red (step nba c x) _ hred
-  omega
-
 /-- Every empty entry's rank lands in `ranksAtEmpty`. -/
 lemma ranksAtEmpty_mem_of_empty (ps : PreSlice Q)
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
@@ -671,30 +645,6 @@ lemma surviving_rank_below_domRank_from_nonempty (ps : PreSlice Q)
     have hdom := domRank_le_of_green ps r h_green
     omega
   · exact h_nonempty
-
-/-- **Origin of a low pruned rank (B3-consumable):** a pruned-slice rank `r`
-    below the dominating rank `k` is either an old right-child rank (equal to
-    `(c.rank p : ℕ)` for some position) or a fresh left-child rank
-    (`≥ poolSize`).  NO `k ≤ poolSize` hypothesis — the disjunction is what
-    survives in the small-arity regime (a fresh LC block cannot consolidate
-    below its fresh value without a smaller surviving empty rank, i.e. green
-    below `k`). -/
-lemma pruned_lt_domRank_origin {poolSize : ℕ}
-    [Fintype Q]
-    [dec : ∀ (s : Set Q), Decidable s.Nonempty]
-    (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
-    (k : ℕ) (hdom : k ≤ (prune (step nba c x)).domRank)
-    (r : ℕ) (hr_mem : r ∈ (prune (step nba c x)).slice.map (·.r)) (hrk : r < k) :
-    (∃ p : Fin c.arity, r = (c.rank p : ℕ)) ∨ poolSize ≤ r := by
-  have hr_dom : r < (prune (step nba c x)).domRank := hrk.trans_le hdom
-  obtain ⟨e, he_mem, he_ne, he_r⟩ :=
-    surviving_rank_below_domRank_from_nonempty (step nba c x) r hr_mem hr_dom
-  rcases step_entry_shape nba c x e he_mem with ⟨p, hp⟩ | ⟨p, hp⟩
-  · right
-    have hr_fresh : e.r = poolSize + (p : ℕ) := by rw [hp]
-    omega
-  · left
-    exact ⟨p, by rw [← he_r, hp]⟩
 
 /-- **Consolidated rank less than original implies in ranksAtEmpty:**
     If a non-empty entry `e` with rank `e.r` survives prune with a DIFFERENT

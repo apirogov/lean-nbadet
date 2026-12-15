@@ -49,28 +49,6 @@ lemma kcut_cons_ge_of_le (k x : ℕ) (l : List ℕ) (hx : k ≤ x) :
   | cons h' t => rfl
 
 
-private lemma List.drop_eq_getElem_cons {l : List ℕ} {t : ℕ} (h : t < l.length) :
-    l.drop t = l[t] :: l.drop (t + 1) := by
-  cases hd : l.drop t with
-  | nil =>
-    exfalso
-    have hlen : (l.drop t).length = l.length - t := by simp [List.length_drop]
-    rw [hd, List.length_nil] at hlen
-    omega
-  | cons x xs =>
-    have h0 : l[t]? = some x := by
-      have hdrop := List.getElem?_drop (xs := l) (i := t) (j := 0)
-      rw [hd] at hdrop
-      simpa using hdrop.symm
-    have hxeq : x = l[t]'h :=
-      Option.some.inj (h0.symm.trans (List.getElem?_eq_getElem h))
-    have hxs : xs = l.drop (t + 1) := by
-      have hdd : List.drop 1 (l.drop t) = l.drop (t + 1) :=
-        List.drop_drop (i := 1) (j := t)
-      rw [hd] at hdd
-      simpa using hdd
-    rw [hxeq, hxs]
-
 /-- In a strictly-`<`-pairwise list, every element is ≤ the last element
     (sorted lists attain their maximum at the end). -/
 lemma pairwise_lt_le_getLast {l : List ℕ} (h : l.Pairwise (· < ·)) :
@@ -226,98 +204,6 @@ lemma kcutLast_ge_of_exists_ge {k : ℕ} {p : List ℕ}
       rw [kcutLast, hkcut, List.getLast?_append]
       simp
     rw [hlast]; exact hhd_ge
-
-
-/-- **Appending a rank `≥ k` gives `profileLEk` (hmono Gap 3: left-child case).**
-    If `r ≥ k`, then `profileLEk k (p ++ [r]) p`. -/
-lemma profileLEk_append_ge {k r : ℕ} {p : List ℕ} (hr : k ≤ r) :
-    profileLEk k (p ++ [r]) p := by
-  have hrk : decide (r < k) = false := by simp; omega
-  by_cases h_drop : p.dropWhile (· < k) = []
-  · -- Case 1: all elements of p are < k
-    --   kcut k p = p; kcut k (p ++ [r]) = p ++ [r]; profileLT (p ++ [r]) p.
-    left
-    have h_all := List.dropWhile_eq_nil_iff.mp h_drop
-    have h_take_p : p.takeWhile (· < k) = p := List.takeWhile_eq_self_iff.mpr h_all
-    have hkcut_p : kcut k p = p := by
-      unfold kcut; rw [h_drop, h_take_p]; simp
-    have h_take_app : (p ++ [r]).takeWhile (· < k) = p := by
-      rw [List.takeWhile_append_of_pos h_all]; simp [hrk]
-    have h_drop_app : (p ++ [r]).dropWhile (· < k) = [r] := by
-      rw [List.dropWhile_append_of_pos h_all]; simp [hrk]
-    have hkcut_app : kcut k (p ++ [r]) = p ++ [r] := by
-      unfold kcut; rw [h_take_app, h_drop_app]
-    rw [hkcut_app, hkcut_p]
-    change profileLT (p ++ [r]) p
-    unfold profileLT
-    simp [List.length_append,  List.take_length]
-  · -- Case 2: p has element ≥ k, so kcut k (p ++ [r]) = kcut k p.
-    right
-    have h_p_eq : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
-    have h_tw_neg : ¬ (p.takeWhile (· < k)).length = p.length := by
-      intro h
-      have h_sum : (p.takeWhile (· < k)).length + (p.dropWhile (· < k)).length = p.length := by
-        rw [← List.length_append, h_p_eq]
-      rw [h] at h_sum
-      have h_dw : (p.dropWhile (· < k)).length = 0 := by omega
-      exact h_drop (List.length_eq_zero_iff.mp h_dw)
-    have h_take_app : (p ++ [r]).takeWhile (· < k) = p.takeWhile (· < k) := by
-      rw [List.takeWhile_append, ite_eq_right h_tw_neg]
-    have h_drop_app : (p ++ [r]).dropWhile (· < k) = p.dropWhile (· < k) ++ [r] := by
-      rw [List.dropWhile_append]
-      cases h : p.dropWhile (· < k) with
-      | nil => exact absurd h h_drop
-      | cons hd tl => simp []
-    change kcut k (p ++ [r]) = kcut k p
-    unfold kcut
-    rw [h_take_app, h_drop_app]
-    cases h : p.dropWhile (· < k) with
-    | nil => exact absurd h h_drop
-    | cons hd tl => simp []
-
-/-- Appending an element `r < k` extends the k-cut's `takeWhile` block when
-    the list had no boundary (cut grows by `[r]`) and leaves the cut
-    unchanged otherwise (the scan stops before reaching the appended
-    element). -/
-lemma kcut_append_lt (k : ℕ) (r : ℕ) (p : List ℕ) (hr : r < k) :
-    kcut k (p ++ [r]) =
-      if p.dropWhile (· < k) = [] then kcut k p ++ [r] else kcut k p := by
-  have hr1 : decide (r < k) = true := by simpa using hr
-  induction p with
-  | nil => simp [kcut, hr1]
-  | cons x t ih =>
-    rw [List.cons_append, kcut_cons]
-    have hdw : (x :: t).dropWhile (· < k)
-        = if x < k then t.dropWhile (· < k) else x :: t := by
-      simp only [List.dropWhile_cons, decide_eq_true_eq]
-    by_cases hxt : x < k
-    · rw [ite_eq_left hxt, hdw, ite_eq_left hxt]
-      by_cases htd : t.dropWhile (· < k) = []
-      · rw [ite_eq_left htd, ih, ite_eq_left htd, kcut_cons, ite_eq_left hxt, List.cons_append]
-      · rw [ite_eq_right htd, ih, ite_eq_right htd, kcut_cons, ite_eq_left hxt]
-    · rw [ite_eq_right hxt, kcut_cons, ite_eq_right hxt]
-      have hne : ¬ ((x :: t).dropWhile (· < k) = []) := by
-        simp [hdw, ite_eq_right hxt]
-      rw [ite_eq_right hne]
-
-/-- Appending an element `r < k` never worsens the k-cut: either the cut
-    grows by `[r]` (longer = better on the shared prefix) or the cut is
-    unchanged (the appended element sits past the boundary).  The visit-case
-    counterpart of `profileLEk_append_ge`. -/
-lemma profileLEk_append_lt {k r : ℕ} {p : List ℕ} (hr : r < k) :
-    profileLEk k (p ++ [r]) p := by
-  simp only [profileLEk]
-  rw [kcut_append_lt k r p hr]
-  by_cases hd : p.dropWhile (· < k) = []
-  · left
-    simp only [profileLT]
-    rw [ite_eq_left hd]
-    rw [List.length_append, List.length_singleton, min_eq_right (Nat.le_succ _),
-      List.take_append, Nat.sub_self, List.take_zero, List.append_nil]
-    right
-    exact ⟨rfl, by simp⟩
-  · right
-    simp [hd]
 
 
 end LeanNbadet.Determinize.Soundness

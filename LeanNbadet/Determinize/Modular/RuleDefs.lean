@@ -104,10 +104,4 @@ def emptyStoreRule : StoreRule Q Symbol where
   absorb := fun _ _ => ∅
   relocate := fun _ _ _ _ => ∅
 
-@[simp] lemma emptyStoreRule_carrier (st : Set Q) :
-    (emptyStoreRule (Q := Q) (Symbol := Symbol)).carrier st = ∅ := rfl
-
-@[simp] lemma emptyStoreRule_step (nba : NA.Buchi Q Symbol) (st : Set Q) (x : Symbol) :
-    (emptyStoreRule (Q := Q) (Symbol := Symbol)).step nba st x = ∅ := rfl
-
 end LeanNbadet.Determinize

@@ -131,63 +131,6 @@ lemma kcutLast_le_of_forall_le {k : ℕ} {p : List ℕ} (r : ℕ)
     simp only [Option.getD_some]
     exact hr x (kcut_subset_self k p x (List.mem_of_getLast? hgl))
 
-/-- The k-cut's boundary rank, when it equals `k`, is an element of the
-    profile (k-never-red engine: the boundary node of the chain has rank `k`).
-
-    The hypothesis is the profile's NONEMPTINESS, not `k ≠ 0`: the only failing
-    edge is the empty profile, where `kcutLast k [] = 0` spuriously equals `k`.
-    With `p ≠ []` the statement holds for EVERY `k` — including `k = 0` (the
-    0-based model's minimum dominating rank; the thesis's 1-based ranks get
-    `k ≥ 1` definitionally, and its step-4 engine runs uniformly at `k = 1`). -/
-lemma kcutLast_eq_mem {k : ℕ} {p : List ℕ} (hp : p ≠ [])
-    (h : kcutLast k p = k) : k ∈ p := by
-  by_cases hdrop : p.dropWhile (· < k) = []
-  · -- no element ≥ k: the k-cut is the whole profile, so k is its last
-    have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
-    rw [hdrop] at hsplit
-    have hkcut : kcut k p = p := by
-      simp only [kcut]
-      simp [hdrop, hsplit]
-    have hlast : kcutLast k p = p.getLast?.getD 0 := by
-      unfold kcutLast; rw [hkcut]
-    rw [hlast] at h
-    cases hgl : p.getLast? with
-    | none =>
-      rw [List.getLast?_eq_none_iff] at hgl
-      exact absurd hgl hp
-    | some x =>
-      rw [hgl] at h
-      simp only [Option.getD_some] at h
-      have hxmem : x ∈ p := List.mem_of_getLast? hgl
-      rw [← h]
-      exact hxmem
-  · -- the boundary hd = the dropWhile's head; kcut = takeWhile ++ [hd]
-    obtain ⟨hd, tl, hdrop_eq⟩ := List.exists_cons_of_ne_nil hdrop
-    have hkcut : kcut k p = p.takeWhile (· < k) ++ [hd] := by
-      simp only [kcut]
-      simp [hdrop_eq]
-    have hlast : kcutLast k p = hd := by
-      unfold kcutLast; rw [hkcut, List.getLast?_concat]
-      rfl
-    rw [hlast] at h
-    have hhd : hd ∈ p := by
-      have hsplit : p.takeWhile (· < k) ++ p.dropWhile (· < k) = p := by simp
-      rw [← hsplit, hdrop_eq]
-      exact List.mem_append.mpr (Or.inr List.mem_cons_self)
-    rw [← h]
-    exact hhd
-
-/-- Dropping a prefix of a list of length `l₁` from `l₁ ++ l₂` yields `l₂`. -/
-theorem List.drop_append_eq {α : Type*} :
-    ∀ (l₁ l₂ : List α), (l₁ ++ l₂).drop l₁.length = l₂ := by
-  intro l₁
-  induction l₁ with
-  | nil => intro l₂; simp
-  | cons a t ih =>
-    intro l₂
-    change (t ++ l₂).drop t.length = l₂
-    exact ih l₂
-
 /-- Dropping a prefix preserves `Pairwise`. -/
 theorem List.drop_pairwise {α : Type*} {R : α → α → Prop} :
     ∀ (n : ℕ) (l : List α), l.Pairwise R → (l.drop n).Pairwise R := by
