@@ -168,10 +168,11 @@ constructions are all instances of one **store-parametric plugin family**:
 | Per-tuple dispatch | `LeanNbadetExec/Rule.lean`, `Modular/PluginFamily.lean` | `RuleKind`, `kindFamily`, family transition |
 | Proof-carrying states | `Modular/PluginFinal.lean` | iterable family transition with invariants |
 | Admissibility | `Modular/Admissibility.lean` | which rule may be used on which responsibility |
-| Generic analysis engine | `Modular/HeuristicComposition/Generic/*` | profile monotonicity, rank stabilization, soundness, deterministic/breakpoint transfer, composition |
-| Abstract language theorem | `Modular/AdmissibleLanguage.lean` | `heuristicDPAFam_language_of_admissible` |
-| Rejecting-store instance | `Modular/RejectingBridge.lean` | `modular_language_of_admissible_rejecting` |
-| Public modular capstones | `Modular/ModularLanguage.lean`, `Modular/EmptyStore.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `modular_language_of_base`, `mDPA_single_language` |
+| Direct thesis analysis | `Modular/TailEngine.lean`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom`, `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer`, `PoolFrom` | profile stabilization, never-red finiteness, `TailSound`/`TailComplete`, checkpoint-König transfer, `modular_language_of_nonempty_total` |
+| Generic analysis engine (heuristic hooks) | `Modular/HeuristicComposition/Generic/*` | profile monotonicity, rank stabilization, soundness, deterministic/breakpoint transfer, composition |
+| Abstract heuristic language theorem | `Modular/AdmissibleLanguage.lean` | `heuristicDPAFam_language_of_admissible` |
+| Rejecting-store bridge | `Modular/RejectingBridge.lean` | priority-sequence bridge and store/tracking facts |
+| Public modular capstones | `Modular/ModularLanguage.lean`, `Modular/PoolFrom.lean`, `Modular/EmptyStore.lean` | `modular_language_of_nonempty_total`, `modular_language_scc`, `modular_language_of_base`, `mDPA_single_language` |
 
 `HeuristicData` bundles the setup, its plugin family (per-tuple rules and
 store), the SCC-preservation proof, the admissibility proof, and the family
@@ -332,8 +333,8 @@ comparison is checked in `Examples.lean`.
 | `exists_finite_dpa` | same | `thm:det_correctness` | finite total NBA, nonempty start; finite state type |
 | `exists_finite_dpa_all` | same | same | every NBA (totalization + empty start) |
 | `exists_finite_dpa_card` | same | same, size clause | explicit `(|Q|²+1)^{|Q|}` bound |
-| `modular_language_of_nonempty_total` | `Modular/ModularLanguage.lean` | `opt:273–276` | finite total NBA, nonempty start, `SCCPreserving` setup, any merge strategy |
-| `mDPA_single_language` | same | base regression gate | one-tuple setup, identity merge |
+| `modular_language_of_nonempty_total` | `Modular/PoolFrom.lean` | `opt:273–276` | finite total NBA, nonempty start, `SCCPreserving` setup, any merge strategy |
+| `mDPA_single_language` | `Modular/ModularLanguage.lean` | base regression gate | one-tuple setup, identity merge |
 | `heuristicDPAFam_language_of_admissible` | `Modular/AdmissibleLanguage.lean` | `opt:416–617` | setup + admissible dispatch + family facts |
 | `heuristicDPAFam_language_total_any` | same | same | canonical family, every NBA |
 | `mDPAE_language` | `LeanNbadetExec/Exec.lean` | executable modular construction | compatible executable strategy |

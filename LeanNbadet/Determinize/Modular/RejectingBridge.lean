@@ -16,10 +16,9 @@ public import LeanNbadet.Automata.Acceptance
 
 The rejecting plugin is a `PluginFamily` with the rejecting buffer store.  This
 module proves the priority-sequence bridge from the generic family DPA to the
-abstract modular DPA, and derives the modular language theorem from the
-heuristic engine under the rejecting admissibility hypothesis.  The hypothesis
-is discharged by `rejectingFamilyAdmissible`, which builds the obligations-based
-`AdmissibleFamily` instance for the rejecting store.
+abstract modular DPA, and supplies the store/tracking facts used by the
+heuristic engine.  The modular language theorem itself is proved directly in
+`Modular/PoolFrom.lean`, not through this bridge.
 -/
 
 @[expose] public section
@@ -91,25 +90,5 @@ lemma rejectingFamilyAdmissible (nba : NA.Buchi Q Symbol)
       (rejectingPlugin (Q := Q) (Symbol := Symbol))) :=
   GenericHeuristic.admissibleFamilyOfCasesOfFacts nba σ _
     hSCC (rejectingFamilyRules nba σ) (fun _ => rfl) (rejectingFamilyFacts nba σ)
-
-/-- Modular language theorem obtained from the generic rejecting-store engine. -/
-theorem modular_language_of_admissible_rejecting [Fintype Q]
-    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
-    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
-    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hSCC : SCCPreserving nba σ) :
-    ωAcceptor.Accepts (MacroState.mDPA nba σ dec σs) w ↔
-      ωAcceptor.Accepts nba w := by
-  have hfam := heuristicDPAFam_language_of_admissible nba σ
-    (PluginFamily.ofPlugin (σ := σ)
-      (rejectingPlugin (Q := Q) (Symbol := Symbol))) dec σs w hne htotal hSCC
-    (rejectingFamilyAdmissible nba σ hSCC)
-  have hprio : (pluginDPAFamFaithful
-      (PluginFamily.ofPlugin (σ := σ)
-        (rejectingPlugin (Q := Q) (Symbol := Symbol))) nba dec σs).prioSeq w
-      = (MacroState.mDPA nba σ dec σs).prioSeq w :=
-    funext (pluginDPAFamFaithful_rejecting_prioSeq_eq_mDPA nba σ dec σs w)
-  exact (dpa_accepts_congr_prioSeq _ _ w hprio).symm.trans hfam
 
 end LeanNbadet.Determinize

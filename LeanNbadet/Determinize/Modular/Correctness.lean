@@ -21,9 +21,9 @@ public import LeanNbadet.Prelim.Konig
 This module keeps the modular priority/parity and event facts, the analysis
 contracts `TailSound`/`TailComplete` with their basic run bounds, and the proof
 that the one-tuple modular run and priority sequence coincide with the
-executable base construction.  The modular language theorem itself is derived
-from the store-parametric heuristic engine in `Modular/RejectingBridge`; this
-module contains no separate language engine.
+executable base construction.  The general modular language theorem and its
+direct analysis live in `Modular/TailEngine.lean` and `Modular/PoolFrom.lean`;
+this module contains the shared definitions and the single-tuple bridge.
 -/
 
 @[expose] public section

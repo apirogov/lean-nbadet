@@ -62,12 +62,17 @@ Selected contents:
   its consequences, the infrastructure for the Layer-3 lineage argument.
 - `Modular/Dpa`: the initial macro-state, the modular run and the DPA
   packaging (opt:205–207).
+- `Modular/TailEngine`, `Modular/ProfileFrom`, `Modular/ProfileMonoKNeverRed`,
+  `Modular/EngineFrom`, `Modular/Language`, `Modular/EventFrom`,
+  `Modular/Regime`, `Modular/Transfer`, `Modular/TailTransfer`, and
+  `Modular/PoolFrom`: the direct thesis analysis (profile stabilization,
+  never-red finiteness, tail soundness/completeness, checkpoint-König
+  transfer) proving the modular language theorem without the generic engine.
 - `Modular/ProfileMonoReloc` and `Modular/TerminalRegime`: shared profile
-  infrastructure used by the generic heuristic engine.
-- `Modular/ModularLanguage`: the public modular language capstones, derived
-  from the store-parametric heuristic engine at the rejecting store
-  (`modular_language_of_nonempty_total`, `modular_language_scc`) and the
-  empty store (`mDPA_single_language`).
+  infrastructure used by the direct proof and the generic heuristic engine.
+- `Modular/ModularLanguage`: the public modular language capstones
+  (`modular_language_of_nonempty_total`, `modular_language_scc` from the
+  direct `Modular/PoolFrom`, and `mDPA_single_language` from the empty store).
 - `Modular/EmptyStore`: the no-buffer/base empty-store admissibility instance
   (`baseFamily_admissible`, `modular_language_of_base`).
 -/

@@ -70,11 +70,14 @@ LeanNbadetExec/               executable companion
 LeanNbadetTests/              demos, sanity checks, regression probes
 ```
 
-`Modular/HeuristicComposition/Generic/` is the only soundness/completeness
-engine for the optimizing construction.  `Modular/ModularLanguage.lean` is a
-capstone interface, not a proof engine.  The executable path reuses the
-abstract theorems through priority-sequence congruence
-(`dpa_accepts_congr_prioSeq`), not through a second language proof.
+`Modular/PoolFrom.lean` (with `TailEngine`, `ProfileFrom`,
+`ProfileMonoKNeverRed`, `EngineFrom`, `Language`, `EventFrom`, `Regime`,
+`Transfer`, `TailTransfer`) is the direct thesis proof of the modular language
+theorem.  `Modular/HeuristicComposition/Generic/` is the separate engine for
+the optimizing heuristic hooks.  `Modular/ModularLanguage.lean` is a capstone
+interface, not a proof engine.  The executable path reuses the abstract
+theorems through priority-sequence congruence (`dpa_accepts_congr_prioSeq`),
+not through a second language proof.
 
 **Abstract/concrete separation.**  `LeanNbadet` is the abstract library and
 does not import `LeanNbadetExec`.  The companion depends only on the abstract

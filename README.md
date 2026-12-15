@@ -80,14 +80,19 @@ kernel-checked and depends only on the three standard Lean axioms (`propext`,
   language-level equalities (`determinizeE_language`, `determinizeG_language`,
   ...) are all landed.
 - **The modular (optimizing) general-`m` language theorem**
-  (`Modular/ModularLanguage.lean`): `modular_language_of_nonempty_total` proves
+  (`Modular/PoolFrom.lean`, exposed by `Modular/ModularLanguage.lean`):
+  `modular_language_of_nonempty_total` proves
   `L(mDPA nba σ σs) = L(nba)` for every finite total NBA, every
   `MergeStrategy`, and every `SCCPreserving` tuple setup; the canonical
   one-tuple-per-SCC specialization is `modular_language_scc` (`sccSetup`).
-  `sccSetup` is a sound ranked variant, not the thesis's literal unranked
-  rejecting-buffer construction (that literal construction is refuted by
-  `ZeroRedBuffer`); the canonical sound heuristic construction is the ranked
-  `extSetup` / `heuristicFamily`.  The
+  The proof is direct and thesis-faithful: `TailEngine`/`ProfileFrom`/
+  `ProfileMonoKNeverRed`/`EngineFrom`/`Language`/`EventFrom`/`Regime`/
+  `Transfer`/`TailTransfer` supply profile stabilization, never-red
+  finiteness, the tail contracts, and the checkpoint-König completeness
+  transfer.  `sccSetup` is a sound ranked variant, not the thesis's literal
+  unranked rejecting-buffer construction (that literal construction is
+  refuted by `ZeroRedBuffer`); the canonical sound heuristic construction is
+  the ranked `extSetup` / `heuristicFamily`.  The
   soundness half runs the thesis's faithful Steps 1–4 on the accepting run's
   terminal-tuple profile; the Step-3 eventual pool comparison is **derived**
   from the stabilized profile (not assumed).  No bottom-SCC, settledness,
