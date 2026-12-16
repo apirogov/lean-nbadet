@@ -1,71 +1,143 @@
-# Lean NBA→DPA Determinization — Agent Rules
+# LeanNbadet — contributor and agent rules
 
-## MANDATORY: Build after EVERY .lean edit
+These rules apply to coding agents and other contributors.  User-facing
+documentation belongs in `README.md`; this file is the workflow and quality
+contract.
 
-After EVERY edit to a `.lean` file, you MUST run a build BEFORE doing anything else:
+## Build after every Lean edit
+
+After **every** edit to a `.lean` file, run a build before doing anything else:
 
 ```bash
 lake build 2>&1 | tee /tmp/build_check.log
 ```
 
-(The default targets build the abstract root `LeanNbadet` and the executable
-companion `LeanNbadetExec`; both roots import every module of their library.
-Do NOT use the old `…Correctness.Soundness` target: it does NOT import
-`Exec`, `Packaging`, or `Completeness`, so those files could be broken while
-the check passes.)
+The default targets build both library roots, `LeanNbadet` and
+`LeanNbadetExec`, and therefore import every library module.  Do not substitute
+a narrow correctness target: it can miss broken executable, packaging, or
+completeness modules.
 
-Then check:
+Inspect the saved log rather than rerunning a build just to see errors:
+
 ```bash
 grep -c "^error:" /tmp/build_check.log
 grep -c "declaration uses.*sorry" /tmp/build_check.log
 ```
 
-If there are errors, FIX THEM before writing any new code. Do NOT write new
-lemmas on top of broken foundations.
+Fix all errors before adding more code.  Work in small increments:
 
-If you write a context note ("✅ PROVED", "DONE", etc.), you MUST have a
-successful build (0 errors) in the most recent tool output. Marking something
-as proven without a build is LYING.
+1. Write one lemma or focused definition.
+2. Build and inspect the log.
+3. Fix errors and obtain a clean build.
+4. Only then move to the next declaration.
 
-## MANDATORY: One lemma at a time
+Never claim that a declaration is proved, that the tree is green, or that a task
+is done without a successful relevant build in the latest tool output.
 
-Write ONE lemma → build → fix errors → build clean → THEN move to the next
-lemma. Never write multiple lemmas without building.
+## Never clean the build cache
 
-## MANDATORY: Pipe build output to temp file
+Do not run `lake clean`.  It removes the cached mathlib modules and can cause a
+very long rebuild.  If a build hangs or fails:
 
-NEVER re-run `lake build` repeatedly to inspect errors. A cold build can take
-20+ minutes. Always pipe to `/tmp/build_check.log` and use `grep`/`read` to
-inspect.
+- stop the stuck Lean process;
+- inspect the saved log;
+- retry without deleting the cache.
 
-## MANDATORY: NEVER run `lake clean`
+Only a human may authorize `lake clean` for actual cache corruption.
 
-NEVER run `lake clean` under any circumstances. It deletes 600+ cached mathlib
-modules and wastes 30+ minutes of rebuild time. If a build hangs or fails:
-- Kill the process (`pkill -9 lean`)
-- Retry the build
-- Do NOT clean the cache
+## Required quality gate
 
-Only a human may decide to run `lake clean` (e.g., for actual cache corruption).
+Run this before every commit:
 
-## MANDATORY: Pinned quality standard (CSLib-contribution track)
+```bash
+scripts/check-quality.sh
+```
 
-Every change must keep the full build at **0 errors and 0 warnings** under the
-strict CSLib lints (`weak.linter.mathlibStandardSet = true` in
-`lakefile.toml`), at **0 sorries**, and at **0 findings** from
-`lake exe runLinter LeanNbadet` and `lake exe lint-style LeanNbadet`.  The root
-aggregator must satisfy `lake exe mk_all --check --lib LeanNbadet`, every
-library module must transitively import `Cslib.Init` (checked by
-`scripts/check-init-imports.py`), and `lake shake --keep-public --keep-implied
---keep-prefix LeanNbadet` must report no unused imports.  Run
-`scripts/check-quality.sh` before committing; `scripts/install-hooks.sh`
-installs the tracked pre-commit hook, which enforces the whole gate for `.lean`
-changes.
+The required result is:
 
-Do NOT disable linters, add `allowNonModules`, or attach `@[nolint]`/options
-without a documented reason (commit message; deviations in `DEVIATIONS.md`).
+- **0 errors, 0 warnings, and 0 sorries** under
+  `weak.linter.mathlibStandardSet = true`;
+- no findings from `lake exe runLinter LeanNbadet LeanNbadetExec`;
+- no findings from `lake exe lint-style LeanNbadet LeanNbadetExec`;
+- successful root checks with `lake exe mk_all --check --lib LeanNbadet` and
+  `lake exe mk_all --check --lib LeanNbadetExec`;
+- successful transitive `Cslib.Init` check via
+  `scripts/check-init-imports.py`;
+- no unused imports reported by
+  `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet LeanNbadetExec`;
+- successful `lake build` and `lake test`.
 
-Conventions to follow in all new/edited code: `module` files with
-`public import` and `@[expose] public section`; lines ≤ 100 characters;
-camelCase declaration names (no underscores); docstrings on public
-declarations; copyright headers.  See `PLAN.md` WP-UPSTREAM.
+`scripts/install-hooks.sh` installs the tracked pre-commit hook for Lean changes.
+Do not disable linters, add `allowNonModules`, or add `@[nolint]`/local options
+without a documented reason in the commit message and, when it is a standing
+exception, `DEVIATIONS.md`.
+
+## Lean style
+
+Follow the existing module conventions:
+
+- start library files with the copyright header and `module`;
+- use `public import` and `@[expose] public section`;
+- keep lines to at most 100 characters;
+- use camelCase declaration names;
+- add docstrings to public declarations;
+- keep test-only non-`module` `#eval` leaves inside `LeanNbadetTests`.
+
+The existing `LeanNbadetTests` `allowNonModules` exception is deliberate.  It is
+not permission to add similar exceptions to the shipped libraries.
+
+## Soundness and architecture guardrails
+
+- No `sorry`, custom project axioms, `native_decide`, `partial`/`unsafe` shortcuts
+  in certified code, or heartbeat overrides.
+- Do not add a parallel base, modular, or executable language-correctness proof.
+  Base correctness uses the one-tuple modular specialization; executable
+  correctness uses refinement and priority-sequence correspondence.
+- Keep deterministic-SCC and accepting-breakpoint tail analyses separate when
+  their obligations genuinely differ.
+- Do not reintroduce the refuted unranked rejecting buffer or a legacy
+  breakpoint machine.  See `DEVIATIONS.md` and
+  `LeanNbadetExec/ZeroRedBuffer.lean`.
+- A semantic change needs an appropriate proof obligation and regression check.
+  Preserve the public capstones indexed in `THESIS_MAP.md` unless a deliberate
+  API migration is explicitly requested.
+- Concrete materialization must not silently truncate output.  Keep fueled
+  exploration structurally recursive and return explicit fuel exhaustion.
+
+## Dependencies and caches
+
+`lean-toolchain`, `lakefile.toml`, and `lake-manifest.json` are the authoritative
+dependency records.  `README.md` only summarizes their current pins.
+
+For a dependency update:
+
+1. Work in a scratch clone, worktree, or isolated branch and record the previous
+   toolchain/CSLib/mathlib revisions in the commit message.
+2. Update the toolchain and CSLib revision together as required by the target
+   dependency graph.
+3. Use `lake update` and, where appropriate, `lake exe cache get` to obtain
+   dependencies and prebuilt mathlib artifacts.
+4. Run the full quality gate and resolve every warning before adopting the
+   update.
+5. Update the dependency summary in `README.md` and any pin references in
+   `DEVIATIONS.md`.
+
+Do not delete `.lake` to make an update work.
+
+## Documentation ownership
+
+Keep each document focused on its purpose:
+
+- `README.md`: current capabilities, interface selection, a small usage example,
+  build/test instructions, and current dependency summary.
+- `THESIS_MAP.md`: the current thesis-to-module/theorem correspondence.  Do not
+  narrate retired proofs, migrations, or how the architecture evolved.
+- `PLAN.md`: remaining work and standing constraints on future changes.  Remove
+  completed work packages instead of accumulating implementation history.
+- `DEVIATIONS.md`: deliberate design choices and differences from the thesis,
+  including the reason for each choice.
+- `AGENTS.md`: contributor workflow, quality gates, architecture guardrails,
+  dependency updates, and documentation ownership.
+
+Update affected documentation in the same change as the code.  Do not copy large
+API inventories or historical status reports between these files.

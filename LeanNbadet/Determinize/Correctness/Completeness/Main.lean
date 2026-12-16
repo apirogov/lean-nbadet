@@ -293,17 +293,18 @@ below is over that subtype, so the bound applies to the delivered DPA.
 (`determinization.tex:1308–1313`) proves the optimal `O(n!²)` bound, derived
 there from Schewe's upper bound (`schewe2009tighter`, Proposition 2), Schewe's
 lower bound (`schewe2014determinising`) and the ranked-slices ↔
-ranked-Safra-trees bijection.  The `(n²+1)^n` bound here has the same
-exponent order (`2^{O(n log n)}`) but a larger polynomial factor; reaching
-the literal `n!²` would require formalizing that bijection and Schewe's
-count. -/
+ranked-Safra-trees bijection.  The `(n²+1)^n` bound here has the same exponent
+order (`2^{O(n log n)}`) but is weaker by an exponential factor, not merely a
+polynomial one; reaching the literal `n!²` would require formalizing that
+bijection and Schewe's count. -/
 
 /-- **The size-bounded finite DPA, with the `2^{O(n log n)}` state count.**
     The thesis proves the stronger optimal `O(n!²)` bound
     (`thm:det_correctness`, determinization.tex:1308–1313; Schewe
     `schewe2009tighter` Prop. 2, `schewe2014determinising`, via the
     ranked-slices ↔ ranked-Safra-trees bijection).  The bound below has the
-    same exponent order but a larger polynomial factor. -/
+    same exponent order but is weaker by an exponential factor, not merely a
+    polynomial one. -/
 theorem exists_finite_dpa_card [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
             (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :

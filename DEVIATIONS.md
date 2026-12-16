@@ -13,15 +13,15 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
 
 | # | Decision |
 |---|---|
-| D0 | cslib is a pinned git dependency at commit `e806c8e639ed114bae022841ee2a3e92c0082dbe` (`lakefile.toml`, `lake-manifest.json`).  The exact pins and update procedure are in `DEPS.md`. |
+| D0 | cslib is a pinned git dependency at commit `e806c8e639ed114bae022841ee2a3e92c0082dbe` (`lakefile.toml`, `lake-manifest.json`).  `README.md` summarizes the current pins and `AGENTS.md` gives the update procedure. |
 | D1 | The DPA uses a **transition-based** priority `prio : state → letter → ℕ`, matching the determinization chapter (`det:445–448`) rather than the state-based definition of the preliminaries. |
 | D2 | Acceptance is **min-even**: a run is accepting iff the minimum priority occurring infinitely often is even.  It is stated over unbounded `ℕ`; no boundedness is assumed. |
-| D3 | No NBA completeness preprocessing; cslib's `NA` is relation-based.  *Dropped.* |
+| D3 | NBA transitions use cslib's relation-based `NA`; no completeness preprocessing is used. |
 | D4/D11 | One generalized macro-state type (`Component`, ranks injective into a shared pool) covers both the single-slice construction and the modular one (`opt:160–168`).  The basic construction's extras (rank bijection, `poolSize = arity`, root at the rightmost position) are hypotheses where needed, not type constraints. |
 | D5 | The rank tree may be a **forest**: the rightmost position can be a rootless sibling (`parent = none`).  `normalize` is the tree-preserving dense rerank (`det:434–443`), not a flat sort. |
 | D6 | `step` gives left children **pairwise-distinct** fresh ranks (`poolSize + n` for position `n`), instead of the thesis's literal all-`n+1`.  The thesis sanctions the equivalence at `det:1406–1416`. |
 | D7 | `merge` defaults to the identity (Muller–Schupp); the nondeterministic choice is exposed as a pluggable strategy.  Safra emulation and maximal collapse are the other instances. |
-| D8 | An executable `Finset` mirror of the `Set`-level pipeline lives in `Determinize/Exec/` and is bridged back to the abstract construction.  The `Set` level itself is noncomputable. |
+| D8 | Executable `Finset` mirrors live in `Determinize/Exec/` and `LeanNbadetExec/` and are bridged back to the abstract construction.  The `Set` level itself is noncomputable.  `LeanNbadetExec/Concrete/` adds explicit-setup computation and fueled finite-table materialization. |
 | D9 | König's lemma is proved from scratch (`Prelim/Konig.lean`). |
 | D10 | cslib is used read-only; missing notions are defined in `LeanNbadet`. |
 | D12 | Lean-specific choices are explained in the module headers. |
@@ -78,11 +78,14 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
   adds an absorbing non-accepting sink (`totalize`, language-preserving) or
   returns the one-state odd-priority DPA for an empty start.  The consumer
   entry point `nbaToDpa` uses `totalizeStart`, and
-  `exists_finite_dpa_all` is unconditional.
+  `exists_finite_dpa_all` is unconditional.  The computable concrete driver is
+  separate: its certified wrappers currently require a nonempty start and total
+  transitions rather than invoking the noncomputable canonical totalization.
 
 - **State bound.**  The formalized bound is `(|Q|²+1)^{|Q|}` instead of the
   thesis's optimal `O(n!²)` (`det:1308–1313`): same `2^{O(n log n)}` class,
-  larger polynomial factor.  The literal `n!²` would require the ranked-slices
+  but weaker by an exponential rather than merely polynomial factor.  The
+  literal `n!²` would require the ranked-slices
   ↔ ranked-Safra-trees isomorphism and Schewe's counting argument.  The bound
   is stated in `StateCount.lean` and packaged by `exists_finite_dpa_card` in
   `Correctness/Completeness/Main.lean`.
@@ -96,7 +99,9 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
   construction accepts a word outside the NBA language.
 
   The sound formal construction assigns all rejecting SCCs to one final ranked
-  tuple (`extSetup`) and uses the rejecting store.  This is a
+  tuple (`extSetup`).  The direct modular construction treats it as a ranked
+  buffer; the heuristic family applies the standard rule to that tuple and uses
+  the background store needed for breakpoint relocation.  This is a
   representation-driven deviation, not a change to the intended accepting
   language.  `sccSetup` is the one-ranked-tuple-per-SCC canonical setup; it is
   a sound ranked variant, not the thesis's literal unranked construction.
@@ -109,21 +114,18 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
   store relocation, rank origin, prune signals) and `RuleAnalysis` records the
   per-rule tail-soundness and completeness-transfer conclusions;
   `AdmissibleFamily` bundles these with the store-parametric `FamilyFacts`
-  hook.  The closed `AdmissibleRuleCases` dispatch survives only to build the
-  concrete three-rule and rejecting-store instances.  A new rule therefore
+  hook.  The closed `AdmissibleRuleCases` dispatch is used to build the concrete
+  three-rule instance, not as the language theorem's hypothesis.  A new rule
   becomes admissible by discharging the obligations, without changing the
   language theorem.  The canonical `heuristicFamily` supplies its admissibility
-  instance, and the singleton interface theorem
-  `breakpointWithStandardFamily_language_all_accept_single` keeps its
-  single-tuple, full-responsibility, and all-accepting hypotheses explicit.
+  instance through `Modular/HeuristicComposition/AdmissibleConcrete.lean`.
 
-- **No legacy breakpoint machine.**  The unsound legacy breakpoint rule and
-  the store-discarding executable transition were removed.  The shipped
-  `RuleKind` has only `standardRule`, `deterministicRule`, and
-  `acceptingBreakpointRule`; the accepting rule uses the acceptance-aware
-  green signal, the stepped background store, and the relocation wall `W₀`
-  (`opt:447–547`).  Regression probes for the removed machine live only in
-  `LeanNbadetTests/`, not in the shipped library.
+- **Breakpoint implementation.**  `RuleKind` has exactly `standardRule`,
+  `deterministicRule`, and `acceptingBreakpointRule`.  The accepting rule uses
+  the acceptance-aware green signal, the stepped background store, and the
+  relocation wall `W₀` (`opt:447–547`).  Counterexamples and soundness probes
+  for other formulations live only in `LeanNbadetTests/`, not in the shipped
+  library.
 
 - **Deterministic-SCC rule.**  `deterministicComponentRule` skips the
   left/right split, inherits the parent rank, and marks a rank green when its
@@ -139,19 +141,21 @@ Thesis locations use the project's citation prefixes: `det:NNN` is a line in
   independent of a particular accepting run.
 
 - **Packaging additions.**  `totalize` / `totalizeStart`, the one-state
-  empty-start DPA, `exists_finite_dpa_all`, and the priority bound `4|Q|+3`
-  are corollaries not spelled out in the thesis.  They are documented at their
-  definitions.
+  empty-start DPA, `exists_finite_dpa_all`, and the run-slice bound
+  `determinizeE_run_length_le` (length at most `|Q|`) are corollaries not
+  spelled out in the thesis.  `LeanNbadetExec/Concrete` additionally provides
+  explicit-setup computation and certified finite-table materialization.  These
+  are documented at their definitions.
 
 - **Thesis figure caption `G = {2,6}`.**  For the running example the formal
   green set also contains the fresh rank 7; this is the thesis's formal
   definition (`det:421–422`) applied literally.  The caption is informal, and
   the dominating rank is unaffected.  Explained in `Examples.lean`.
 
-- **Local presentation exceptions.**  File-scoped
-  `attribute [local instance] Classical.propDecidable` appears at 29 sites
-  (62 uses).  These are required by `if h : ∃ …` definitions or local proof
-  elaboration; they are not global instances.  Eight
-  `linter.style.haveILetI` suppressions and eight `@[nolint unusedArguments]`
-  annotations cover local elaboration/presentation cases.  There are no
-  `maxHeartbeats` overrides.
+- **Local presentation exceptions.**  The shipped libraries contain 20
+  file-scoped `attribute [local instance] Classical.propDecidable` declarations
+  in 19 files, required by `if h : ∃ …` definitions or local proof elaboration;
+  they are not global instances.  Eight `linter.style.haveILetI` suppressions
+  cover local elaboration cases.  There are no `@[nolint]` annotations or
+  `maxHeartbeats` overrides in `LeanNbadet`, `LeanNbadetExec`, or
+  `LeanNbadetTests`.

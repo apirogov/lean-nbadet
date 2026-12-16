@@ -31,8 +31,7 @@ allowNonModules = true
 
 # Computer Science Library (leanprover/cslib): provides DA, Büchi, ω-acceptors,
 # ωSequence — the foundation we build the NBA→DPA construction on.
-# Pinned to the cslib `main` commit used since the 2026-10-06 dependency
-# migration (Lean v4.35.0-rc3, mathlib 9a6fbe02); see DEPS.md.
+# Pinned cslib revision; the manifest records the transitive mathlib pin.
 [[require]]
 name = "cslib"
 scope = "leanprover"

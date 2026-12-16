@@ -23,8 +23,9 @@ bounded valid states into `Q → Option (Fin n × Fin n)`, giving the
 there from Schewe's upper bound (`schewe2009tighter`, Prop. 2), Schewe's
 lower bound (`schewe2014determinising`) and the ranked-slices ↔
 ranked-Safra-trees isomorphism.  The bound proved here has the same exponent
-order (`2^{O(n log n)}`) but a larger polynomial factor; reaching the
-literal `n!²` would require formalizing that isomorphism and Schewe's count.
+order (`2^{O(n log n)}`) but is weaker by an exponential, not merely polynomial,
+factor; reaching the literal `n!²` would require formalizing that isomorphism
+and Schewe's count.
 
 ## Contents
 - `occIdx`/`mem_occIdx`/`occIdx_card_le_one`/`occIdx_eq_singleton_of_mem`:

@@ -12,9 +12,10 @@ public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
 /-!
 # Correctness of the accepting-SCC breakpoint family
 
-Public aggregator for the breakpoint correctness proof, split into
-`BreakpointCorrectness/Infrastructure.lean` (relocation and tracked-set
-invariants), `Soundness.lean` (reachability and accepting-breakpoint
-soundness), and `Assembly.lean` (merge, priorities, and the DPA language
-theorem).
+Public aggregator for breakpoint-specific infrastructure:
+`BreakpointCorrectness/Infrastructure.lean` contains relocation and tracked-set
+invariants, while `BreakpointCorrectness/Assembly.lean` contains merge/rank,
+prune-walk, and priority-parity lemmas.  The generic tail-soundness and
+completeness-transfer hooks live under `HeuristicComposition/Generic`; the
+admissible-family language capstone is in `Modular/AdmissibleLanguage.lean`.
 -/
