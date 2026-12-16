@@ -61,12 +61,12 @@ lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     ∀ n,
       ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
         (htrans_of_total nba htotal w)) n).poolSize
-        = ((determinizeE nba startSlice hstart).run' w n).1.length
+        = ((determinizeE nba startSlice hstart).run' w n).val.length
       ∧ ComponentCorr
           ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
             (htrans_of_total nba htotal w)) n).comp
-          (componentOfE ((determinizeE nba startSlice hstart).run' w n).1
-            ((determinizeE nba startSlice hstart).run' w n).2) := by
+          (componentOfE ((determinizeE nba startSlice hstart).run' w n).val
+            ((determinizeE nba startSlice hstart).run' w n).property) := by
   have h := dpRun_corr_G nba (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
     strategyCorr_identity htotal startSlice hstart ms0 hp0 hc0 w
   have hrun : ∀ n, (determinizeG nba (identityEMergeStrategy (Q := Q)) startSlice hstart).run' w n
@@ -88,7 +88,7 @@ theorem determinizeE_run_length_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (n : ℕ) :
-    ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n).1.length
+    ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n).val.length
       ≤ Fintype.card Q := by
   have hcorr := dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba)
     (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
@@ -228,7 +228,7 @@ lemma run_sliceValid [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (w : Cslib.ωSequence Symbol) (n : ℕ) :
-    SliceValid ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n).1 := by
+    SliceValid ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n).val := by
   have hc := (dpRun_corr nba htotal (startSlice nba) (startSlice_rank_lt nba)
     (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
     (initialMacroState_corr nba hne) w n).2
@@ -236,8 +236,8 @@ lemma run_sliceValid [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   · intro i
     have h1 := ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
       w (htrans_of_total nba htotal w)) n).comp.nonempty
-      (⟨i.1, by rw [hc.arity_eq]; exact i.isLt⟩ : Fin _)
-    have h2 := hc.sets_eq i.1 (by rw [hc.arity_eq]; exact i.isLt) i.isLt
+      (⟨i.val, by rw [hc.arity_eq]; exact i.isLt⟩ : Fin _)
+    have h2 := hc.sets_eq i.val (by rw [hc.arity_eq]; exact i.isLt) i.isLt
     rw [← h2] at h1
     exact Finset.coe_nonempty.mp h1
   · refine List.pairwise_iff_getElem.mpr ?_

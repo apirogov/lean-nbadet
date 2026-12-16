@@ -759,7 +759,7 @@ lemma leftChild_rank_is_fresh {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (k : Fin c.arity) (x : Symbol) :
     ⟨leftChild nba c k x, poolSize + (k : ℕ)⟩ ∈ step nba c x := by
-  have hk_val : (k : ℕ) < c.arity := k.2
+  have hk_val : (k : ℕ) < c.arity := k.isLt
   have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
   simp only [step, List.mem_flatMap]
   refine ⟨k, hk_mem, ?_⟩
@@ -779,7 +779,7 @@ lemma rightChild_rank_is_original {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (k : Fin c.arity) (x : Symbol) :
     ⟨rightChild nba c k x, (c.rank k : ℕ)⟩ ∈ step nba c x := by
-  have hk_val : (k : ℕ) < c.arity := k.2
+  have hk_val : (k : ℕ) < c.arity := k.isLt
   have hk_mem : (k : ℕ) ∈ List.range c.arity := List.mem_range.mpr hk_val
   simp only [step, List.mem_flatMap]
   refine ⟨k, hk_mem, ?_⟩
@@ -848,13 +848,13 @@ lemma step_getElem?_rightChild {poolSize : ℕ}
         let i : Fin c.arity := ⟨n, hn⟩
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)) := rfl
-  rw [hun, flatMap_range_two_getElem?_snd _ c.arity m hlen2 m.2]
+  rw [hun, flatMap_range_two_getElem?_snd _ c.arity m hlen2 m.isLt]
   change ((if hm2 : (m : ℕ) < c.arity then
       let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
       ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] :
           PreSlice Q)
       else ([] : PreSlice Q)))[1]? = some ⟨rightChild nba c m x, (c.rank m : ℕ)⟩
-  rw [dite_eq_left m.2]; rfl
+  rw [dite_eq_left m.isLt]; rfl
 
 lemma step_getElem?_leftChild {poolSize : ℕ}
     (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
@@ -871,12 +871,12 @@ lemma step_getElem?_leftChild {poolSize : ℕ}
         let i : Fin c.arity := ⟨n, hn⟩
         ([⟨leftChild nba c i x, poolSize + n⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] : PreSlice Q)
         else ([] : PreSlice Q)) := rfl
-  rw [hun, flatMap_range_two_getElem?_fst _ c.arity m hlen2 m.2]
+  rw [hun, flatMap_range_two_getElem?_fst _ c.arity m hlen2 m.isLt]
   change ((if hm2 : (m : ℕ) < c.arity then
       let i : Fin c.arity := ⟨(m : ℕ), hm2⟩
       ([⟨leftChild nba c i x, poolSize + (m : ℕ)⟩, ⟨rightChild nba c i x, (c.rank i : ℕ)⟩] :
           PreSlice Q)
       else ([] : PreSlice Q)))[0]? = some ⟨leftChild nba c m x, poolSize + (m : ℕ)⟩
-  rw [dite_eq_left m.2]; rfl
+  rw [dite_eq_left m.isLt]; rfl
 
 end LeanNbadet.Determinize

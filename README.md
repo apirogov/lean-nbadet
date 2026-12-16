@@ -174,9 +174,9 @@ The Lake files are authoritative:
 
 | Dependency | Current pin | Source of truth |
 |---|---|---|
-| Lean | `leanprover/lean4:v4.35.0-rc3` | `lean-toolchain` |
-| CSLib | `e806c8e639ed114bae022841ee2a3e92c0082dbe` | `lakefile.toml`, `lake-manifest.json` |
-| mathlib | `9a6fbe02d04cd1f582eac50a8a4e34ad67582169` | `lake-manifest.json` |
+| Lean | `leanprover/lean4:v4.37.0` | `lean-toolchain` |
+| CSLib | `v4.37.0` (`563b555c8d96cd552e9943adf7bf560801c12603`) | `lakefile.toml`, `lake-manifest.json` |
+| mathlib | `v4.37.0` (`b19a33db3379b26e9dd8e640ee93c4f0548fca0a`) | `lake-manifest.json` |
 
 Dependency update and cache discipline is documented in
 [`AGENTS.md`](./AGENTS.md).

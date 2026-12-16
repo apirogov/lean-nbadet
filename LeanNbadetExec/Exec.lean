@@ -259,7 +259,7 @@ def finalCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
   sets := fun j => (s.finalSliceE δ F σs i x).get j |>.s
   rank := fun j => by
     let jm : Fin (s.mergedCompE δ F σs i x).length :=
-      ⟨j.1, by simpa only [finalSliceE, List.length_map] using j.2⟩
+      ⟨j.val, by simpa only [finalSliceE, List.length_map] using j.isLt⟩
     refine ⟨rankShift (s.allRanksE δ F σs x) ((s.mergedCompE δ F σs i x).get jm).r, ?_⟩
     have hmem : ((s.mergedCompE δ F σs i x).get jm).r ∈ s.allRanksE δ F σs x := by
       rw [allRanksE, List.mem_flatten]
@@ -455,7 +455,7 @@ lemma coe_reducedSuccE_mcomp [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     coe_imageE δ hδ (leftUnionE cE i) x, coe_leftUnionE_mcomp c cE h i,
     h.sets_eq (i : ℕ)
       (by have har := h.arity_eq; have := i.isLt; omega) i.isLt]
-  all_goals rfl
+  rfl
 
 /-- `leftChildE` computes `MComponent.leftChild`. -/
 lemma coe_leftChildE_mcomp [DecidableEq Q] {nba : NA.Buchi Q Symbol}

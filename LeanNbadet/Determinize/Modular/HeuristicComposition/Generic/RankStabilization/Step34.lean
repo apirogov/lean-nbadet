@@ -48,6 +48,14 @@ lemma mergeSpec_grp_succ {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
   change σ.grp a' = σ.grp a + 1
   omega
 
+private lemma mergeSpec_grp_succ_of_succ {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec ps K)
+    {a b : Fin ps.length} (hb : (b : ℕ) = (a : ℕ) + 1)
+    (hLa : (ps[a]'a.isLt).r < K) :
+    σ.grp b = σ.grp a + 1 := by
+  have hb' : b = ⟨(a : ℕ) + 1, by omega⟩ := Fin.ext hb
+  rw [hb']
+  exact mergeSpec_grp_succ σ (a := a) (by omega) hLa
+
 /-- **Exact rank of the left survivor below `k`:** if the left survivor's
     pruned rank is `< k ≤ domRank`, it is the fresh left rank
     `poolSize + offset + p` (not a lowered green floor). -/
@@ -293,14 +301,8 @@ lemma heuristicMlpsiFParent [Fintype Q] (nba : NA.Buchi Q Symbol)
       = σm.grp ⟨aR, haR⟩ :=
     (heuristicMhpsiF_val nba s x dec σs i hstd p hneR).trans
       (heuristicMhpsiR_val nba s x dec σs i hstd p hneR)
-  have hgrp : σm.grp ⟨aR, haR⟩ = σm.grp ⟨aL, haL⟩ + 1 := by
-    have ha1 : (aL : ℕ) + 1 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length := by
-      rw [← hAR]; exact haR
-    have h := mergeSpec_grp_succ σm (a := ⟨aL, haL⟩) ha1 hLK
-    have hidx : (⟨(aL : ℕ) + 1, ha1⟩
-        : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) = ⟨aR, haR⟩ :=
-      Fin.ext hAR.symm
-    rwa [hidx] at h
+  have hgrp : σm.grp ⟨aR, haR⟩ = σm.grp ⟨aL, haL⟩ + 1 :=
+    mergeSpec_grp_succ_of_succ σm hAR hLK
   -- rank values at the two groups
   have hmeL : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
       ⟨σm.grp ⟨aL, haL⟩, Nat.lt_succ_of_le (σm.grp_le_grpMax ⟨aL, haL⟩)⟩).r

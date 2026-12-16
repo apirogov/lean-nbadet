@@ -24,6 +24,30 @@ open LeanNbadet.Determinize.Completeness
 
 variable {Q Symbol : Type*}
 
+private lemma natFind_eq_iff_of_monotone {ts : ℕ → ℕ}
+    (hmono : ∀ a b, a ≤ b → ts a ≤ ts b)
+    (hunbdd : ∀ n, ∃ jj, n ≤ ts jj) (n jj : ℕ) :
+    Nat.find (hunbdd n) = jj ↔ n ≤ ts jj ∧ (jj = 0 ∨ ts (jj - 1) < n) := by
+  constructor
+  · intro h
+    refine ⟨by rw [← h]; exact Nat.find_spec (hunbdd n), ?_⟩
+    rcases jj with _ | jj'
+    · exact Or.inl rfl
+    · refine Or.inr ?_
+      by_contra hcon; push Not at hcon
+      have hle : Nat.find (hunbdd n) ≤ jj' := Nat.find_min' (hunbdd n) hcon
+      have hmono' := hmono _ _ hle
+      rw [h] at hmono'; omega
+  · rintro ⟨hj, rfl | hjlt⟩
+    · apply Nat.le_zero.mp; exact Nat.find_min' (hunbdd n) hj
+    · apply le_antisymm
+      · exact Nat.find_min' (hunbdd n) hj
+      · by_contra hcon; push Not at hcon
+        have hle : Nat.find (hunbdd n) ≤ jj - 1 := Nat.le_pred_of_lt hcon
+        have hmono' := hmono _ _ hle
+        have hsp := Nat.find_spec (hunbdd n)
+        omega
+
 theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (i : Fin σ.m) (j r : ℕ) (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
@@ -50,13 +74,13 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
       (Classical.choose_spec (mGoodpieces nba σ σs w i hreg ht0 ht (hkAt t ht))).2 q hq
   let tsAux : ℕ → {t : ℕ // t0 ≤ t ∧ 0 < t} :=
     Nat.rec ⟨i0, ⟨hi0ge, hi0pos⟩⟩ (fun _ t =>
-      ⟨t.1 + ckLen t.1 t.2.2 t.2.1, by
-        refine ⟨le_trans t.2.1 (Nat.le_add_right _ _), ?_⟩
-        exact lt_of_lt_of_le t.2.2 (Nat.le_add_right _ _)⟩)
-  let ts : ℕ → ℕ := fun jj => (tsAux jj).1
+      ⟨t.val + ckLen t.val t.property.2 t.property.1, by
+        refine ⟨le_trans t.property.1 (Nat.le_add_right _ _), ?_⟩
+        exact lt_of_lt_of_le t.property.2 (Nat.le_add_right _ _)⟩)
+  let ts : ℕ → ℕ := fun jj => (tsAux jj).val
   have ts_zero : ts 0 = i0 := rfl
-  have ts_ge : ∀ jj, t0 ≤ ts jj := fun jj => (tsAux jj).2.1
-  have ts_pos : ∀ jj, 0 < ts jj := fun jj => (tsAux jj).2.2
+  have ts_ge : ∀ jj, t0 ≤ ts jj := fun jj => (tsAux jj).property.1
+  have ts_pos : ∀ jj, 0 < ts jj := fun jj => (tsAux jj).property.2
   have ts_succ : ∀ jj, ts (jj + 1) = ts jj + ckLen (ts jj) (ts_pos jj) (ts_ge jj) :=
     fun jj => rfl
   have ts_mono : ∀ jj, ts jj < ts (jj + 1) := by
@@ -136,27 +160,8 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
   let segIdx : ℕ → ℕ := fun n => Nat.find (ts_unbdd n)
   have hidx_spec : ∀ n, n ≤ ts (segIdx n) := fun n => Nat.find_spec (ts_unbdd n)
   have hidx_le : ∀ n jj, n ≤ ts jj → segIdx n ≤ jj := fun n jj hj => Nat.find_min' (ts_unbdd n) hj
-  have segIdx_eq : ∀ n jj, segIdx n = jj ↔ n ≤ ts jj ∧ (jj = 0 ∨ ts (jj - 1) < n) := by
-    intro n jj
-    constructor
-    · intro h
-      refine ⟨by rw [← h]; exact hidx_spec n, ?_⟩
-      rcases jj with _ | jj'
-      · exact Or.inl rfl
-      · refine Or.inr ?_
-        by_contra hcon; push Not at hcon
-        have hle : segIdx n ≤ jj' := hidx_le n jj' hcon
-        have hmono := ts_mono_le (segIdx n) jj' hle
-        rw [h] at hmono; omega
-    · rintro ⟨hj, rfl | hjlt⟩
-      · apply Nat.le_zero.mp; exact hidx_le n 0 hj
-      · apply le_antisymm
-        · exact hidx_le n jj hj
-        · by_contra hcon; push Not at hcon
-          have hle : segIdx n ≤ jj - 1 := Nat.le_pred_of_lt hcon
-          have hmono := ts_mono_le (segIdx n) (jj - 1) hle
-          have hsp := hidx_spec n
-          omega
+  have segIdx_eq : ∀ n jj, segIdx n = jj ↔ n ≤ ts jj ∧ (jj = 0 ∨ ts (jj - 1) < n) :=
+    fun n jj => natFind_eq_iff_of_monotone ts_mono_le ts_unbdd n jj
   have sg_bdry_at : ∀ jj, 1 ≤ jj → sg jj (ts jj) = sg (jj + 1) (ts jj) := by
     intro jj hj
     rcases jj with _ | jj'

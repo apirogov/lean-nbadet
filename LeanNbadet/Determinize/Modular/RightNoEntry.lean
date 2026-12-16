@@ -8,6 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.LineageStep
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import Mathlib.Tactic.Linter.HaveILetI
 
 /-! # Right-side no-entry on the fixed tuple -/
 

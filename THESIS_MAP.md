@@ -336,7 +336,7 @@ deliberate differences from the thesis.  Lean source comments refer to the short
 
 | Tag | Current decision |
 |---|---|
-| D0 | CSLib is pinned at `e806c8e639ed114bae022841ee2a3e92c0082dbe`; `lakefile.toml` and `lake-manifest.json` are authoritative. |
+| D0 | CSLib is pinned at `v4.37.0` (`563b555c8d96cd552e9943adf7bf560801c12603`) on Lean `v4.37.0`, with mathlib `v4.37.0`; `lakefile.toml` and `lake-manifest.json` are authoritative. |
 | D1 | DPA priorities are transition-based, `prio : state → letter → ℕ`, following `det:445–448`. |
 | D2 | Acceptance is min-even over unbounded `ℕ` priorities. |
 | D3 | NBA transitions use CSLib's relation-based `NA`; no completeness preprocessing is used. |

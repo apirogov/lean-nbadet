@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.TimeShift
+public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic deterministic-tuple transfer

@@ -247,7 +247,7 @@ lemma heuristicBreakpointNextRankLeOfEmpty [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hcompQt : (s.comps i).Qt = ∅ := by
     by_contra hne
     have hpos := MComponent.arity_pos_of_Qt_nonempty (c := s.comps i)
-      (Set.nonempty_iff_ne_empty.mpr hne)
+      (Set.ne_empty_iff_nonempty.mp hne)
     omega
   have hQt : (s.stepCompFam p nba x i).Qt = ∅ := by
     rw [heuristicStepCompQt_eq_image, hcompQt, LTS.setImage_empty]

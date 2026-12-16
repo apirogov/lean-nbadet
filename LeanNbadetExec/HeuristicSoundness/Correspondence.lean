@@ -50,9 +50,7 @@ lemma stepSliceE_flatten {poolSize : ℕ} (δ : Q → Symbol → Finset Q)
     and_true]
   have hdiv : (↑i * 2 + 1) / 2 = (i : ℕ) := by omega
   repeat' first
-    | rfl
     | constructor
-    | (simp only [true_and])
     | (congr 1; apply Fin.ext; simp [hdiv])
 
 /-- Executable component associated with a corresponding executable slice. -/

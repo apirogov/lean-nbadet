@@ -168,14 +168,14 @@ lemma determinizeG_tr_slice [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
     (hstart : ∀ i : Fin startSlice.length, (startSlice.get i).r < startSlice.length)
     (c : DState Q) (x : Symbol)
     (hposE : 0 < (pruneE (stepE (succImage nba) (acceptE nba)
-      (componentOfE c.1 c.2) x)).slice.length) :
-    ((determinizeG nba σs startSlice hstart).tr c x).1
-      = (transitionGE (succImage nba) (acceptE nba) (componentOfE c.1 c.2) x
+      (componentOfE c.val c.property) x)).slice.length) :
+    ((determinizeG nba σs startSlice hstart).tr c x).val
+      = (transitionGE (succImage nba) (acceptE nba) (componentOfE c.val c.property) x
           (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).slice
+              (componentOfE c.val c.property) x)).slice
             (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba)
-                  (componentOfE c.1 c.2) x)).green hposE)).1 := by
+              (componentOfE c.val c.property) x)).domRank (pruneE (stepE (succImage nba)
+                  (acceptE nba) (componentOfE c.val c.property) x)).green hposE)).1 := by
   dsimp only [determinizeG, dtrG, nextSliceGE, mergeSliceGEOpt, transitionGE]
   rw [dite_eq_left hposE]
 
@@ -195,11 +195,11 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (w : Cslib.ωSequence Symbol) :
     ∀ n,
       ((macroStateSeqσ nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).poolSize
-        = ((determinizeG nba σs startSlice hstart).run' w n).1.length
+        = ((determinizeG nba σs startSlice hstart).run' w n).val.length
       ∧ ComponentCorr
           ((macroStateSeqσ nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).comp
-          (componentOfE ((determinizeG nba σs startSlice hstart).run' w n).1
-            ((determinizeG nba σs startSlice hstart).run' w n).2) := by
+          (componentOfE ((determinizeG nba σs startSlice hstart).run' w n).val
+            ((determinizeG nba σs startSlice hstart).run' w n).property) := by
   intro n
   induction n with
   | zero => exact ⟨hp0, hc0⟩
@@ -209,9 +209,9 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     set cN : Component Q ((macroStateSeqσ nba σsAbs ms0 w
         (htrans_of_total nba htotal w)) n).poolSize :=
       ((macroStateSeqσ nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).comp with hcN
-    set psN : ESlice Q := ((determinizeG nba σs startSlice hstart).run' w n).1 with hpsN
+    set psN : ESlice Q := ((determinizeG nba σs startSlice hstart).run' w n).val with hpsN
     set hprN : ∀ i : Fin psN.length, (psN.get i).r < psN.length :=
-      ((determinizeG nba σs startSlice hstart).run' w n).2 with hhprN
+      ((determinizeG nba σs startSlice hstart).run' w n).property with hhprN
     have hposA : 0 < (prune (step nba cN (w n))).slice.length :=
       prune_step_slice_nonempty nba htotal cN (w n)
         (fun s => Classical.propDecidable s.Nonempty)
@@ -257,14 +257,14 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
       (fun s => Classical.propDecidable s.Nonempty) σE).1
     set psS : ESlice Q := (transitionGE (succImage nba) (acceptE nba)
       (componentOfE psN hprN) (w n) σE).1 with hpsS
-    have hsucc : ((determinizeG nba σs startSlice hstart).run' w (n + 1)).1 = psS := by
+    have hsucc : ((determinizeG nba σs startSlice hstart).run' w (n + 1)).val = psS := by
       change ((determinizeG nba σs startSlice hstart).tr
-        ((determinizeG nba σs startSlice hstart).run' w n) (w n)).1 = psS
+        ((determinizeG nba σs startSlice hstart).run' w n) (w n)).val = psS
       rw [determinizeG_tr_slice nba σs startSlice hstart
         ((determinizeG nba σs startSlice hstart).run' w n) (w n) hposE]
     have hprS : ∀ i : Fin psS.length, (psS.get i).r < psS.length := by
       rw [← hsucc]
-      exact ((determinizeG nba σs startSlice hstart).run' w (n + 1)).2
+      exact ((determinizeG nba σs startSlice hstart).run' w (n + 1)).property
     have hT1 : transSliceM nba cN (w n) σsAbs hposNorm
         = normalize (mergeSlice (prune (step nba cN (w n))).slice
             (absSpec nba cN (w n) σsAbs hposNorm)) :=
@@ -288,7 +288,7 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
       exact hb1
     refine ⟨?_, ?_⟩
     · change (transSliceM nba cN (w n) σsAbs hposNorm).length
-        = ((determinizeG nba σs startSlice hstart).run' w (n + 1)).1.length
+        = ((determinizeG nba σs startSlice hstart).run' w (n + 1)).val.length
       rw [hsucc, ← List.length_map (f := toPre) (as := psS), ← congrArg List.length hsl]
     · have hstate : ((determinizeG nba σs startSlice hstart).run' w (n + 1))
           = (⟨psS, hprS⟩ : DState Q) := Subtype.ext hsucc
@@ -317,9 +317,9 @@ lemma prioSeq_eq_pipeline_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
     ((macroStateSeqσ nba σsAbs (initialMacroState nba hne) w
       (htrans_of_total nba htotal w)) n).comp with hcN
   set psN : ESlice Q := ((determinizeG nba σs (startSlice nba)
-      (startSlice_rank_lt nba)).run' w n).1 with hpsN
+      (startSlice_rank_lt nba)).run' w n).val with hpsN
   set hprN : ∀ i : Fin psN.length, (psN.get i).r < psN.length :=
-    ((determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)).run' w n).2 with hhprN
+    ((determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)).run' w n).property with hhprN
   have hposA : 0 < (prune (step nba cN (w n))).slice.length :=
     prune_step_slice_nonempty nba htotal cN (w n)
       (fun s => Classical.propDecidable s.Nonempty)

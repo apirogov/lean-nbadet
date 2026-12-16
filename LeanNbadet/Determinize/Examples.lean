@@ -419,7 +419,7 @@ def exAccept : Finset (Fin 6) := {2, 3, 5}
 /-- The NBA of `concrete_example_det.tex`, over a one-letter alphabet. -/
 def exNBA : NA.Buchi (Fin 6) Unit where
   start := {0}
-  accept := fun q => q ∈ exAccept
+  accept := {q | q ∈ exAccept}
   Tr := fun q _ q' => (q, q') ∈ exEdges
 
 local instance : (q : Fin 6) → (x : Unit) → (q' : Fin 6) → Decidable (exNBA.Tr q x q') :=
@@ -450,13 +450,13 @@ def exMaxCollapse : ESlice (Fin 6) :=
 
 /-- The Muller–Schupp (identity) strategy reproduces the figure's successor. -/
 theorem ex_successor_identity :
-    (dtrG (succImage exNBA) (acceptE exNBA) identityEMergeStrategy exMacro0v ()).1
+    (dtrG (succImage exNBA) (acceptE exNBA) identityEMergeStrategy exMacro0v ()).val
       = exMS := by
   decide
 
 /-- The Safra strategy reproduces the figure's successor. -/
 theorem ex_successor_safra :
-    (dtrG (succImage exNBA) (acceptE exNBA) (safraEMergeStrategy (Fin 6)) exMacro0v ()).1
+    (dtrG (succImage exNBA) (acceptE exNBA) (safraEMergeStrategy (Fin 6)) exMacro0v ()).val
       = exSafra := by
   rw [← List.map_inj_right e2eEntryInj]
   decide
@@ -464,7 +464,7 @@ theorem ex_successor_safra :
 /-- The maximal-collapse strategy reproduces the figure's successor. -/
 theorem ex_successor_maxCollapse :
     (dtrG (succImage exNBA) (acceptE exNBA)
-      (maxCollapseEMergeStrategy (Q := Fin 6)) exMacro0v ()).1
+      (maxCollapseEMergeStrategy (Q := Fin 6)) exMacro0v ()).val
       = exMaxCollapse := by
   rw [← List.map_inj_right e2eEntryInj]
   decide
@@ -508,7 +508,7 @@ def e2eWord : ωSequence Unit := ⟨fun _ => ()⟩
 
 /-- Canonical key of a state: sets as `Finset`s, ranks as `ℕ`. -/
 def e2eKey (c : DState (Fin 6)) : List (Finset (Fin 6) × ℕ) :=
-  c.1.map (fun e => (e.s, e.r))
+  c.val.map (fun e => (e.s, e.r))
 
 /-- Append `c` unless a state with the same key is already present. -/
 def e2ePushNew (acc : List (DState (Fin 6))) (c : DState (Fin 6)) : List (DState (Fin 6)) :=
@@ -529,7 +529,7 @@ def e2eReach (σs : EMergeStrategy (Fin 6)) : ℕ → List (DState (Fin 6))
 def e2eTable (σs : EMergeStrategy (Fin 6)) (L : List (DState (Fin 6))) :
     List (List (Finset (Fin 6) × ℕ) × List (List (Finset (Fin 6) × ℕ) × ℕ)) :=
   L.map (fun c => (e2eKey c,
-    [((dtrG (succImage exNBA) (acceptE exNBA) σs c ()).1.map (fun e => (e.s, e.r)),
+    [((dtrG (succImage exNBA) (acceptE exNBA) σs c ()).val.map (fun e => (e.s, e.r)),
       dprioG (succImage exNBA) (acceptE exNBA) σs c ())]))
 
 /-- Identity strategy, reachable states: 4 states, with the self-loop. -/
@@ -554,7 +554,7 @@ theorem e2e_identity_table :
 
 /-- Identity strategy, assembled DPA run on the constant word. -/
 theorem e2e_identity_run :
-    (((determinizeG exNBA identityEMergeStrategy e2eStartE (by decide)).run' e2eWord 4).1.map
+    (((determinizeG exNBA identityEMergeStrategy e2eStartE (by decide)).run' e2eWord 4).val.map
       (fun e => (e.s, e.r))) = [({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)] := by
   decide
 
@@ -591,7 +591,7 @@ theorem e2e_safra_table :
     pre-merge state). -/
 theorem e2e_safra_run :
     (((determinizeG exNBA (safraEMergeStrategy (Fin 6)) e2eStartE (by decide)).run'
-      e2eWord 5).1.map (fun e => (e.s, e.r))) =
+      e2eWord 5).val.map (fun e => (e.s, e.r))) =
       [({5}, 1), ({2, 3}, 3), ({1}, 2), ({0, 4}, 0)] := by
   decide
 
@@ -626,7 +626,7 @@ theorem e2e_maxCollapse_table :
 /-- Maximal-collapse strategy, assembled DPA run (self-loop). -/
 theorem e2e_maxCollapse_run :
     (((determinizeG exNBA (maxCollapseEMergeStrategy (Q := Fin 6)) e2eStartE
-      (by decide)).run' e2eWord 4).1.map (fun e => (e.s, e.r))) =
+      (by decide)).run' e2eWord 4).val.map (fun e => (e.s, e.r))) =
       [({5}, 1), ({2, 3, 1}, 2), ({0, 4}, 0)] := by
   decide
 

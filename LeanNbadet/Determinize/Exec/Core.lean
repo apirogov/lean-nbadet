@@ -366,7 +366,7 @@ lemma coe_reducedSuccE [DecidableEq Q] {nba : NA.Buchi Q Symbol}
     coe_imageE δ hδ (leftUnionE cE i) x, coe_leftUnionE c cE h i,
     h.sets_eq (i : ℕ)
       (by have har := h.arity_eq; have := i.isLt; omega) i.isLt]
-  all_goals rfl
+  rfl
 
 /-- `leftChildE` computes `leftChild` (under the accept-set correspondence
     `↑F = nba.accept`). -/
@@ -701,8 +701,8 @@ theorem mergedEntryE_bridge [DecidableEq Q] (ps : ESlice Q) {k : ℕ} (σ : EMer
       obtain ⟨i, hi⟩ := σ.groupF_nonempty j
       exact ⟨_, Finset.mem_image.mpr ⟨i, hi, rfl⟩⟩
     apply le_antisymm
-    · have hS_ne : (Set.Nonempty fun x => ∃ i : Fin (ps.map toPre).length,
-          σ.toMergeSpec.grp i = (j : ℕ) ∧ ((ps.map toPre).get i).r = x) :=
+    · have hS_ne : ({x | ∃ i : Fin (ps.map toPre).length,
+          σ.toMergeSpec.grp i = (j : ℕ) ∧ ((ps.map toPre).get i).r = x} : Set ℕ).Nonempty :=
         ⟨_, (hmem_corr _).mp (Finset.min'_mem _ hgimg_ne)⟩
       exact Finset.min'_le _ _ ((hmem_corr _).mpr (Nat.sInf_mem hS_ne))
     · exact Nat.sInf_le ((hmem_corr _).mp (Finset.min'_mem _ hgimg_ne))
@@ -861,18 +861,18 @@ abbrev DState (Q : Type*) :=
   { ps : ESlice Q // ∀ i : Fin ps.length, (ps.get i).r < ps.length }
 
 instance [DecidableEq Q] : DecidableEq (DState Q) :=
-  fun a b => decidable_of_iff (a.1 = b.1)
+  fun a b => decidable_of_iff (a.val = b.val)
     ⟨fun h => Subtype.ext h, fun h => congrArg Subtype.val h⟩
 
 /-- The transition function of the executable DPA (slice-to-slice). -/
 def dtr [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (c : DState Q) (x : Symbol) : DState Q :=
-  (nextSliceE δ F c.1 c.2 x).1
+  (nextSliceE δ F c.val c.property x).1
 
 /-- The priority function of the executable DPA. -/
 def dprio [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (c : DState Q) (x : Symbol) : ℕ :=
-  (nextSliceE δ F c.1 c.2 x).2
+  (nextSliceE δ F c.val c.property x).2
 
 /-- **`determinizeE`: the executable DPA built from an NBA** (its relation
     and accepting set) and a start macro-state slice (det:214–451). -/
@@ -999,7 +999,7 @@ def runE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finse
   | [] => []
   | x :: w =>
     let r := nextSliceE δ F ps h x
-    (r.1.1, r.2) :: runE δ F r.1.1 r.1.2 w
+    (r.1.val, r.2) :: runE δ F r.1.val r.1.property w
 
 /-- **Reachable-state driver:** `reach δ F c n` is the set of states
     reachable from `c` within `n` transitions (the DPA state space grows

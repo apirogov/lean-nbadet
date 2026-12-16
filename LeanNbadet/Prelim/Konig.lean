@@ -9,6 +9,7 @@ module
 public import Cslib.Init
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Tactic.Linter.Style
 
 /-!
 # König's lemma (finite-set form) — shared by split-tree (←) and Phase 5

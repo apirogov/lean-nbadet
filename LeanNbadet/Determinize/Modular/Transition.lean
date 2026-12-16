@@ -310,15 +310,15 @@ lemma prune_slice_entry_s_subset (ps : PreSlice Q) [Fintype Q]
 lemma mergeSlice_entry_s_subset {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (j : Fin (mergeSlice ps σ).length) :
     ((mergeSlice ps σ).get j).s ⊆ ⋃ i : Fin ps.length, (ps.get i).s := by
-  have hj : j.1 < σ.grpMax + 1 := Nat.lt_of_lt_of_eq j.2 (mergeSlice_length σ)
-  have hget : (mergeSlice ps σ).get j = mergedEntry ps σ ⟨j.1, hj⟩ := by
+  have hj : j.val < σ.grpMax + 1 := Nat.lt_of_lt_of_eq j.isLt (mergeSlice_length σ)
+  have hget : (mergeSlice ps σ).get j = mergedEntry ps σ ⟨j.val, hj⟩ := by
     rw [List.get_eq_getElem]
-    exact mergeSlice_getElem σ ⟨j.1, hj⟩ j.2
+    exact mergeSlice_getElem σ ⟨j.val, hj⟩ j.isLt
   rw [hget]
   intro q hq
   simp only [mergedEntry, Set.mem_iUnion] at hq
   obtain ⟨i, hi⟩ := hq
-  by_cases hg : σ.grp i = (j.1 : ℕ)
+  by_cases hg : σ.grp i = (j.val : ℕ)
   · exact Set.mem_iUnion.mpr ⟨i, by simpa [hg] using hi⟩
   · exact absurd hi (by simp [hg])
 
@@ -606,17 +606,17 @@ noncomputable def finalComp (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x :
       rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
     have hnod := mergedSlices_ranks_nodup nba s x dec σs i
     by_contra hjk
-    have hraw' : (List.map (·.r) (mergedSlices nba s x dec σs i))[j.1]'(by simp)
-        = (List.map (·.r) (mergedSlices nba s x dec σs i))[k.1]'(by simp) := by
+    have hraw' : (List.map (·.r) (mergedSlices nba s x dec σs i))[j.val]'(by simp)
+        = (List.map (·.r) (mergedSlices nba s x dec σs i))[k.val]'(by simp) := by
       simpa only [List.getElem_map, List.get_eq_getElem] using hraw
-    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
+    exact (pointwise_ne_of_nodup hnod j.val k.val (by simp) (by simp)
       (fun hh => hjk (Fin.ext hh))) hraw'
   disjoint := by
     intro j k hjk
     have hpair := mergedSlices_pairwise_disjoint nba s x dec σs i
     rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
-    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
-    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+    · exact List.pairwise_iff_getElem.mp hpair j.val k.val j.isLt k.isLt hlt
+    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.val j.val k.isLt j.isLt hgt)
 
 /-- The successor component's sets are nonempty (they come from nonempty
     merged sets). -/
@@ -643,7 +643,7 @@ lemma toPreSlice_Qt {poolSize : ℕ} (c : MComponent Q poolSize) :
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
     rw [MComponent.Qt]
     refine Set.mem_iUnion.mpr
-      ⟨⟨i.1, by simpa [MComponent.toPreSlice] using i.2⟩, ?_⟩
+      ⟨⟨i.val, by simpa [MComponent.toPreSlice] using i.isLt⟩, ?_⟩
     rw [List.get_eq_getElem] at hi
     simp only [toPreSlice_getElem] at hi ⊢
     exact hi
@@ -651,7 +651,7 @@ lemma toPreSlice_Qt {poolSize : ℕ} (c : MComponent Q poolSize) :
     rw [MComponent.Qt] at hq
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
     refine Set.mem_iUnion.mpr
-      ⟨⟨i.1, Nat.lt_of_lt_of_eq i.2 (MComponent.toPreSlice_length c).symm⟩, ?_⟩
+      ⟨⟨i.val, Nat.lt_of_lt_of_eq i.isLt (MComponent.toPreSlice_length c).symm⟩, ?_⟩
     rw [List.get_eq_getElem]
     simp only [toPreSlice_getElem] at hi ⊢
     exact hi
@@ -1656,8 +1656,8 @@ lemma component_eq_of_data {poolSize : ℕ} {c₁ c₂ : Component Q poolSize}
     simp only at har hsets hrank
     cases har
     congr 1
-    · funext j; exact hsets j.1 j.2 j.2
-    · funext j; exact Fin.ext (hrank j.1 j.2 j.2)
+    · funext j; exact hsets j.val j.isLt j.isLt
+    · funext j; exact Fin.ext (hrank j.val j.isLt j.isLt)
   subst hrt
   rfl
 

@@ -85,11 +85,9 @@ lemma heuristicFamilyOf_extSetup [Fintype Q] (nba : NA.Buchi Q Symbol) :
     · have hv : (j : ℕ) = (extBufferIndex nba).val := by rw [h]
       rw [ite_eq_left hv]
       rw [ite_eq_left h]
-      try simp
     · have hv : ¬ ((j : ℕ) = (extBufferIndex nba).val) := fun hv => h (Fin.ext hv)
       rw [ite_eq_right hv]
       rw [ite_eq_right h]
-      try simp
   · rfl
 
 /-- `heuristicFamilyOf` is stable under transporting the setup. -/

@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core
+public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic composition: good pieces
@@ -806,6 +807,38 @@ lemma heuristicRunCompsSetsNonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
   | succ m =>
     exact finalCompCFamSetsNonempty nba (heuristicRun nba dec σs w m) (w m) dec σs i j
 
+private lemma natFind_eq_iff_of_monotone {ts : ℕ → ℕ}
+    (hmono : ∀ a b, a ≤ b → ts a ≤ ts b)
+    (hunbdd : ∀ n, ∃ jj, n ≤ ts jj) (n jj : ℕ) :
+    Nat.find (hunbdd n) = jj ↔ n ≤ ts jj ∧ (jj = 0 ∨ ts (jj - 1) < n) := by
+  constructor
+  · intro h
+    refine ⟨by rw [← h]; exact Nat.find_spec (hunbdd n), ?_⟩
+    rcases jj with _ | jj'
+    · exact Or.inl rfl
+    · refine Or.inr ?_
+      by_contra hcon; push Not at hcon
+      have hle : Nat.find (hunbdd n) ≤ jj' := Nat.find_min' (hunbdd n) hcon
+      have hmono' := hmono _ _ hle
+      rw [h] at hmono'; omega
+  · rintro ⟨hj, rfl | hjlt⟩
+    · apply Nat.le_zero.mp; exact Nat.find_min' (hunbdd n) hj
+    · apply le_antisymm
+      · exact Nat.find_min' (hunbdd n) hj
+      · by_contra hcon; push Not at hcon
+        have hle : Nat.find (hunbdd n) ≤ jj - 1 := Nat.le_pred_of_lt hcon
+        have hmono' := hmono _ _ hle
+        have hsp := Nat.find_spec (hunbdd n)
+        omega
+
+private lemma one_le_of_ts_pred_lt {ts : ℕ → ℕ} {n m : ℕ}
+    (hn : n ≤ ts m) (hlt : ts (m - 1) < n) : 1 ≤ m := by
+  by_contra hcon
+  have hm0 : m = 0 := by omega
+  subst hm0
+  have hlt' : ts 0 < n := by simpa using hlt
+  omega
+
 theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -839,13 +872,13 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicGoodpieces nba dec σs w i hstd hreg ht0 ht (hkAt t ht))).2 q hq
   let tsAux : ℕ → {t : ℕ // t0 ≤ t ∧ 0 < t} :=
     Nat.rec ⟨i0, ⟨hi0ge, hi0pos⟩⟩ (fun _ t =>
-      ⟨t.1 + ckLen t.1 t.2.2 t.2.1, by
-        refine ⟨le_trans t.2.1 (Nat.le_add_right _ _), ?_⟩
-        exact lt_of_lt_of_le t.2.2 (Nat.le_add_right _ _)⟩)
-  let ts : ℕ → ℕ := fun jj => (tsAux jj).1
+      ⟨t.val + ckLen t.val t.property.2 t.property.1, by
+        refine ⟨le_trans t.property.1 (Nat.le_add_right _ _), ?_⟩
+        exact lt_of_lt_of_le t.property.2 (Nat.le_add_right _ _)⟩)
+  let ts : ℕ → ℕ := fun jj => (tsAux jj).val
   have ts_zero : ts 0 = i0 := rfl
-  have ts_ge : ∀ jj, t0 ≤ ts jj := fun jj => (tsAux jj).2.1
-  have ts_pos : ∀ jj, 0 < ts jj := fun jj => (tsAux jj).2.2
+  have ts_ge : ∀ jj, t0 ≤ ts jj := fun jj => (tsAux jj).property.1
+  have ts_pos : ∀ jj, 0 < ts jj := fun jj => (tsAux jj).property.2
   have ts_succ : ∀ jj, ts (jj + 1) = ts jj + ckLen (ts jj) (ts_pos jj) (ts_ge jj) :=
     fun jj => rfl
   have ts_mono : ∀ jj, ts jj < ts (jj + 1) := by
@@ -926,27 +959,8 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
   let segIdx : ℕ → ℕ := fun n => Nat.find (ts_unbdd n)
   have hidx_spec : ∀ n, n ≤ ts (segIdx n) := fun n => Nat.find_spec (ts_unbdd n)
   have hidx_le : ∀ n jj, n ≤ ts jj → segIdx n ≤ jj := fun n jj hj => Nat.find_min' (ts_unbdd n) hj
-  have segIdx_eq : ∀ n jj, segIdx n = jj ↔ n ≤ ts jj ∧ (jj = 0 ∨ ts (jj - 1) < n) := by
-    intro n jj
-    constructor
-    · intro h
-      refine ⟨by rw [← h]; exact hidx_spec n, ?_⟩
-      rcases jj with _ | jj'
-      · exact Or.inl rfl
-      · refine Or.inr ?_
-        by_contra hcon; push Not at hcon
-        have hle : segIdx n ≤ jj' := hidx_le n jj' hcon
-        have hmono := ts_mono_le (segIdx n) jj' hle
-        rw [h] at hmono; omega
-    · rintro ⟨hj, rfl | hjlt⟩
-      · apply Nat.le_zero.mp; exact hidx_le n 0 hj
-      · apply le_antisymm
-        · exact hidx_le n jj hj
-        · by_contra hcon; push Not at hcon
-          have hle : segIdx n ≤ jj - 1 := Nat.le_pred_of_lt hcon
-          have hmono := ts_mono_le (segIdx n) (jj - 1) hle
-          have hsp := hidx_spec n
-          omega
+  have segIdx_eq : ∀ n jj, segIdx n = jj ↔ n ≤ ts jj ∧ (jj = 0 ∨ ts (jj - 1) < n) :=
+    fun n jj => natFind_eq_iff_of_monotone ts_mono_le ts_unbdd n jj
   have sg_bdry_at : ∀ jj, 1 ≤ jj → sg jj (ts jj) = sg (jj + 1) (ts jj) := by
     intro jj hj
     rcases jj with _ | jj'
@@ -976,11 +990,7 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
         rw [show run n = sg (segIdx n) n from rfl, ← hm, h0,
           show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1]
         exact sg_exec0 n hnlt
-      · have hpos : 1 ≤ m := by
-          by_contra hcon; push Not at hcon
-          have hsp := hidx_spec n; rw [← hm] at hsp
-          rw [show m = 0 from by omega] at hsp hlt
-          rw [show (0 : ℕ) - 1 = 0 from rfl] at hlt; omega
+      · have hpos : 1 ≤ m := one_le_of_ts_pred_lt hnj hlt
         have hbase : ts (m - 1) ≤ n := le_of_lt hlt
         have hjj : m - 1 + 1 = m := by omega
         have htop : n < ts (m - 1 + 1) := by
@@ -1001,11 +1011,7 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
         rw [show run n = sg (segIdx n) n from rfl, ← hm, h0,
           show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1, hjeq, sg_bdry0]
         exact hs
-      · have hpos : 1 ≤ m := by
-          by_contra hcon; push Not at hcon
-          have hsp := hidx_spec n; rw [← hm] at hsp
-          rw [show m = 0 from by omega] at hsp hlt
-          rw [show (0 : ℕ) - 1 = 0 from rfl] at hlt; omega
+      · have hpos : 1 ≤ m := one_le_of_ts_pred_lt hnj hlt
         have hs := sg_exec m (ts m) le_rfl (ts_mono m)
         rw [show run n = sg (segIdx n) n from rfl, ← hm,
           show run (n + 1) = sg (segIdx (n + 1)) (n + 1) from rfl, hidx1, hjeq, sg_bdry_at m hpos]

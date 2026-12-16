@@ -9,6 +9,7 @@ module
 public import Cslib.Init
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
+public import Cslib.Foundations.Semantics.LTS.SetImage
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 /-!

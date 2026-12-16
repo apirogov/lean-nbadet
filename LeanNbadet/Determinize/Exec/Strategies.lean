@@ -203,8 +203,8 @@ lemma identityEMergeSpec_toMergeSpec (ps : ESlice Q) (k : ℕ) {G : List ℕ} (h
 def safraStartE (ps : ESlice Q) (l : Fin ps.length) : ℕ :=
   let js : List ℕ :=
     (((List.range (l : ℕ)).attach).filter
-      (fun j => (ps.get ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩).r
-        ≤ (ps.get l).r)).map (·.1)
+      (fun j => (ps.get ⟨j.val, Nat.lt_trans (List.mem_range.mp j.property) l.isLt⟩).r
+        ≤ (ps.get l).r)).map (·.val)
   if js = [] then 0 else js.foldr max 0 + 1
 
 /-- Executable green predicate. -/
@@ -223,15 +223,15 @@ def safraCutEB (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) : Bool :=
 
 /-- The rank projection commutes with mapping `toPre` (Nat index). -/
 lemma map_toPre_getElem (ps : ESlice Q) (i : Fin ps.length)
-    (h : i.1 < (ps.map toPre).length) :
-    ((ps.map toPre)[i.1]'h).r = (ps.get i).r := by
+    (h : i.val < (ps.map toPre).length) :
+    ((ps.map toPre)[i.val]'h).r = (ps.get i).r := by
   simp only [List.getElem_map, List.get_eq_getElem, toPre]
 
 /-- The rank projection commutes with mapping `toPre` (Fin index). -/
 lemma map_toPre_get (ps : ESlice Q) (i : Fin ps.length)
-    (h : i.1 < (ps.map toPre).length) :
-    ((ps.map toPre)[(⟨i.1, h⟩ : Fin (ps.map toPre).length)]).r = (ps.get i).r := by
-  change ((ps.map toPre).get ⟨i.1, h⟩).r = (ps.get i).r
+    (h : i.val < (ps.map toPre).length) :
+    ((ps.map toPre)[(⟨i.val, h⟩ : Fin (ps.map toPre).length)]).r = (ps.get i).r := by
+  change ((ps.map toPre).get ⟨i.val, h⟩).r = (ps.get i).r
   simp only [List.get_eq_getElem, List.getElem_map, toPre]
 
 /-- The executable start agrees with the abstract start on represented slices. -/
@@ -241,29 +241,29 @@ lemma safraStartE_eq (ps : ESlice Q) (l : Fin ps.length)
   have hl' : l' = ⟨(l : ℕ), by rw [List.length_map]; exact l.isLt⟩ := Fin.ext hl
   subst hl'
   have hjs : (((List.range (l : ℕ)).attach).filter
-        (fun j => (ps.get ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩).r
-          ≤ (ps.get l).r)).map (·.1)
+        (fun j => (ps.get ⟨j.val, Nat.lt_trans (List.mem_range.mp j.property) l.isLt⟩).r
+          ≤ (ps.get l).r)).map (·.val)
       = (((List.range (l : ℕ)).attach).filter
-        (fun j => ((ps.map toPre)[j.1]'(by
-            have h := List.mem_range.mp j.2
+        (fun j => ((ps.map toPre)[j.val]'(by
+            have h := List.mem_range.mp j.property
             rw [List.length_map]
             omega)).r
           ≤ ((ps.map toPre)[(⟨(l : ℕ), by rw [List.length_map]; exact l.isLt⟩ :
               Fin (ps.map toPre).length)]).r)).map
-          (·.1) := by
+          (·.val) := by
     apply congrArg (List.map Subtype.val)
     apply List.filter_congr
     intro j hj
     rw [decide_eq_decide]
     constructor
     · intro h
-      rw [map_toPre_getElem ps ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩
-          (by have h' := List.mem_range.mp j.2; rw [List.length_map]; omega),
+      rw [map_toPre_getElem ps ⟨j.val, Nat.lt_trans (List.mem_range.mp j.property) l.isLt⟩
+          (by have h' := List.mem_range.mp j.property; rw [List.length_map]; omega),
         map_toPre_get ps l (by rw [List.length_map]; exact l.isLt)]
       exact h
     · intro h
-      rw [← map_toPre_getElem ps ⟨j.1, Nat.lt_trans (List.mem_range.mp j.2) l.isLt⟩
-          (by have h' := List.mem_range.mp j.2; rw [List.length_map]; omega),
+      rw [← map_toPre_getElem ps ⟨j.val, Nat.lt_trans (List.mem_range.mp j.property) l.isLt⟩
+          (by have h' := List.mem_range.mp j.property; rw [List.length_map]; omega),
         ← map_toPre_get ps l (by rw [List.length_map]; exact l.isLt)]
       exact h
   dsimp only [safraStartE, safraStart]
@@ -276,20 +276,20 @@ lemma safraCutE_iff (ps : ESlice Q) (k : ℕ) (G : List ℕ) (b : ℕ) :
   constructor
   · rintro h ⟨lA, hgA, hsA, hbA⟩
     apply h
-    refine ⟨⟨lA.1, lt_of_lt_of_eq lA.2 (List.length_map (f := toPre))⟩,
+    refine ⟨⟨lA.val, lt_of_lt_of_eq lA.isLt (List.length_map (f := toPre))⟩,
       ?_, ?_, ?_⟩
-    · rw [map_toPre_get ps ⟨lA.1, lt_of_lt_of_eq lA.2 (List.length_map (f := toPre))⟩
-        (by simpa using lA.2)] at hgA
+    · rw [map_toPre_get ps ⟨lA.val, lt_of_lt_of_eq lA.isLt (List.length_map (f := toPre))⟩
+        (by simpa using lA.isLt)] at hgA
       simpa only [Set.mem_ofPred_eq] using hgA
     · rw [safraStartE_eq ps _ lA rfl]
       exact hsA
     · exact hbA
   · rintro h ⟨l, hg, hs, hb⟩
     apply h
-    refine ⟨⟨l.1, by rw [List.length_map]; exact l.2⟩, ?_, ?_, ?_⟩
-    · rw [← map_toPre_get ps l (by rw [List.length_map]; exact l.2)] at hg
+    refine ⟨⟨l.val, by rw [List.length_map]; exact l.isLt⟩, ?_, ?_, ?_⟩
+    · rw [← map_toPre_get ps l (by rw [List.length_map]; exact l.isLt)] at hg
       simpa only [Set.mem_ofPred_eq] using hg
-    · rw [← safraStartE_eq ps l ⟨l.1, by rw [List.length_map]; exact l.2⟩ rfl]
+    · rw [← safraStartE_eq ps l ⟨l.val, by rw [List.length_map]; exact l.isLt⟩ rfl]
       exact hs
     · exact hb
 
@@ -435,12 +435,12 @@ def nextSliceGE [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q)
 /-- The generic executable transition function. -/
 def dtrG [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (σs : EMergeStrategy Q) (c : DState Q) (x : Symbol) : DState Q :=
-  (nextSliceGE δ F σs c.1 c.2 x).1
+  (nextSliceGE δ F σs c.val c.property x).1
 
 /-- The generic executable priority function. -/
 def dprioG [Fintype Q] [DecidableEq Q] (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (σs : EMergeStrategy Q) (c : DState Q) (x : Symbol) : ℕ :=
-  (nextSliceGE δ F σs c.1 c.2 x).2
+  (nextSliceGE δ F σs c.val c.property x).2
 
 /-- **`determinizeG`: the executable DPA built from an NBA and an executable
     merge strategy** (det:1092–1255; generalizing `determinizeE`, which is the
@@ -543,43 +543,43 @@ theorem determinizeG_spec [Fintype Q] [DecidableEq Q]
     (c : DState Q)
     (dec : ∀ s : Set Q, Decidable s.Nonempty)
     {nAbs : ℕ} (cAbs : Component Q nAbs)
-    (hpool : nAbs = c.1.length)
-    (hc : ComponentCorr cAbs (componentOfE c.1 c.2)) (x : Symbol)
+    (hpool : nAbs = c.val.length)
+    (hc : ComponentCorr cAbs (componentOfE c.val c.property)) (x : Symbol)
     (hposE : 0 < (pruneE (stepE (succImage nba) (acceptE nba)
-      (componentOfE c.1 c.2) x)).slice.length) :
+      (componentOfE c.val c.property) x)).slice.length) :
     (determinizeG nba σs startSlice hstart).prio c x
         = (prune (step nba cAbs x) (dec := dec)).priority ∧
-      ((determinizeG nba σs startSlice hstart).tr c x).1.map toPre
+      ((determinizeG nba σs startSlice hstart).tr c x).val.map toPre
         = normalize (mergeSlice ((pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).slice.map toPre)
+              (componentOfE c.val c.property) x)).slice.map toPre)
             (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
-                (componentOfE c.1 c.2) x)).slice
+                (componentOfE c.val c.property) x)).slice
               (pruneE (stepE (succImage nba) (acceptE nba)
-                (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba)
-                (componentOfE c.1 c.2) x)).green hposE).toMergeSpec) := by
+                (componentOfE c.val c.property) x)).domRank (pruneE (stepE (succImage nba)
+                  (acceptE nba) (componentOfE c.val c.property) x)).green hposE).toMergeSpec) := by
   have ht := transition_bridge_gen (succImage nba)
     (fun q x q' => mem_succImage nba q x q') (acceptE nba) (coe_acceptE nba)
-    cAbs (componentOfE c.1 c.2) hc hpool x dec
+    cAbs (componentOfE c.val c.property) hc hpool x dec
     (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
-      (componentOfE c.1 c.2) x)).slice
+      (componentOfE c.val c.property) x)).slice
       (pruneE (stepE (succImage nba) (acceptE nba)
-        (componentOfE c.1 c.2) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba)
-        (componentOfE c.1 c.2) x)).green hposE)
+        (componentOfE c.val c.property) x)).domRank (pruneE (stepE (succImage nba) (acceptE nba)
+        (componentOfE c.val c.property) x)).green hposE)
   constructor
-  · change (nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).2
+  · change (nextSliceGE (succImage nba) (acceptE nba) σs c.val c.property x).2
       = (prune (step nba cAbs x) (dec := dec)).priority
     rw [nextSliceGE]
     dsimp only
     exact ht.2
-  · change ((nextSliceGE (succImage nba) (acceptE nba) σs c.1 c.2 x).1.1.map toPre)
+  · change ((nextSliceGE (succImage nba) (acceptE nba) σs c.val c.property x).1.val.map toPre)
       = normalize (mergeSlice ((pruneE (stepE (succImage nba) (acceptE nba)
-            (componentOfE c.1 c.2) x)).slice.map toPre)
+            (componentOfE c.val c.property) x)).slice.map toPre)
           (σs.choose (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).slice
+              (componentOfE c.val c.property) x)).slice
             (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).domRank
+              (componentOfE c.val c.property) x)).domRank
             (pruneE (stepE (succImage nba) (acceptE nba)
-              (componentOfE c.1 c.2) x)).green hposE).toMergeSpec)
+              (componentOfE c.val c.property) x)).green hposE).toMergeSpec)
     rw [nextSliceGE]
     dsimp only
     simp only [mergeSliceGEOpt, dite_eq_left hposE]

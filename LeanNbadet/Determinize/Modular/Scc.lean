@@ -75,7 +75,7 @@ theorem scc_eventually_constant {V : Type*} [Finite V] [instQ : Quiver V] (u : �
     fun n => (u n : Quiver.StronglyConnectedComponent V)
   have hpath : ∀ {a b : ℕ}, a ≤ b → Nonempty (Quiver.Path (u a) (u b)) := by
     intro a b hab
-    exact Nat.le_induction (P := fun b _ => Nonempty (Quiver.Path (u a) (u b)))
+    exact Nat.le_induction (motive := fun b _ => Nonempty (Quiver.Path (u a) (u b)))
       ⟨Quiver.Path.nil⟩ (fun b _ ih => by
         obtain ⟨p⟩ := ih
         obtain ⟨e⟩ := hstep b

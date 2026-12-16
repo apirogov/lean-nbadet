@@ -182,7 +182,7 @@ lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol
 /-- The cross-tuple run-DAG piece: reduced successors of position `j` of tuple
     `i₁` (current macro-state) landing in position `j'` of tuple `i₂` (next
     macro-state). -/
-def mDagPieceX [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+noncomputable def mDagPieceX [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : Fin (s.comps i1).arity)
     (i2 : Fin σ.m) (j' : Fin (finalComp nba s x dec σs i2).arity) : Set Q :=
@@ -259,7 +259,7 @@ between component arities.  Indexing positions by `ℕ` with an explicit bound
 preserved), and only bound proofs (proof-irrelevant) change. -/
 
 /-- `mDagPieceX` with natural-number positions and explicit bounds. -/
-def mDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+noncomputable def mDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (s : MacroState Q σ) (x : Symbol) (i1 : Fin σ.m) (j : ℕ)
     (hj : j < (s.comps i1).arity) (i2 : Fin σ.m) (j' : ℕ)

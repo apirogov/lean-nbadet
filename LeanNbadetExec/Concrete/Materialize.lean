@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Automata.Dpa
+public import Aesop
 
 /-!
 # Fueled reachable-state materialization

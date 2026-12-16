@@ -163,16 +163,16 @@ lemma dispatchT_bp_closed :
   intro a ha b e
   rcases ha with rfl | rfl
   · cases b with
-    | none => exact absurd e.2 (dispatchT_some_none_false 1 e.1)
+    | none => exact absurd e.property (dispatchT_some_none_false 1 e.val)
     | some q' =>
-      have h := (dispatchT_some_some_iff 1 q' e.1).mp e.2
-      cases hx : e.1 <;> fin_cases q' <;>
+      have h := (dispatchT_some_some_iff 1 q' e.val).mp e.property
+      cases hx : e.val <;> fin_cases q' <;>
         simp [dispatchEdges, hx, dispatchBpStates] at h ⊢
   · cases b with
-    | none => exact absurd e.2 (dispatchT_some_none_false 2 e.1)
+    | none => exact absurd e.property (dispatchT_some_none_false 2 e.val)
     | some q' =>
-      have h := (dispatchT_some_some_iff 2 q' e.1).mp e.2
-      cases hx : e.1 <;> fin_cases q' <;>
+      have h := (dispatchT_some_some_iff 2 q' e.val).mp e.property
+      cases hx : e.val <;> fin_cases q' <;>
         simp [dispatchEdges, hx, dispatchBpStates] at h ⊢
 
 /-- The mixed deterministic SCC state set `{some 3, some 4}` is forward closed. -/
@@ -182,16 +182,16 @@ lemma dispatchT_det_closed :
   intro a ha b e
   rcases ha with rfl | rfl
   · cases b with
-    | none => exact absurd e.2 (dispatchT_some_none_false 3 e.1)
+    | none => exact absurd e.property (dispatchT_some_none_false 3 e.val)
     | some q' =>
-      have h := (dispatchT_some_some_iff 3 q' e.1).mp e.2
-      cases hx : e.1 <;> fin_cases q' <;>
+      have h := (dispatchT_some_some_iff 3 q' e.val).mp e.property
+      cases hx : e.val <;> fin_cases q' <;>
         simp [dispatchEdges, hx, dispatchDetStates] at h ⊢
   · cases b with
-    | none => exact absurd e.2 (dispatchT_some_none_false 4 e.1)
+    | none => exact absurd e.property (dispatchT_some_none_false 4 e.val)
     | some q' =>
-      have h := (dispatchT_some_some_iff 4 q' e.1).mp e.2
-      cases hx : e.1 <;> fin_cases q' <;>
+      have h := (dispatchT_some_some_iff 4 q' e.val).mp e.property
+      cases hx : e.val <;> fin_cases q' <;>
         simp [dispatchEdges, hx, dispatchDetStates] at h ⊢
 
 /-- The rejecting SCC state set `{some 5, some 6}` is forward closed. -/
@@ -201,16 +201,16 @@ lemma dispatchT_rej_closed :
   intro a ha b e
   rcases ha with rfl | rfl
   · cases b with
-    | none => exact absurd e.2 (dispatchT_some_none_false 5 e.1)
+    | none => exact absurd e.property (dispatchT_some_none_false 5 e.val)
     | some q' =>
-      have h := (dispatchT_some_some_iff 5 q' e.1).mp e.2
-      cases hx : e.1 <;> fin_cases q' <;>
+      have h := (dispatchT_some_some_iff 5 q' e.val).mp e.property
+      cases hx : e.val <;> fin_cases q' <;>
         simp [dispatchEdges, hx, dispatchRejStates] at h ⊢
   · cases b with
-    | none => exact absurd e.2 (dispatchT_some_none_false 6 e.1)
+    | none => exact absurd e.property (dispatchT_some_none_false 6 e.val)
     | some q' =>
-      have h := (dispatchT_some_some_iff 6 q' e.1).mp e.2
-      cases hx : e.1 <;> fin_cases q' <;>
+      have h := (dispatchT_some_some_iff 6 q' e.val).mp e.property
+      cases hx : e.val <;> fin_cases q' <;>
         simp [dispatchEdges, hx, dispatchRejStates] at h ⊢
 
 /-- A single transition yields a path between its endpoints in the NBA quiver. -/
@@ -416,7 +416,7 @@ noncomputable def dispatchActiveSccAt {Q Symbol : Type*} [Fintype Q]
     (nba : NA.Buchi Q Symbol)
     (i : Fin (activeSCCSetup (Q := Q) (Symbol := Symbol) nba).m) : NbaSCC nba := by
   classical
-  exact ((Fintype.equivFin (ActiveSCC nba)).symm i).1
+  exact ((Fintype.equivFin (ActiveSCC nba)).symm i).val
 
 /-- Each active responsibility of `activeSCCSetup` is exactly the state set of
     one non-rejecting SCC (the SCC indexed by `Fintype.equivFin`). -/
@@ -430,7 +430,7 @@ lemma dispatchActiveSccSetup_prt_eq {Q Symbol : Type*} [Fintype Q]
   unfold dispatchActiveSccAt
   change (∃ h : ¬ RejectingSCC nba (q : NbaSCC nba),
       (Fintype.equivFin (ActiveSCC nba)) ⟨(q : NbaSCC nba), h⟩ = i) ↔
-    (q : NbaSCC nba) = ((Fintype.equivFin (ActiveSCC nba)).symm i).1
+    (q : NbaSCC nba) = ((Fintype.equivFin (ActiveSCC nba)).symm i).val
   constructor
   · rintro ⟨h, he⟩
     have hsymm : (⟨(q : NbaSCC nba), h⟩ : ActiveSCC nba) =
@@ -441,7 +441,7 @@ lemma dispatchActiveSccSetup_prt_eq {Q Symbol : Type*} [Fintype Q]
   · intro hq
     have hproof : ¬ RejectingSCC nba (q : NbaSCC nba) := by
       rw [hq]
-      exact ((Fintype.equivFin (ActiveSCC nba)).symm i).2
+      exact ((Fintype.equivFin (ActiveSCC nba)).symm i).property
     refine ⟨hproof, ?_⟩
     let a : ActiveSCC nba := ⟨(q : NbaSCC nba), hproof⟩
     change (Fintype.equivFin (ActiveSCC nba)) a = i

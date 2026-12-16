@@ -35,4 +35,4 @@ allowNonModules = true
 [[require]]
 name = "cslib"
 scope = "leanprover"
-rev = "e806c8e639ed114bae022841ee2a3e92c0082dbe"
+rev = "v4.37.0"

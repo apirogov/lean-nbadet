@@ -9,6 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
 public import LeanNbadet.Determinize.Modular.Admissibility
+public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic heuristic family: good sets and regimes
@@ -508,7 +509,7 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- Family cross-tuple DAG piece (nat positions). -/
-def heuristicDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicDagPieceXN [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (s : RawState Q (extSetup nba)) (x : Symbol)
@@ -2029,6 +2030,23 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
+private lemma mcomponent_toPreSlice_rank_injective {Q : Type*} {poolSize : ℕ}
+    (c : MComponent Q poolSize) {a b : ℕ}
+    (ha : a < c.toPreSlice.length) (hb : b < c.toPreSlice.length)
+    (hab : (c.toPreSlice[a]'ha).r = (c.toPreSlice[b]'hb).r) : a = b := by
+  rw [toPreSlice_getElem, toPreSlice_getElem] at hab
+  have hidx := c.rank_injective (Fin.ext (by simpa using hab))
+  exact congrArg Fin.val hidx
+
+private lemma heuristicMemPrtOfMemNextQt [Fintype Q] (nba : NA.Buchi Q Symbol)
+    [heuristicData : HeuristicData Q Symbol nba]
+    (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
+    (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) {q : Q}
+    (hqQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt) :
+    q ∈ (extSetup nba).prt i :=
+  heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1)
+    (by simpa [heuristicRun] using hqQt)
+
 set_option linter.style.haveILetI false in
 -- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Left-side no-entry (family standard rule):** a successor entering the
@@ -2075,11 +2093,9 @@ theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
   let s := heuristicRun nba dec σs w t
   let x := w t
   let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
-  have hqprt : q ∈ (extSetup nba).prt i := by
-    have hqQt : q ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt := by
-      rw [heuristicRun_succ]
-      exact Set.mem_iUnion.mpr ⟨j', hqj'⟩
-    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) (by simpa [heuristicRun] using hqQt)
+  have hqprt : q ∈ (extSetup nba).prt i :=
+    heuristicMemPrtOfMemNextQt nba dec σs w t i (by
+      rw [heuristicRun_succ]; exact Set.mem_iUnion.mpr ⟨j', hqj'⟩)
   obtain ⟨e, he, her⟩ :=
     heuristicExistsSliceEntryOfNred nba s x dec i hk_t (by simpa only [s, x] using hnred)
   have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
@@ -2115,8 +2131,6 @@ theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
     simpa only [ps] using hq_slot_q
   obtain ⟨hg_q, hj'_eq⟩ :=
     heuristicFinalCompSetsEqGrp nba s x dec σs i hm u_q hqmem_q j' hqj'
-  have hj'_le_grp : (j' : ℕ) ≤ (sp.grp u_q : ℕ) := by
-    rw [hj'_eq]
   -- destruct the bad path from l and canonicalise
   have hl_bad : heuristicBadFromSameN nba dec σs w t i l :=
     heuristicGoodLeft_bad nba dec σs w t i k hk_t hl
@@ -2140,19 +2154,16 @@ theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
       (by simpa [Nat.add_zero] using hnm 0)
   have hq_l_red_l : q_l ∈ (s.comps i).reducedSucc nba ⟨jj 0, hl_lt⟩ (w t) :=
     (by simpa only [s, x] using hq_l_red)
-  have hq_l_prt : q_l ∈ (extSetup nba).prt i := by
-    have hqQt : q_l ∈ ((heuristicRun nba dec σs w (t + 1)).comps i).Qt := by
-      rw [heuristicRun_succ]
-      exact Set.mem_iUnion.mpr ⟨⟨jj 1, hj 1⟩, hq_l_fc⟩
-    exact heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1) (by simpa [heuristicRun] using hqQt)
+  have hq_l_prt : q_l ∈ (extSetup nba).prt i :=
+    heuristicMemPrtOfMemNextQt nba dec σs w t i (by
+      rw [heuristicRun_succ]; exact Set.mem_iUnion.mpr ⟨⟨jj 1, hj 1⟩, hq_l_fc⟩)
   obtain ⟨pE_l, hpE_l, u_l, hpE_l_eq, hq_l_slot, huset_l⟩ :=
     heuristicChildSlotOfStandard nba s x dec i hstd ⟨jj 0, hl_lt⟩ hq_l_prt hq_l_red_l
   have hpE_l_lt : pE_l < ps.length := by simpa only [ps] using hpE_l
   have hne_l : (ps[pE_l]'hpE_l_lt).s.Nonempty := ⟨q_l, huset_l ▸ hq_l_slot⟩
   have hpE_l_right : pE_l = 2 * (jj 0) + 1 := by
     rcases hpE_l_eq with h | h
-    · exfalso
-      have hpE_num : 2 * (jj 0) < ps.length := h ▸ hpE_l_lt
+    · exfalso; have hpE_num : 2 * (jj 0) < ps.length := h ▸ hpE_l_lt
       have hentry : ps[pE_l]'hpE_l_lt = ps[2 * (jj 0)]'hpE_num :=
         getElem_congr_idx h hpE_l_lt hpE_num
       have hq : q_l ∈ (ps[2 * (jj 0)]'hpE_num).s := hentry ▸ (huset_l ▸ hq_l_slot)
@@ -2182,26 +2193,15 @@ theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
       heuristicRelocRightChildRankK nba s x i hstd
         (heuristicRankIdx nba dec σs w t i k hk_t)
     have hp_k_lt : p_k < ps.length := by simpa only [ps] using hp_k
-    have hp_k_num : p_k = 2 * ((heuristicRankIdx nba dec σs w t i k hk_t : Fin _) : ℕ) + 1 :=
-      hp_k_eq
     have huniq : ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length),
         (ps[a]'ha).r = (ps[b]'hb).r → a = b := by
       intro a b ha hb hab
-      have ha' : a < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
-        simpa only [ps, MComponent.toPreSlice_length] using ha
-      have hb' : b < (s.relocCompFam (heuristicFamily nba) nba x i).arity := by
-        simpa only [ps, MComponent.toPreSlice_length] using hb
-      have e1 : (ps[a]'ha).r = ((s.relocCompFam (heuristicFamily nba) nba x i).rank
-          ⟨a, ha'⟩).val := by
-        simp only [ps]; rw [toPreSlice_getElem]
-      have e2 : (ps[b]'hb).r = ((s.relocCompFam (heuristicFamily nba) nba x i).rank
-          ⟨b, hb'⟩).val := by
-        simp only [ps]; rw [toPreSlice_getElem]
-      rw [e1, e2] at hab
-      exact congrArg Fin.val
-        ((s.relocCompFam (heuristicFamily nba) nba x i).rank_injective (Fin.ext hab))
+      exact mcomponent_toPreSlice_rank_injective
+        (s.relocCompFam (heuristicFamily nba) nba x i)
+        (by simpa only [ps] using ha) (by simpa only [ps] using hb)
+        (by simpa only [ps] using hab)
     have hlt : pE_l < p_k := by
-      rw [hpE_l_right, hp_k_num]
+      rw [hpE_l_right, hp_k_eq]
       have hle : (jj 0) < (heuristicRankIdx nba dec σs w t i k hk_t : Fin _) :=
         hj0'.symm ▸ heuristicGoodLeft_lt nba dec σs w t i k hk_t hl
       omega

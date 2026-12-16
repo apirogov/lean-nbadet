@@ -522,17 +522,17 @@ noncomputable def finalCompCOf (merged : Fin σ.m → PreSlice Q)
       rankShift_inj_of_mem hmemj hmemk (congrArg Fin.val h)
     have hnod := hmergedNodup i
     by_contra hjk
-    have hraw' : (List.map (·.r) (merged i))[j.1]'(by simp)
-        = (List.map (·.r) (merged i))[k.1]'(by simp) := by
+    have hraw' : (List.map (·.r) (merged i))[j.val]'(by simp)
+        = (List.map (·.r) (merged i))[k.val]'(by simp) := by
       simpa only [List.getElem_map, List.get_eq_getElem] using hraw
-    exact (pointwise_ne_of_nodup hnod j.1 k.1 (by simp) (by simp)
+    exact (pointwise_ne_of_nodup hnod j.val k.val (by simp) (by simp)
       (fun hh => hjk (Fin.ext hh))) hraw'
   disjoint := by
     intro j k hjk
     have hpair := hmergedPair i
     rcases Nat.lt_or_gt_of_ne (fun hh => hjk (Fin.ext hh)) with hlt | hgt
-    · exact List.pairwise_iff_getElem.mp hpair j.1 k.1 j.2 k.2 hlt
-    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.1 j.1 k.2 j.2 hgt)
+    · exact List.pairwise_iff_getElem.mp hpair j.val k.val j.isLt k.isLt hlt
+    · exact Disjoint.symm (List.pairwise_iff_getElem.mp hpair k.val j.val k.isLt j.isLt hgt)
 
 /-- A proof-carrying successor raw state from generic component data. -/
 noncomputable def finalStepOf (poolSize : ℕ)

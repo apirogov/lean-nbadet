@@ -75,38 +75,38 @@ lemma occIdx_eq_singleton_of_mem {ps : ESlice Q} (hv : SliceValid ps) {q : Q}
 /-- The fiber encoding of a bounded valid state: `q` maps to its entry index
     and that entry's rank, or `none` when `q` occurs in no entry. -/
 noncomputable def venc (n : ℕ)
-    (c : {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1}) :
+    (c : {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val}) :
     Q → Option (Fin n × Fin n) :=
   fun q =>
-    if h : (occIdx c.1.1 q).Nonempty then
-      let i := (occIdx c.1.1 q).min' h
-      some (⟨i.1, lt_of_lt_of_le i.2 c.2.1⟩,
-            ⟨(c.1.1.get i).r, lt_of_lt_of_le (c.1.2 i) c.2.1⟩)
+    if h : (occIdx c.val.val q).Nonempty then
+      let i := (occIdx c.val.val q).min' h
+      some (⟨i.val, lt_of_lt_of_le i.isLt c.property.1⟩,
+            ⟨(c.val.val.get i).r, lt_of_lt_of_le (c.val.property i) c.property.1⟩)
     else none
 
 lemma venc_eq_some_iff {n : ℕ}
-    (c : {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1}) (q : Q)
+    (c : {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val}) (q : Q)
     (j' : Fin n) (r' : Fin n) :
     venc (Q := Q) n c q = some (j', r') ↔
-      ∃ (i : Fin c.1.1.length),
-        (i : ℕ) = (j' : ℕ) ∧ (c.1.1.get i).r = (r' : ℕ) ∧
-        occIdx c.1.1 q = {i} := by
+      ∃ (i : Fin c.val.val.length),
+        (i : ℕ) = (j' : ℕ) ∧ (c.val.val.get i).r = (r' : ℕ) ∧
+        occIdx c.val.val q = {i} := by
   constructor
-  · by_cases hne : (occIdx c.1.1 q).Nonempty
-    · set i : Fin c.1.1.length := (occIdx c.1.1 q).min' hne with hi_def
+  · by_cases hne : (occIdx c.val.val q).Nonempty
+    · set i : Fin c.val.val.length := (occIdx c.val.val q).min' hne with hi_def
       have hsome : venc (Q := Q) n c q
-          = some (⟨i.1, lt_of_lt_of_le i.2 c.2.1⟩,
-              ⟨(c.1.1.get i).r, lt_of_lt_of_le (c.1.2 i) c.2.1⟩) := by
+          = some (⟨i.val, lt_of_lt_of_le i.isLt c.property.1⟩,
+              ⟨(c.val.val.get i).r, lt_of_lt_of_le (c.val.property i) c.property.1⟩) := by
         unfold venc
         rw [dite_eq_left hne]
       intro h
       have hpair := Option.some.inj (hsome.symm.trans h)
       have hval : (i : ℕ) = (j' : ℕ) :=
         congrArg Fin.val (congrArg Prod.fst hpair)
-      have hrank : (c.1.1.get i).r = (r' : ℕ) :=
+      have hrank : (c.val.val.get i).r = (r' : ℕ) :=
         congrArg Fin.val (congrArg Prod.snd hpair)
-      have hocc : occIdx c.1.1 q = {i} := by
-        have hcard := occIdx_card_le_one c.2.2 q
+      have hocc : occIdx c.val.val q = {i} := by
+        have hcard := occIdx_card_le_one c.property.2 q
         rw [Finset.eq_singleton_iff_unique_mem]
         exact ⟨by rw [hi_def]; exact Finset.min'_mem _ hne,
           fun j hj => Finset.card_le_one.mp hcard j hj i
@@ -117,11 +117,11 @@ lemma venc_eq_some_iff {n : ℕ}
       intro h
       exact absurd h (by simp)
   · rintro ⟨i, hval, hrank, hocc⟩
-    have hne : (occIdx c.1.1 q).Nonempty := by
+    have hne : (occIdx c.val.val q).Nonempty := by
       rw [hocc]
       exact Finset.singleton_nonempty i
-    have hmin : (occIdx c.1.1 q).min' hne = i := by
-      refine (Finset.min'_eq_iff (s := occIdx c.1.1 q) (H := hne) i).mpr ⟨?_, ?_⟩
+    have hmin : (occIdx c.val.val q).min' hne = i := by
+      refine (Finset.min'_eq_iff (s := occIdx c.val.val q) (H := hne) i).mpr ⟨?_, ?_⟩
       · rw [hocc]
         exact Finset.mem_singleton_self i
       · intro b hb
@@ -133,45 +133,46 @@ lemma venc_eq_some_iff {n : ℕ}
     rw [dite_eq_left hne]
     refine congrArg some (Prod.ext ?_ ?_)
     · exact Fin.ext ((congrArg Fin.val hmin).trans hval)
-    · exact Fin.ext ((congrArg (fun f : Fin c.1.1.length => (c.1.1.get f).r) hmin).trans hrank)
+    · exact Fin.ext ((congrArg (fun f : Fin c.val.val.length =>
+        (c.val.val.get f).r) hmin).trans hrank)
 
 lemma venc_injective (n : ℕ) : Function.Injective (venc (Q := Q) n) := by
   intro a b hab
   have hiff : ∀ (i : ℕ) (hi : i < n) (q : Q),
-      (∃ h : i < a.1.1.length, q ∈ (a.1.1[i]'h).s) ↔
-      (∃ h : i < b.1.1.length, q ∈ (b.1.1[i]'h).s) := by
+      (∃ h : i < a.val.val.length, q ∈ (a.val.val[i]'h).s) ↔
+      (∃ h : i < b.val.val.length, q ∈ (b.val.val[i]'h).s) := by
     intro i hi q
     constructor
     · rintro ⟨ha, hq⟩
       have hva : venc (Q := Q) n a q
-          = some (⟨i, hi⟩, ⟨(a.1.1.get ⟨i, ha⟩).r,
-              lt_of_lt_of_le (a.1.2 ⟨i, ha⟩) a.2.1⟩) :=
+          = some (⟨i, hi⟩, ⟨(a.val.val.get ⟨i, ha⟩).r,
+              lt_of_lt_of_le (a.val.property ⟨i, ha⟩) a.property.1⟩) :=
         (venc_eq_some_iff a q ⟨i, hi⟩ _).mpr
-          ⟨⟨i, ha⟩, rfl, rfl, occIdx_eq_singleton_of_mem a.2.2 hq⟩
+          ⟨⟨i, ha⟩, rfl, rfl, occIdx_eq_singleton_of_mem a.property.2 hq⟩
       obtain ⟨i', hval, -, hocc'⟩ :=
         (venc_eq_some_iff b q ⟨i, hi⟩ _).mp (by rw [← hab]; exact hva)
       have hval' : (i' : ℕ) = i := by simpa using hval
-      have hb : i < b.1.1.length := by have := i'.isLt; omega
+      have hb : i < b.val.val.length := by have := i'.isLt; omega
       refine ⟨hb, ?_⟩
-      have hmem : q ∈ (b.1.1.get i').s :=
+      have hmem : q ∈ (b.val.val.get i').s :=
         mem_occIdx.mp (hocc' ▸ Finset.mem_singleton_self i')
-      have heq : i' = (⟨i, hb⟩ : Fin b.1.1.length) := Fin.ext hval
+      have heq : i' = (⟨i, hb⟩ : Fin b.val.val.length) := Fin.ext hval
       rw [heq] at hmem
       simpa only [List.get_eq_getElem] using hmem
     · rintro ⟨hb, hq⟩
       have hvb : venc (Q := Q) n b q
-          = some (⟨i, hi⟩, ⟨(b.1.1.get ⟨i, hb⟩).r,
-              lt_of_lt_of_le (b.1.2 ⟨i, hb⟩) b.2.1⟩) :=
+          = some (⟨i, hi⟩, ⟨(b.val.val.get ⟨i, hb⟩).r,
+              lt_of_lt_of_le (b.val.property ⟨i, hb⟩) b.property.1⟩) :=
         (venc_eq_some_iff b q ⟨i, hi⟩ _).mpr
-          ⟨⟨i, hb⟩, rfl, rfl, occIdx_eq_singleton_of_mem b.2.2 hq⟩
+          ⟨⟨i, hb⟩, rfl, rfl, occIdx_eq_singleton_of_mem b.property.2 hq⟩
       obtain ⟨i', hval, -, hocc'⟩ :=
         (venc_eq_some_iff a q ⟨i, hi⟩ _).mp (by rw [hab]; exact hvb)
       have hval' : (i' : ℕ) = i := by simpa using hval
-      have ha : i < a.1.1.length := by have := i'.isLt; omega
+      have ha : i < a.val.val.length := by have := i'.isLt; omega
       refine ⟨ha, ?_⟩
-      have hmem : q ∈ (a.1.1.get i').s :=
+      have hmem : q ∈ (a.val.val.get i').s :=
         mem_occIdx.mp (hocc' ▸ Finset.mem_singleton_self i')
-      have heq : i' = (⟨i, ha⟩ : Fin a.1.1.length) := Fin.ext hval
+      have heq : i' = (⟨i, ha⟩ : Fin a.val.val.length) := Fin.ext hval
       rw [heq] at hmem
       simpa only [List.get_eq_getElem] using hmem
   apply Subtype.ext
@@ -179,10 +180,10 @@ lemma venc_injective (n : ℕ) : Function.Injective (venc (Q := Q) n) := by
   apply List.ext_getElem?
   intro i
   by_cases hi : i < n
-  · by_cases ha : i < a.1.1.length
-    · obtain ⟨q, hq⟩ := a.2.2.1 ⟨i, ha⟩
+  · by_cases ha : i < a.val.val.length
+    · obtain ⟨q, hq⟩ := a.property.2.1 ⟨i, ha⟩
       obtain ⟨hb, -⟩ := (hiff i hi q).mp ⟨ha, hq⟩
-      have hset : (a.1.1.get ⟨i, ha⟩).s = (b.1.1.get ⟨i, hb⟩).s := by
+      have hset : (a.val.val.get ⟨i, ha⟩).s = (b.val.val.get ⟨i, hb⟩).s := by
         ext q'
         constructor
         · intro hq'
@@ -190,39 +191,39 @@ lemma venc_injective (n : ℕ) : Function.Injective (venc (Q := Q) n) := by
         · intro hq'
           exact ((hiff i hi q').mpr ⟨hb, hq'⟩).choose_spec
       have hva : venc (Q := Q) n a q
-          = some (⟨i, hi⟩, ⟨(a.1.1.get ⟨i, ha⟩).r,
-              lt_of_lt_of_le (a.1.2 ⟨i, ha⟩) a.2.1⟩) :=
+          = some (⟨i, hi⟩, ⟨(a.val.val.get ⟨i, ha⟩).r,
+              lt_of_lt_of_le (a.val.property ⟨i, ha⟩) a.property.1⟩) :=
         (venc_eq_some_iff a q ⟨i, hi⟩ _).mpr
-          ⟨⟨i, ha⟩, rfl, rfl, occIdx_eq_singleton_of_mem a.2.2 hq⟩
+          ⟨⟨i, ha⟩, rfl, rfl, occIdx_eq_singleton_of_mem a.property.2 hq⟩
       obtain ⟨i'', hval'', hrank'', -⟩ :=
         (venc_eq_some_iff b q ⟨i, hi⟩ _).mp (by rw [← hab]; exact hva)
-      have hrank : (a.1.1.get ⟨i, ha⟩).r = (b.1.1.get ⟨i, hb⟩).r := by
-        have heq : i'' = (⟨i, hb⟩ : Fin b.1.1.length) := Fin.ext hval''
+      have hrank : (a.val.val.get ⟨i, ha⟩).r = (b.val.val.get ⟨i, hb⟩).r := by
+        have heq : i'' = (⟨i, hb⟩ : Fin b.val.val.length) := Fin.ext hval''
         rw [heq] at hrank''
         exact hrank''.symm
       rw [List.getElem?_eq_getElem ha, List.getElem?_eq_getElem hb]
       exact congrArg some (congrArg₂ EEntry.mk hset hrank)
-    · have hb : ¬ i < b.1.1.length := by
+    · have hb : ¬ i < b.val.val.length := by
         intro hb
-        obtain ⟨q, hq⟩ := b.2.2.1 ⟨i, hb⟩
+        obtain ⟨q, hq⟩ := b.property.2.1 ⟨i, hb⟩
         exact ha ((hiff i hi q).mpr ⟨hb, hq⟩).choose
-      rw [List.getElem?_eq_none (by omega : a.1.1.length ≤ i),
-        List.getElem?_eq_none (by omega : b.1.1.length ≤ i)]
-  · rw [List.getElem?_eq_none (by have := a.2.1; omega),
-      List.getElem?_eq_none (by have := b.2.1; omega)]
+      rw [List.getElem?_eq_none (by omega : a.val.val.length ≤ i),
+        List.getElem?_eq_none (by omega : b.val.val.length ≤ i)]
+  · rw [List.getElem?_eq_none (by have := a.property.1; omega),
+      List.getElem?_eq_none (by have := b.property.1; omega)]
 
 /-- **The bounded valid states form a finite type** (via the fiber encoding). -/
 noncomputable instance [Fintype Q] (n : ℕ) :
-    Fintype {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1} :=
+    Fintype {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val} :=
   Fintype.ofInjective (venc (Q := Q) n) (venc_injective n)
 
 /-- **State-count bound:** the bounded valid states number at most
     `(|Q|² + 1)^{|Q|}` — i.e. `2^{O(|Q| log |Q|)}`.  (Weaker than the
     thesis's optimal `O(n!²)`; see the section header.) -/
 theorem card_validState_le [Fintype Q] (n : ℕ) :
-    Fintype.card {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1}
+    Fintype.card {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val}
       ≤ (n * n + 1) ^ Fintype.card Q := by
-  calc Fintype.card {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1}
+  calc Fintype.card {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val}
       ≤ Fintype.card (Q → Option (Fin n × Fin n)) :=
         Fintype.card_le_of_injective _ (venc_injective n)
     _ = (n * n + 1) ^ Fintype.card Q := by

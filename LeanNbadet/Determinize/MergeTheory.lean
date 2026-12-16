@@ -1170,8 +1170,8 @@ open Classical in
 noncomputable def safraStart (ps : PreSlice Q) (l : Fin ps.length) : ℕ :=
   let js : List ℕ :=
     (((List.range (l : ℕ)).attach).filter
-      (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
-        ≤ (ps[l]'l.isLt).r)).map (·.1)
+      (fun j => (ps[j.val]'(by have h := List.mem_range.mp j.property; omega)).r
+        ≤ (ps[l]'l.isLt).r)).map (·.val)
   if js = [] then 0 else js.foldr max 0 + 1
 
 open Classical in
@@ -1229,18 +1229,18 @@ lemma safraStart_le_rank_lt {ps : PreSlice Q} {l : Fin ps.length} {i : ℕ}
   push Not at hcon
   have hmem : (⟨i, List.mem_range.mpr hil⟩ : {x // x ∈ List.range (l : ℕ)})
       ∈ ((List.range (l : ℕ)).attach).filter
-      (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
+      (fun j => (ps[j.val]'(by have h := List.mem_range.mp j.property; omega)).r
         ≤ (ps[l]'l.isLt).r) := by
     rw [List.mem_filter]
     exact ⟨List.mem_attach _ _, by simpa using hcon⟩
   have hmap : i ∈ ((((List.range (l : ℕ)).attach).filter
-      (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
-        ≤ (ps[l]'l.isLt).r)).map (·.1)) :=
+      (fun j => (ps[j.val]'(by have h := List.mem_range.mp j.property; omega)).r
+        ≤ (ps[l]'l.isLt).r)).map (·.val)) :=
     List.mem_map.mpr ⟨_, hmem, rfl⟩
   have hstart : safraStart ps l
       = ((((List.range (l : ℕ)).attach).filter
-          (fun j => (ps[j.1]'(by have h := List.mem_range.mp j.2; omega)).r
-            ≤ (ps[l]'l.isLt).r)).map (·.1)).foldr max 0 + 1 := by
+          (fun j => (ps[j.val]'(by have h := List.mem_range.mp j.property; omega)).r
+            ≤ (ps[l]'l.isLt).r)).map (·.val)).foldr max 0 + 1 := by
     dsimp only [safraStart]
     rw [ite_eq_right (List.ne_nil_of_mem hmap)]
   rw [hstart] at hi

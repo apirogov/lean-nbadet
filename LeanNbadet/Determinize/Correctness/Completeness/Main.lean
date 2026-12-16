@@ -106,7 +106,7 @@ theorem determinizeG_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
 
 /-- The bounded valid states, the finite carrier of the size-bounded DPA. -/
 abbrev VState (Q : Type*) (n : ℕ) :=
-  {c : DState Q // c.1.length ≤ n ∧ SliceValid c.1}
+  {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val}
 
 /-- **The size-bounded executable DPA:** `determinizeE` restricted to the
     bounded valid states, with a total fallback (never taken on runs). -/
@@ -116,9 +116,9 @@ noncomputable def determinizeVFin [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q 
     (hne : nba.start.Nonempty) :
     DPA (VState Q (Fintype.card Q)) Symbol where
   tr c x :=
-    if h : (dtr (succImage nba) (acceptE nba) c.1 x).1.length ≤ Fintype.card Q ∧
-        SliceValid (dtr (succImage nba) (acceptE nba) c.1 x).1 then
-      ⟨dtr (succImage nba) (acceptE nba) c.1 x, h⟩
+    if h : (dtr (succImage nba) (acceptE nba) c.val x).val.length ≤ Fintype.card Q ∧
+        SliceValid (dtr (succImage nba) (acceptE nba) c.val x).val then
+      ⟨dtr (succImage nba) (acceptE nba) c.val x, h⟩
     else c
   start := ⟨⟨startSlice nba, startSlice_rank_lt nba⟩, by
     constructor
@@ -138,7 +138,7 @@ noncomputable def determinizeVFin [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q 
         change (nba.start.toFinset).Nonempty
         exact Finset.coe_nonempty.mp (by simpa using hne)
       · exact List.pairwise_singleton _ _⟩
-  prio c x := dprio (succImage nba) (acceptE nba) c.1 x
+  prio c x := dprio (succImage nba) (acceptE nba) c.val x
 
 /-- **The size-bounded DPA's run is the executable DPA's run** (the fallback
     branch is never taken, by the run bound and run validity). -/
@@ -161,17 +161,17 @@ lemma determinizeVFin_run [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
           run_sliceValid nba hne htotal w (n + 1)⟩
     rw [ih]
     have hb : (dtr (succImage nba) (acceptE nba)
-        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).val.length
           ≤ Fintype.card Q ∧
         SliceValid (dtr (succImage nba) (acceptE nba)
-        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1 :=
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).val :=
       ⟨determinizeE_run_length_le nba hne htotal w (n + 1),
        run_sliceValid nba hne htotal w (n + 1)⟩
     change (if h : (dtr (succImage nba) (acceptE nba)
-        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1.length
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).val.length
           ≤ Fintype.card Q ∧
         SliceValid (dtr (succImage nba) (acceptE nba)
-        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).1
+        ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n)).val
         then (⟨dtr (succImage nba) (acceptE nba)
             ((determinizeE nba (startSlice nba) (startSlice_rank_lt nba)).run' w n) (w n), h⟩ :
               VState Q (Fintype.card Q))

@@ -83,15 +83,15 @@ def preSliceToComponentNormalize (ps : PreSlice Q) (hpos : 0 < (normalize ps).le
   have hlen : (normalize ps).length = ps.length := normalize_length ps
   preSliceToComponent (normalize ps) hpos hne hdj
     (fun i j hij => by
-      have hi : i.1 < ps.length := hlen ▸ i.2
-      have hj : j.1 < ps.length := hlen ▸ j.2
-      have hne_val : i.1 ≠ j.1 := by intro heq; exact hij (Fin.eq_of_val_eq heq)
-      have h := normalize_rank_injective ps i.1 j.1 hi hj hne_val
+      have hi : i.val < ps.length := hlen ▸ i.isLt
+      have hj : j.val < ps.length := hlen ▸ j.isLt
+      have hne_val : i.val ≠ j.val := by intro heq; exact hij (Fin.eq_of_val_eq heq)
+      have h := normalize_rank_injective ps i.val j.val hi hj hne_val
       simp only [List.get_eq_getElem] at h ⊢
       exact h)
     (fun i => by
-      have hi : i.1 < ps.length := hlen ▸ i.2
-      have h := normalize_rank_lt_length ps i.1 hi
+      have hi : i.val < ps.length := hlen ▸ i.isLt
+      have h := normalize_rank_lt_length ps i.val hi
       simp only [List.get_eq_getElem] at h ⊢
       omega)
 

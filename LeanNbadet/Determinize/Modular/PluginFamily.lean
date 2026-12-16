@@ -201,13 +201,13 @@ noncomputable abbrev pruneCompFam [Fintype Q] (p : PluginFamily Q Symbol σ)
   s.pruneCompOf (s.relocCompFam p nba x) dec i
 
 /-- Global green ranks from the per-tuple signal rules. -/
-def greenFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+noncomputable def greenFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
   greenOf (fun i r => ((p.component.ruleOf i).signals nba r).1)
     (s.pruneCompFam p nba x dec)
 
 /-- Global red ranks from the per-tuple signal rules. -/
-def redFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+noncomputable def redFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
   redOf (fun i r => ((p.component.ruleOf i).signals nba r).2)
     (s.pruneCompFam p nba x dec)
@@ -227,7 +227,7 @@ lemma redFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Sym
   simp [redFam, redOf, pruneCompFam, pruneCompOf]
 
 /-- Global event ranks. -/
-def eventsFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+noncomputable def eventsFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) : Set ℕ :=
   eventsOf (s.greenFam p nba x dec) (s.redFam p nba x dec)
 

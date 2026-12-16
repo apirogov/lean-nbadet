@@ -94,14 +94,14 @@ lemma zeroMemRedImpPrefixEmpty [Fintype Q] [dec : ∀ s : Set Q, Decidable s.Non
   have hpr : (ps.get p).r = 0 := by rw [hp]; exact her
   have hpempty : (ps.get p).s = ∅ := by
     by_contra hne
-    have hne' : (ps.get p).s.Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+    have hne' : (ps.get p).s.Nonempty := Set.ne_empty_iff_nonempty.mp hne
     obtain ⟨e', he', -, hle⟩ := nonempty_entry_survives_prune_rank_le ps (ps.get p)
       (List.get_mem _ _) hne'
     exact hnot (List.mem_map.mpr ⟨e', he', by omega⟩)
   refine ⟨p, hpr, hpempty, ?_⟩
   intro i hi
   by_contra hne
-  have hne' : (ps.get i).s.Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+  have hne' : (ps.get i).s.Nonempty := Set.ne_empty_iff_nonempty.mp hne
   have hmem : ps.get i ∈ ps.take p.val := by
     rw [List.mem_take_iff_getElem]
     exact ⟨i.val, by simp only [Nat.lt_min, i.isLt, hi, and_self], by simp⟩
