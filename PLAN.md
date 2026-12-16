@@ -171,7 +171,7 @@ engine for standard and optimized configurations.
 Work in the following order, with a green build at each step and a commit at
 each completed milestone:
 
-1. **C1 — Concrete input and construction API.**
+1. **C1 — Concrete input and construction API (done).**
    - Add a small `LeanNbadetExec/Concrete/` subtree (or equally small equivalent)
      for `ConcreteNBA`, `MergeChoice`, `ConstructionParams`, the induced `SetupE`,
      executable strategy selection, and the computable `build` function.
