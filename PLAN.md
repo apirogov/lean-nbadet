@@ -201,7 +201,7 @@ each completed milestone:
      rendering function is preferable to a fragile global `Repr` instance).
      JSON is optional; HOA input/output is explicitly out of scope.
 
-3. **C3 — Certified finite presentation.**
+3. **C3 — Certified finite presentation (done).**
    - Prove that successful materialization includes the initial state, has no
      duplicate states, has valid source/target indices, is closed under every
      letter, and agrees with `A.tr`/`A.prio` on every row.
