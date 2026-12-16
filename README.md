@@ -12,10 +12,10 @@ executable refinement, merge strategies) to the Lean modules and capstone
 theorems.  This README is the build/status entry point; [`PLAN.md`](./PLAN.md)
 is the current architecture/remaining-work note.
 
-## Status (Dec 15 2026)
+## Status (Dec 16 2026)
 
-**55,504 lines across 123 abstract library modules**, plus a **4,469-line,
-10-module `LeanNbadetExec` companion** and 8 test modules (3,125 lines) outside
+**55,564 lines across 123 abstract library modules**, plus a **5,414-line,
+14-module `LeanNbadetExec` companion** and 10 test modules (3,408 lines) outside
 the library.
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
@@ -144,6 +144,51 @@ heuristics (see below).
   every admissible executable setup and compatible merge strategy, the latter
   without start-nonempty or totality assumptions.  Concrete identity, Safra,
   and max-collapse totalized corollaries are included.
+- **Computable concrete driver and materialized finite tables**
+  (`LeanNbadetExec/Concrete/{Input,Materialize,View,Certified}.lean`): an
+  explicit-setup workflow takes `ConcreteNBA` finite start/accept/successor
+  tables, a `MergeChoice` (`identity`, `safra`, `maxCollapse`), and
+  `ConstructionParams` (an exact SCC map, an SCC-to-tuple assignment, and one
+  `RuleKind` per tuple).  `ConstructionParams.toSetupE` computes the induced
+  setup `prtE i = {q | tupleOfScc (sccOf q) = i}` with disjointness proved by
+  construction, and `ConstructionParams.build` computes the DPA using
+  `familyDPAEFaithfulStrategy` for both standard and optimized configurations;
+  computation depends on no correctness proofs.  The certified wrapper
+  `ConstructionParams.build_language` (and the exact-SCC corollary
+  `build_language_of_exact`) composes with
+  `executableHeuristic_language_generic` using explicit `SCCPreserving`,
+  `AdmissibleKinds`, nonempty-start/total hypotheses, and table
+  correspondence (`hstart`, `hδ`, `hF`).
+
+  `materialize A fuel` is a generic computable explorer for any
+  `DPA S X` with `[DecidableEq S]` and an explicit `FiniteAlphabet X`
+  enumeration (no `Fintype S`).  It structurally recurses on fuel, discovers
+  states from `A.start`, enumerates every letter from every discovered state,
+  and returns either `.ok table` (a `DpaTable` storing all discovered states,
+  the start index, and every `(source, letter, target, priority)` row) or the
+  explicit `.fuelExhausted` error; it never returns a truncated table.
+  Successful tables are certified by `DpaTable.materialize_ok_valid` (initial
+  state, duplicate-free states, valid row indices, row soundness, and full
+  letter completeness); `DpaTable.Valid.closed` gives closure under every
+  letter, `DpaTable.toDPA` assembles the table into
+  `DPA (Fin table.states.length) X`, and `DpaTable.toDPA_language`,
+  `DpaTable.materialize_language`, and the composed
+  `ConstructionParams.materialize_build_language` certify that the returned
+  indexed finite DPA recognizes the same language.  `FamStateE.view` /
+  `FamStateE.render` provide a small readable projection of concrete family
+  states without a global `Repr` instance.
+
+  Limitations are explicit: the computable driver does not parse HOA, does not
+  discover SCCs (the exact map is user-supplied), does not synthesize a state
+  bound or prove termination (closure is conditional on sufficient fuel, with
+  `fuelExhausted` otherwise), and the certified language wrappers assume
+  nonempty start and total transitions (sink totalization/empty-start handling
+  are not folded into this computable driver; the canonical noncomputable
+  `nbaToDpa`/`nbaToDpaWithOptions` wrappers still handle arbitrary NBAs).  The
+  kernel-decided concrete driver regressions live in
+  `LeanNbadetTests/ConcreteDriver.lean` and cover all three merge choices, all
+  three rule kinds, exact small tables, fuel exhaustion, invalid rows/configs,
+  certified materialized language theorems, and a small ported fixture.
 - **Consumer-facing canonical entry point** (`LeanNbadetExec/NbaToDpa.lean`):
   `nbaToDpa` is the executable modular DPA `MacroStateE.mDPAE` over
   `totalizeStart` and `extSetupE`, so no plumbing hypotheses are needed for the
@@ -166,16 +211,19 @@ heuristics (see below).
   evaluates the corresponding modular priorities and transitions.
 - **HOA fixture sanity checks** (`LeanNbadetTests/StrategySanity.lean`): four
   `nbautils` HOA fixtures are encoded as finite-state Büchi automata and checked
-  through the executable DPA for all three merge strategies (identity, Safra,
-  max-collapse) and both the `heuristicKinds` optimized dispatch and its
-  no-optimization variant.  `scc_test.hoa` (13 states) covers accepting,
-  rejecting, and deterministic SCC structure; `context.hoa` (12 states) covers
-  context-dependent transitions; `accclasses.hoa` (11 states) covers several
-  acceptance classes; and `simtest.hoa` (7 states) covers simulation-style
-  accepting and rejecting cycles.  Each check asserts transition determinism,
-  existence of an equivalent finite DPA language, full language preservation,
-  and agreement with the NBA on the alternating periodic word `(false, true)^ω`
-  (accepted) and the constant-`true` word (rejected).
+  through the executable DPA in a data-driven bundle over `MergeChoice`
+  (identity, Safra, max-collapse), covering the standard, `heuristicKinds`
+  optimized, and no-optimization dispatches.  `scc_test.hoa` (13 states) covers
+  accepting, rejecting, and deterministic SCC structure; `context.hoa` (12
+  states) covers context-dependent transitions; `accclasses.hoa` (11 states)
+  covers several acceptance classes; and `simtest.hoa` (7 states) covers
+  simulation-style accepting and rejecting cycles.  Each fixture proves full
+  language preservation for every configuration and transfers the fixture NBA's
+  outcomes on the alternating periodic word `(false, true)^ω` (accepted) and
+  the constant-`true` word (rejected) through shared witness-transfer lemmas;
+  the former tautological `DeterministicDPA` field and indirect
+  `FiniteLanguageDPA` existence witness were removed.  Actual materialized
+  finite-DPA table checks live in `LeanNbadetTests/ConcreteDriver.lean`.
 - **Canonical optimized-dispatch coverage**
   (`LeanNbadetTests/DispatchCoverage.lean`): a purpose-built seven-state NBA
   has three reachable multi-state SCCs: an all-accepting nondeterministic
@@ -265,6 +313,8 @@ lean-nbadet/
 │   ├── Rule, HeuristicSoundness*     # rule kinds, run/priority correspondence
 │   ├── HeuristicComposition/         # executable heuristic capstones
 │   ├── NbaToDpa                      # consumer entry point
+│   ├── Concrete/                     # computable explicit-setup driver and
+│   │                                 # fueled reachable-table materialization
 │   └── ZeroRedBuffer                 # concrete counterexample
 ├── LeanNbadetTests/                  # executable demos + sanity/regression
 └── LeanNbadet/                       # abstract library (no companion imports)

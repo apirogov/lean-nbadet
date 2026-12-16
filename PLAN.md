@@ -1,10 +1,10 @@
 # LeanNbadet — current architecture and remaining work
 
-## Status (Dec 15 2026)
+## Status (Dec 16 2026)
 
-- **55,504 lines across 123 abstract library modules** in `LeanNbadet/`.
-- **4,469 lines across 10 modules** in the executable companion `LeanNbadetExec/`.
-- **7 test modules, 1,410 lines**, in the separate `LeanNbadetTests/` library.
+- **55,564 lines across 123 abstract library modules** in `LeanNbadet/`.
+- **5,414 lines across 14 modules** in the executable companion `LeanNbadetExec/`.
+- **10 test modules, 3,408 lines**, in the separate `LeanNbadetTests/` library.
 - `scripts/check-quality.sh` is green: 0 errors, 0 warnings, 0 sorries, no
   project-specific axioms, no `native_decide`, and no `maxHeartbeats`
   overrides.
@@ -152,7 +152,44 @@ through `executableHeuristic_language_generic` with explicit
 
 ## Remaining work
 
-### WP-CONCRETE — Computable concrete driver and stronger tests (active)
+### WP-CONCRETE — Computable concrete driver and stronger tests (done)
+
+**Status (Dec 16 2026).**  C1–C5 are complete:
+
+- C1: `LeanNbadetExec/Concrete/Input.lean` provides `ConcreteNBA`,
+  `MergeChoice`, `ConstructionParams`, the induced `SetupE`, the computable
+  `build`, and the certified wrappers (`build_language`,
+  `build_language_of_exact`, `build_toNBA_language`).
+- C2: `LeanNbadetExec/Concrete/Materialize.lean` provides the generic fueled
+  explorer `materialize` returning `MaterializeResult.ok` or explicit
+  `fuelExhausted` (structural recursion, no `Fintype S`, no `partial`), along
+  with the explicit `FiniteAlphabet` enumeration; `View.lean` adds
+  `FamStateE.view`/`render`.
+- C3: `LeanNbadetExec/Concrete/Certified.lean` proves
+  `materialize_ok_valid`, `DpaTable.Valid.closed`, run/priority
+  correspondence, row closure/completeness/soundness, indexed `toDPA`, and the
+  language theorems `toDPA_language`, `materialize_language`, and
+  `ConstructionParams.materialize_build_language`.
+- C4: `LeanNbadetTests/ConcreteDriver.lean` exercises all three merge choices
+  and rule kinds, exact small materialized rows, fuel exhaustion, invalid
+  rows/configurations, certified materialized language theorems, and a small
+  ported fixture.  `StrategySanity.lean` is now data-driven over `MergeChoice`,
+  removes `DeterministicDPA`/`FiniteLanguageDPA`, and shares witness transfer;
+  the canonical dispatch-selection capstones in `DispatchCoverage.lean` are
+  unchanged.
+- C5: README and this work package document the workflow, fuel behavior, and
+  limitations; the full gate is green.
+
+**Precise limitations.**  The computable driver has no HOA parser, no
+computable SCC discovery (the exact SCC map is user supplied), no a priori
+state bound/termination proof (success is conditional on reaching closure;
+insufficient fuel returns `fuelExhausted`), and the certified language wrappers
+for the explicit driver assume a nonempty start set and total transition
+relation.  Sink totalization and empty-start handling are not folded into the
+computable driver; the canonical noncomputable `nbaToDpa` /
+`nbaToDpaWithOptions` wrappers remain the arbitrary-NBA consumer entry points.
+Large HOA fixtures are not subject to full-table kernel `decide` proofs; exact
+small materialized-table checks live in `ConcreteDriver.lean`.
 
 **Goal.**  Add a convenient computable path from explicit finite NBA data and a
 user-supplied SCC/responsibility mapping to the *complete reachable DPA table*.
@@ -236,7 +273,7 @@ each completed milestone:
    - Keep `ExecDemo`/`ModularDemo` as documentation demos; exact executable
      assertions belong in the regression modules.
 
-5. **C5 — Documentation and final gate.**
+5. **C5 — Documentation and final gate (done).**
    - Document the typed input/configuration/materialization workflow in
      `README.md`, including the fuel behavior and the distinction between the
      computable explicit-setup driver and noncomputable canonical wrappers.
