@@ -15,7 +15,7 @@ is the current architecture/remaining-work note.
 ## Status (Dec 15 2026)
 
 **55,504 lines across 123 abstract library modules**, plus a **4,469-line,
-10-module `LeanNbadetExec` companion** and 7 test modules (1,410 lines) outside
+10-module `LeanNbadetExec` companion** and 8 test modules (3,125 lines) outside
 the library.
 Builds clean against `leanprover/lean4:v4.35.0-rc3` on top of
 [`leanprover/cslib`](https://github.com/leanprover/cslib) and `mathlib4`:
@@ -176,6 +176,26 @@ heuristics (see below).
   existence of an equivalent finite DPA language, full language preservation,
   and agreement with the NBA on the alternating periodic word `(false, true)^ω`
   (accepted) and the constant-`true` word (rejected).
+- **Canonical optimized-dispatch coverage**
+  (`LeanNbadetTests/DispatchCoverage.lean`): a purpose-built seven-state NBA
+  has three reachable multi-state SCCs: an all-accepting nondeterministic
+  breakpoint target, a mixed accepting/non-accepting deterministic target, and
+  a rejecting buffer target.  Kernel-checked assertions on the actual canonical
+  `extSetupE (totalizeStart fixture)` responsibilities prove that
+  `heuristicKinds` (and the equal all-enabled `heuristicKindsWith`) selects
+  `.acceptingBreakpointRule`, `.deterministicRule`, and `.standardRule`
+  respectively, including cardinality/multi-state, nondeterminism/determinism,
+  and acceptance/rejection facts.  The both-off `noOptimizationOptions`
+  controls prove that the breakpoint and deterministic target responsibilities
+  fall back to `.standardRule` and the rejecting buffer remains standard.
+  Dispatch selection is kernel-checked by existential/equality proofs over the
+  noncomputable canonical SCC setup, not by computational evaluation of that
+  setup.  For all three merge strategies (identity, Safra, max-collapse) under
+  both optimized and both-off executable dispatch, the module proves full
+  language preservation and derives acceptance of an ultimately-periodic word
+  whose run enters and alternates in the two-state breakpoint SCC and rejection
+  of an ultimately-periodic word whose run enters and alternates in the
+  rejecting SCC; no DPA state counts or concrete encodings are compared.
 
 **Additional results and hygiene:**
 
