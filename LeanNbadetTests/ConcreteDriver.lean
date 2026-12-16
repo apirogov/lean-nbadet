@@ -1,0 +1,441 @@
+/-
+Copyright (c) 2026 Anton Pirogov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Anton Pirogov
+-/
+
+module
+
+public import LeanNbadetExec.Concrete.Certified
+public import LeanNbadetExec.Concrete.View
+
+/-!
+# Concrete driver regressions
+
+Small kernel-checked regressions for the computable explicit-setup driver:
+
+* two-state cycle fixtures covering all three merge choices and all three rule
+  kinds, with exact materialized state/row checks;
+* fuel exhaustion and an inadmissible configuration;
+* certified materialization language theorems for representative configurations;
+* a small ported two-SCC fixture materialized through the concrete driver.
+-/
+
+@[expose] public section
+
+namespace LeanNbadet.Determinize
+
+open Set Cslib Automata
+open LeanNbadet.Determinize.Exec
+
+/-- The two-state alternating cycle successor table on `Unit`. -/
+def concreteCycleSucc (q : Fin 2) (_ : Unit) : Finset (Fin 2) :=
+  if q = 0 then {1} else {0}
+
+/-- Two-state alternating cycle NBA accepting only state `0`. -/
+def concreteTwoCycleMixedNBA : ConcreteNBA (Fin 2) Unit where
+  start := {0}
+  accept := {0}
+  succ := concreteCycleSucc
+
+/-- Two-state alternating cycle NBA accepting both states. -/
+def concreteTwoCycleAllAcceptNBA : ConcreteNBA (Fin 2) Unit where
+  start := {0}
+  accept := {0, 1}
+  succ := concreteCycleSucc
+
+/-- Construction parameters with one supplied SCC containing both cycle states
+    and one tuple carrying the supplied rule kind and merge choice. -/
+def concreteCycleParams (k : RuleKind) (mc : MergeChoice) :
+    ConstructionParams (Fin 2) Unit 1 where
+  sccOf := fun _ => ()
+  tupleOfScc := fun _ => 0
+  kinds := fun _ => k
+  merge := mc
+
+/-- The two-state alternating cycle has a single strongly connected
+    component. -/
+lemma finTwo_scc_eq_of_edges (nba : NA.Buchi (Fin 2) Unit)
+    (h01 : nba.Tr 0 () 1) (h10 : nba.Tr 1 () 0) :
+    ∀ q q' : Fin 2, (q : NbaSCC nba) = (q' : NbaSCC nba) := by
+  intro q q'
+  have hp01 : Nonempty (@Quiver.Path (Fin 2) (nbaQuiver nba) 0 1) :=
+    ⟨@Quiver.Path.cons (Fin 2) (nbaQuiver nba) 0 0 1
+      (@Quiver.Path.nil (Fin 2) (nbaQuiver nba) 0)
+      (⟨(), h01⟩ : (nbaQuiver nba).Hom 0 1)⟩
+  have hp10 : Nonempty (@Quiver.Path (Fin 2) (nbaQuiver nba) 1 0) :=
+    ⟨@Quiver.Path.cons (Fin 2) (nbaQuiver nba) 1 1 0
+      (@Quiver.Path.nil (Fin 2) (nbaQuiver nba) 1)
+      (⟨(), h10⟩ : (nbaQuiver nba).Hom 1 0)⟩
+  fin_cases q <;> fin_cases q'
+  · rfl
+  · exact @Quiver.stronglyConnectedComponent_eq_of_path (Fin 2) (nbaQuiver nba)
+      0 1 hp01 hp10
+  · exact @Quiver.stronglyConnectedComponent_eq_of_path (Fin 2) (nbaQuiver nba)
+      1 0 hp10 hp01
+  · rfl
+
+/-- The one-SCC supplied map is exact for any concrete NBA with the alternating
+    cycle successor table. -/
+lemma concreteCycle_exactSCCMap (nba : ConcreteNBA (Fin 2) Unit)
+    (hsucc : ∀ q x, nba.succ q x = concreteCycleSucc q x)
+    (k : RuleKind) (mc : MergeChoice) :
+    (concreteCycleParams k mc).ExactSCCMap nba.toNBA := by
+  intro q q'
+  constructor
+  · intro _
+    apply finTwo_scc_eq_of_edges nba.toNBA
+    · rw [ConcreteNBA.toNBA_Tr, hsucc]
+      simp [concreteCycleSucc]
+    · rw [ConcreteNBA.toNBA_Tr, hsucc]
+      simp [concreteCycleSucc]
+  · intro _
+    rfl
+
+/-- An alternating-cycle concrete NBA is total. -/
+lemma concreteCycle_total (nba : ConcreteNBA (Fin 2) Unit)
+    (hsucc : ∀ q x, nba.succ q x = concreteCycleSucc q x) :
+    ∀ (q : Fin 2) (x : Unit), ∃ q', nba.toNBA.Tr q x q' := by
+  intro q x
+  fin_cases q
+  · refine ⟨1, ?_⟩
+    rw [ConcreteNBA.toNBA_Tr, hsucc]
+    simp [concreteCycleSucc]
+  · refine ⟨0, ?_⟩
+    rw [ConcreteNBA.toNBA_Tr, hsucc]
+    simp [concreteCycleSucc]
+
+/-- The alternating-cycle concrete NBA is deterministic on every state. -/
+lemma concreteCycle_deterministicOnIn (nba : ConcreteNBA (Fin 2) Unit)
+    (hsucc : ∀ q x, nba.succ q x = concreteCycleSucc q x) :
+    DeterministicOnIn nba.toNBA Set.univ := by
+  intro q _ x q1 q2 _ _ h1 h2
+  rw [ConcreteNBA.toNBA_Tr, hsucc] at h1 h2
+  fin_cases q <;> fin_cases q1 <;> fin_cases q2 <;>
+    simp [concreteCycleSucc] at h1 h2 ⊢
+
+/-- On the all-accepting cycle every rule kind is admissible. -/
+lemma concreteTwoCycleAllAccept_admissible (k : RuleKind) (mc : MergeChoice) :
+    AdmissibleKinds concreteTwoCycleAllAcceptNBA.toNBA
+      (concreteCycleParams k mc).toSetupE (concreteCycleParams k mc).kinds := by
+  intro i
+  cases k
+  · constructor <;> intro h <;> simp [concreteCycleParams] at h
+  · constructor
+    · intro _ q _ x q1 q2 _ _ h1 h2
+      exact concreteCycle_deterministicOnIn concreteTwoCycleAllAcceptNBA
+        (by intro q x; rfl) q (Set.mem_univ q) x q1 q2
+        (Set.mem_univ _) (Set.mem_univ _) h1 h2
+    · intro h
+      simp [concreteCycleParams] at h
+  · constructor
+    · intro h
+      simp [concreteCycleParams] at h
+    · intro _ q _
+      fin_cases q <;> simp [concreteTwoCycleAllAcceptNBA, ConcreteNBA.toNBA]
+
+/-- On the mixed cycle, standard and deterministic dispatch are admissible. -/
+lemma concreteTwoCycleMixed_admissible (k : RuleKind) (mc : MergeChoice)
+    (hk : k = .standardRule ∨ k = .deterministicRule) :
+    AdmissibleKinds concreteTwoCycleMixedNBA.toNBA
+      (concreteCycleParams k mc).toSetupE (concreteCycleParams k mc).kinds := by
+  intro i
+  rcases hk with rfl | rfl
+  · constructor <;> intro h <;> simp [concreteCycleParams] at h
+  · constructor
+    · intro _ q _ x q1 q2 _ _ h1 h2
+      exact concreteCycle_deterministicOnIn concreteTwoCycleMixedNBA
+        (by intro q x; rfl) q (Set.mem_univ q) x q1 q2
+        (Set.mem_univ _) (Set.mem_univ _) h1 h2
+    · intro h
+      simp [concreteCycleParams] at h
+
+/-- Propositional check of a materialization result: success witnesses a table
+    satisfying `P`, exhaustion is false. -/
+def MatCheck (S X : Type*) (P : DpaTable S X → Prop) [∀ t, Decidable (P t)] :
+    MaterializeResult S X → Prop
+  | .ok t => P t
+  | .fuelExhausted => False
+
+/-- Convert a kernel-decided Boolean check into the corresponding `MatCheck`. -/
+lemma matCheck_of_bool {S X : Type*} {res : MaterializeResult S X}
+    {P : DpaTable S X → Prop} [∀ t, Decidable (P t)]
+    (h : (match res with
+      | .ok t => decide (P t)
+      | .fuelExhausted => false) = true) :
+    MatCheck S X P res := by
+  cases res with
+  | ok t =>
+      change P t
+      simpa using h
+  | fuelExhausted =>
+      change False
+      simp at h
+
+/-- On the all-accepting cycle every rule kind and merge choice materializes the
+    same two-state table with exact rows and priorities. -/
+theorem concreteTwoCycleAllAccept_tables :
+    ∀ (k : RuleKind) (mc : MergeChoice),
+      MatCheck (FamStateE (Fin 2) (concreteCycleParams k mc).toSetupE) Unit
+        (fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 2), (1, (), 0, 2)])
+        (materialize ((concreteCycleParams k mc).build concreteTwoCycleAllAcceptNBA) 2) := by
+  intro k mc
+  cases k <;> cases mc <;>
+    exact matCheck_of_bool
+      (P := fun table =>
+        table.states.length = 2 ∧ table.startIndex = 0 ∧
+          table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+            [(0, (), 1, 2), (1, (), 0, 2)])
+      (by decide)
+
+/-- On the mixed cycle, standard and deterministic dispatch materialize exact
+    two-state tables with the expected priorities for every merge choice. -/
+theorem concreteTwoCycleMixed_standard_deterministic_tables :
+    ∀ mc : MergeChoice,
+      MatCheck (FamStateE (Fin 2) (concreteCycleParams .standardRule mc).toSetupE) Unit
+        (fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 3), (1, (), 0, 2)])
+        (materialize
+          ((concreteCycleParams .standardRule mc).build concreteTwoCycleMixedNBA) 2) ∧
+      MatCheck
+        (FamStateE (Fin 2) (concreteCycleParams .deterministicRule mc).toSetupE) Unit
+        (fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 5), (1, (), 0, 2)])
+        (materialize
+          ((concreteCycleParams .deterministicRule mc).build concreteTwoCycleMixedNBA) 2) := by
+  intro mc
+  cases mc
+  · constructor
+    · exact matCheck_of_bool
+        (P := fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 3), (1, (), 0, 2)])
+        (by decide)
+    · exact matCheck_of_bool
+        (P := fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 5), (1, (), 0, 2)])
+        (by decide)
+  · constructor
+    · exact matCheck_of_bool
+        (P := fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 3), (1, (), 0, 2)])
+        (by decide)
+    · exact matCheck_of_bool
+        (P := fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 5), (1, (), 0, 2)])
+        (by decide)
+  · constructor
+    · exact matCheck_of_bool
+        (P := fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 3), (1, (), 0, 2)])
+        (by decide)
+    · exact matCheck_of_bool
+        (P := fun table =>
+          table.states.length = 2 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 1, 5), (1, (), 0, 2)])
+        (by decide)
+
+/-- Insufficient fuel is reported explicitly instead of returning a truncated
+    table. -/
+theorem concreteTwoCycleMixed_fuel_exhausted :
+    materialize
+        ((concreteCycleParams .standardRule .identity).build concreteTwoCycleMixedNBA) 0 =
+        .fuelExhausted ∧
+      materialize
+        ((concreteCycleParams .standardRule .identity).build concreteTwoCycleMixedNBA) 1 =
+        .fuelExhausted := by
+  decide
+
+/-- The standard identity DPA of the mixed cycle fixture. -/
+def concreteMixedStandardDPA :=
+  (concreteCycleParams .standardRule .identity).build concreteTwoCycleMixedNBA
+
+/-- A malformed table whose only row has an out-of-range source index. -/
+def concreteBadRowTable :
+    DpaTable (FamStateE (Fin 2) (concreteCycleParams .standardRule .identity).toSetupE) Unit where
+  states := [concreteMixedStandardDPA.start]
+  startIndex := 0
+  rows := [DpaRow.mk 5 () 0 0]
+
+/-- A table with an out-of-range row index is rejected by the validity
+    specification. -/
+theorem concreteBadRowTable_not_valid :
+    ¬ concreteBadRowTable.Valid concreteMixedStandardDPA := by
+  intro h
+  have hr : DpaRow.mk 5 () 0 0 ∈ concreteBadRowTable.rows := by
+    simp [concreteBadRowTable]
+  have hlt := h.row_source_lt hr
+  simp [concreteBadRowTable] at hlt
+
+/-- The accepting-breakpoint rule is inadmissible on the mixed non-all-accepting
+    responsibility. -/
+theorem concreteTwoCycleMixed_breakpoint_not_admissible :
+    ¬ AdmissibleKinds concreteTwoCycleMixedNBA.toNBA
+        (concreteCycleParams .acceptingBreakpointRule .identity).toSetupE
+        (concreteCycleParams .acceptingBreakpointRule .identity).kinds := by
+  intro h
+  let p := concreteCycleParams .acceptingBreakpointRule .identity
+  let i : Fin p.toSetupE.m :=
+    ⟨0, by simp [p, concreteCycleParams, ConstructionParams.toSetupE]⟩
+  have hsub : p.toSetupE.toSetup.prt i ⊆ concreteTwoCycleMixedNBA.toNBA.accept :=
+    (h i).2 rfl
+  have h1mem : (1 : Fin 2) ∈ p.toSetupE.toSetup.prt i := by
+    change (1 : Fin 2) ∈ p.toSetupE.prtE i
+    simp only [ConstructionParams.toSetupE, Finset.mem_filter, Finset.mem_univ, true_and]
+    apply Fin.ext
+    simp [p, concreteCycleParams, i]
+  have h1acc := hsub h1mem
+  simp [concreteTwoCycleMixedNBA, ConcreteNBA.toNBA] at h1acc
+
+/-- Generic certified-materialization wrapper for a concrete cycle fixture. -/
+lemma concreteCycle_certified
+    (t : ConcreteNBA (Fin 2) Unit)
+    (hsucc : ∀ q x, t.succ q x = concreteCycleSucc q x)
+    (hstart0 : (0 : Fin 2) ∈ t.start)
+    (k : RuleKind) (mc : MergeChoice)
+    (hAdm : AdmissibleKinds t.toNBA (concreteCycleParams k mc).toSetupE
+      (concreteCycleParams k mc).kinds)
+    (hok : (match materialize ((concreteCycleParams k mc).build t) 2 with
+      | .ok _ => true
+      | .fuelExhausted => false) = true) :
+    ∃ table : DpaTable (FamStateE (Fin 2) (concreteCycleParams k mc).toSetupE) Unit,
+      ∃ hmat : materialize ((concreteCycleParams k mc).build t) 2 = .ok table,
+        ∀ w : ωSequence Unit,
+          ωAcceptor.Accepts
+              (table.toDPA ((concreteCycleParams k mc).build t)
+                (materialize_ok_valid ((concreteCycleParams k mc).build t) 2 table hmat)) w ↔
+            ωAcceptor.Accepts t.toNBA w := by
+  have hexists : ∃ table : DpaTable
+      (FamStateE (Fin 2) (concreteCycleParams k mc).toSetupE) Unit,
+      materialize ((concreteCycleParams k mc).build t) 2 = .ok table := by
+    cases h : materialize ((concreteCycleParams k mc).build t) 2 with
+    | fuelExhausted => simp [h] at hok
+    | ok table => exact ⟨table, rfl⟩
+  obtain ⟨table, hmat⟩ := hexists
+  refine ⟨table, hmat, ?_⟩
+  intro w
+  exact (concreteCycleParams k mc).materialize_build_language t 2 table hmat
+    (rfl : (↑t.start : Set (Fin 2)) = t.toNBA.start)
+    (fun _ _ _ => Iff.rfl) rfl
+    ((concreteCycleParams k mc).exactSCCMap_sccPreserving t.toNBA
+      (concreteCycle_exactSCCMap t hsucc k mc))
+    hAdm
+    ⟨0, by simpa [ConcreteNBA.toNBA] using hstart0⟩
+    (concreteCycle_total t hsucc) w
+
+/-- Certified materialized finite-DPA language theorem for the mixed cycle with
+    standard dispatch and identity merge. -/
+theorem concreteTwoCycleMixed_standard_identity_certified :
+    ∃ table : DpaTable
+        (FamStateE (Fin 2)
+          (concreteCycleParams .standardRule .identity).toSetupE) Unit,
+      ∃ hmat : materialize
+          ((concreteCycleParams .standardRule .identity).build concreteTwoCycleMixedNBA) 2 =
+          .ok table,
+        ∀ w : ωSequence Unit,
+          ωAcceptor.Accepts
+              (table.toDPA
+                ((concreteCycleParams .standardRule .identity).build concreteTwoCycleMixedNBA)
+                (materialize_ok_valid _ 2 table hmat)) w ↔
+            ωAcceptor.Accepts concreteTwoCycleMixedNBA.toNBA w :=
+  concreteCycle_certified concreteTwoCycleMixedNBA (by intro q x; rfl)
+    (by simp [concreteTwoCycleMixedNBA]) .standardRule .identity
+    (concreteTwoCycleMixed_admissible .standardRule .identity (Or.inl rfl))
+    (by decide)
+
+/-- Certified materialized finite-DPA language theorem for the mixed cycle with
+    deterministic-SCC dispatch and max-collapse merge. -/
+theorem concreteTwoCycleMixed_deterministic_maxCollapse_certified :
+    ∃ table : DpaTable
+        (FamStateE (Fin 2)
+          (concreteCycleParams .deterministicRule .maxCollapse).toSetupE) Unit,
+      ∃ hmat : materialize
+          ((concreteCycleParams .deterministicRule .maxCollapse).build
+            concreteTwoCycleMixedNBA) 2 =
+          .ok table,
+        ∀ w : ωSequence Unit,
+          ωAcceptor.Accepts
+              (table.toDPA
+                ((concreteCycleParams .deterministicRule .maxCollapse).build
+                  concreteTwoCycleMixedNBA)
+                (materialize_ok_valid _ 2 table hmat)) w ↔
+            ωAcceptor.Accepts concreteTwoCycleMixedNBA.toNBA w :=
+  concreteCycle_certified concreteTwoCycleMixedNBA (by intro q x; rfl)
+    (by simp [concreteTwoCycleMixedNBA]) .deterministicRule .maxCollapse
+    (concreteTwoCycleMixed_admissible .deterministicRule .maxCollapse (Or.inr rfl))
+    (by decide)
+
+/-- Certified materialized finite-DPA language theorem for the all-accepting
+    cycle with accepting-breakpoint dispatch and Safra merge. -/
+theorem concreteTwoCycleAllAccept_breakpoint_safra_certified :
+    ∃ table : DpaTable
+        (FamStateE (Fin 2)
+          (concreteCycleParams .acceptingBreakpointRule .safra).toSetupE) Unit,
+      ∃ hmat : materialize
+          ((concreteCycleParams .acceptingBreakpointRule .safra).build
+            concreteTwoCycleAllAcceptNBA) 2 =
+          .ok table,
+        ∀ w : ωSequence Unit,
+          ωAcceptor.Accepts
+              (table.toDPA
+                ((concreteCycleParams .acceptingBreakpointRule .safra).build
+                  concreteTwoCycleAllAcceptNBA)
+                (materialize_ok_valid _ 2 table hmat)) w ↔
+            ωAcceptor.Accepts concreteTwoCycleAllAcceptNBA.toNBA w :=
+  concreteCycle_certified concreteTwoCycleAllAcceptNBA (by intro q x; rfl)
+    (by simp [concreteTwoCycleAllAcceptNBA]) .acceptingBreakpointRule .safra
+    (concreteTwoCycleAllAccept_admissible .acceptingBreakpointRule .safra)
+    (by decide)
+
+/-- Port of the one-state all-words fixture `allWordsOne` from `Sanity.lean`
+    to explicit `ConcreteNBA` tables. -/
+def concreteAllWordsOneNBA : ConcreteNBA (Fin 1) Unit where
+  start := {0}
+  accept := {0}
+  succ := fun _ _ => {0}
+
+/-- One-SCC construction parameters for the ported all-words fixture. -/
+def concreteAllWordsOneParams (mc : MergeChoice) :
+    ConstructionParams (Fin 1) Unit 1 where
+  sccOf := fun _ => ()
+  tupleOfScc := fun _ => 0
+  kinds := fun _ => .standardRule
+  merge := mc
+
+/-- The ported all-words fixture materializes a closed one-state table for every
+    merge choice. -/
+theorem concreteAllWordsOne_materialize :
+    ∀ mc : MergeChoice,
+      MatCheck (FamStateE (Fin 1) (concreteAllWordsOneParams mc).toSetupE) Unit
+        (fun table =>
+          table.states.length = 1 ∧ table.startIndex = 0 ∧
+            table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+              [(0, (), 0, 2)])
+        (materialize ((concreteAllWordsOneParams mc).build concreteAllWordsOneNBA) 1) := by
+  intro mc
+  cases mc <;>
+    exact matCheck_of_bool
+      (P := fun table =>
+        table.states.length = 1 ∧ table.startIndex = 0 ∧
+          table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+            [(0, (), 0, 2)])
+      (by decide)
+
+end LeanNbadet.Determinize

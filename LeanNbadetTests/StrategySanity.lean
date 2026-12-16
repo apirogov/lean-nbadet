@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadetExec.NbaToDpa
+public import LeanNbadetExec.Concrete.Input
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
@@ -30,11 +31,13 @@ Safra, max-collapse) under three executable dispatches:
 * `sanityOptimizedDPA`: the optimized `heuristicKinds` dispatch;
 * `sanityNoOptDPA`: the heuristic dispatch with both optimizations disabled.
 
-Each check bundles determinism of the executable transition, existence of an
-equivalent finite deterministic DPA for the same language, full language
-preservation, and agreement on two small periodic words: the alternating word
-`false, true, false, true, ...` is accepted and the constant-`true` word is
-rejected by both the fixture NBA and every constructed executable DPA.
+The checks are data-driven over the `MergeChoice` enum: for each fixture and each
+merge choice, the standard, optimized, and no-optimization executable DPAs
+preserve the NBA language and transfer the two periodic-word outcomes (the
+alternating word is accepted and the constant-`true` word is rejected).  Actual
+materialized finite-DPA table checks live in `ConcreteDriver.lean`; the old
+indirect `FiniteLanguageDPA` existence witness and tautological determinism
+field are gone.
 -/
 
 @[expose] public section
@@ -56,35 +59,13 @@ def trueWord : ωSequence Bool :=
 
 /-! ## Generic checks -/
 
-/-- The executable transition of a `DPA` is total and deterministic: every
-    state and letter has a unique successor. -/
-def DeterministicDPA {S X : Type} (A : DPA S X) : Prop :=
-  ∀ (s : S) (x : X), ∃! s' : S, A.tr s x = s'
-
-/-- The language of an executable DPA is finite-state: some finite deterministic
-    parity automaton recognizes the same language.  We do not compare concrete
-    state encodings or state counts. -/
-def FiniteLanguageDPA {S X : Type} (A : DPA S X) : Prop :=
-  ∃ (T : Type) (_ : Fintype T) (_ : Nonempty T),
-    ∃ B : DPA T X, ωAcceptor.language B = ωAcceptor.language A
-
-/-- Bundle of executable sanity checks for one NBA/DPA pair.  The two
-    evaluation fields record the concrete outcome on the periodic words:
-    `alternatingWord` is accepted and `trueWord` is rejected by both. -/
-structure SanityCheck {Q : Type} [Fintype Q] (nba : NA.Buchi Q Bool)
-    {S : Type} (A : DPA S Bool) : Prop where
-  /-- The executable DPA transition is total and deterministic. -/
-  deterministic : DeterministicDPA A
-  /-- The recognized language is carried by a finite DPA. -/
-  finiteLanguage : FiniteLanguageDPA A
-  /-- The executable DPA and the NBA recognize the same ω-language. -/
-  languagePreserved : ωAcceptor.language A = ωAcceptor.language nba
-  /-- Both the executable DPA and the NBA accept `alternatingWord`. -/
-  evalAlternating : ωAcceptor.Accepts A alternatingWord ∧
-    ωAcceptor.Accepts nba alternatingWord
-  /-- Both the executable DPA and the NBA reject `trueWord`. -/
-  evalTrue : ¬ ωAcceptor.Accepts A trueWord ∧
-    ¬ ωAcceptor.Accepts nba trueWord
+/-- Bundle of language preservation and periodic-word outcomes for one
+    executable DPA over a fixture NBA. -/
+def SanityCheck {Q : Type} [Fintype Q] (nba : NA.Buchi Q Bool)
+    {S : Type} (A : DPA S Bool) : Prop :=
+  ωAcceptor.language A = ωAcceptor.language nba ∧
+    ωAcceptor.Accepts A alternatingWord ∧
+    ¬ ωAcceptor.Accepts A trueWord
 
 /-- The executable standard-rule modular DPA (no per-tuple heuristic dispatch). -/
 noncomputable def sanityStandardDPA [Fintype Q] [DecidableEq Q]
@@ -109,42 +90,79 @@ noncomputable def sanityNoOptDPA [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) (σsE : EMergeStrategy (Option Q)) :=
   nbaToDpaWithOptions nba noOptimizationOptions σsE
 
-/-- Every `DPA` has a total deterministic transition function. -/
-theorem deterministicDPA_of_dpa {S X : Type} (A : DPA S X) :
-    DeterministicDPA A := by
-  intro s x
-  exact ⟨A.tr s x, rfl, fun s' hs => hs.symm⟩
+/-- Transfer NBA acceptance of `alternatingWord` along language equality. -/
+theorem accepts_alternating_of_language {Q : Type}
+    (nba : NA.Buchi Q Bool) {S : Type} (A : DPA S Bool)
+    (hLang : ωAcceptor.language A = ωAcceptor.language nba)
+    (hAlt : ωAcceptor.Accepts nba alternatingWord) :
+    ωAcceptor.Accepts A alternatingWord := by
+  have hMem : alternatingWord ∈ ωAcceptor.language nba := by
+    simpa only [ωAcceptor.mem_language] using hAlt
+  have hMemA : alternatingWord ∈ ωAcceptor.language A := by
+    rwa [hLang]
+  simpa only [ωAcceptor.mem_language] using hMemA
 
-/-- Assemble all executable sanity checks from language preservation and the
-    two concrete periodic-word outcomes of the NBA. -/
-theorem sanityCheckOfLanguage {Q : Type} [Fintype Q] {S : Type}
-    (nba : NA.Buchi Q Bool) (A : DPA S Bool)
+/-- Transfer NBA rejection of `trueWord` along language equality. -/
+theorem rejects_true_of_language {Q : Type}
+    (nba : NA.Buchi Q Bool) {S : Type} (A : DPA S Bool)
+    (hLang : ωAcceptor.language A = ωAcceptor.language nba)
+    (hTrue : ¬ ωAcceptor.Accepts nba trueWord) :
+    ¬ ωAcceptor.Accepts A trueWord := by
+  intro hA
+  apply hTrue
+  have hMem : trueWord ∈ ωAcceptor.language A := by
+    simpa only [ωAcceptor.mem_language] using hA
+  have hMemN : trueWord ∈ ωAcceptor.language nba := by
+    rwa [← hLang]
+  simpa only [ωAcceptor.mem_language] using hMemN
+
+/-- Assemble a `SanityCheck` from language preservation and the shared witness
+    transfers. -/
+theorem sanityCheck_of_language {Q : Type} [Fintype Q]
+    (nba : NA.Buchi Q Bool) {S : Type} (A : DPA S Bool)
     (hLang : ωAcceptor.language A = ωAcceptor.language nba)
     (hAlt : ωAcceptor.Accepts nba alternatingWord)
     (hTrue : ¬ ωAcceptor.Accepts nba trueWord) :
-    SanityCheck nba A where
-  deterministic := deterministicDPA_of_dpa A
-  finiteLanguage := by
-    classical
-    obtain ⟨T, hFin, hNe, B, hB⟩ := Completeness.exists_finite_dpa_all nba
-    exact ⟨T, hFin, hNe, B, hB.trans hLang.symm⟩
-  languagePreserved := hLang
-  evalAlternating := by
-    refine ⟨?_, hAlt⟩
-    have hMem : alternatingWord ∈ ωAcceptor.language nba := by
-      simpa only [ωAcceptor.mem_language] using hAlt
-    have hMemA : alternatingWord ∈ ωAcceptor.language A := by
-      rwa [hLang]
-    simpa only [ωAcceptor.mem_language] using hMemA
-  evalTrue := by
-    refine ⟨?_, hTrue⟩
-    intro hA
-    apply hTrue
-    have hMem : trueWord ∈ ωAcceptor.language A := by
-      simpa only [ωAcceptor.mem_language] using hA
-    have hMemN : trueWord ∈ ωAcceptor.language nba := by
-      rwa [← hLang]
-    simpa only [ωAcceptor.mem_language] using hMemN
+    SanityCheck nba A :=
+  ⟨hLang, accepts_alternating_of_language nba A hLang hAlt,
+    rejects_true_of_language nba A hLang hTrue⟩
+
+/-- Standard executable modular DPA, any merge choice: language preserving. -/
+theorem sanityStandardDPA_language_any {Q : Type} [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Bool) (mc : MergeChoice) :
+    ωAcceptor.language
+        (sanityStandardDPA nba (mc.toStrategy (Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpa_language_eq nba _ _ (mc.strategyCorr (Option Q))
+
+/-- Optimized `heuristicKinds` DPA, any merge choice: language preserving. -/
+theorem sanityOptimizedDPA_language_any {Q : Type} [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Bool) (mc : MergeChoice) :
+    ωAcceptor.language
+        (sanityOptimizedDPA nba (mc.toStrategy (Option Q))) =
+      ωAcceptor.language nba := by
+  ext w
+  change ωAcceptor.Accepts
+      (sanityOptimizedDPA nba (mc.toStrategy (Option Q))) w ↔
+    ωAcceptor.Accepts nba w
+  simpa only [sanityOptimizedDPA] using
+    executableHeuristic_language_total_any nba (mc.toStrategy (Option Q))
+      (mc.toAbstract (Option Q)) (mc.strategyCorr (Option Q)) w
+
+/-- No-optimization heuristic DPA, any merge choice: language preserving. -/
+theorem sanityNoOptDPA_language_any {Q : Type} [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Bool) (mc : MergeChoice) :
+    ωAcceptor.language
+        (sanityNoOptDPA nba (mc.toStrategy (Option Q))) =
+      ωAcceptor.language nba := by
+  ext w
+  change ωAcceptor.Accepts
+      (sanityNoOptDPA nba (mc.toStrategy (Option Q))) w ↔
+    ωAcceptor.Accepts nba w
+  simpa only [sanityNoOptDPA] using
+    nbaToDpaWithOptions_language nba noOptimizationOptions
+      (mc.toStrategy (Option Q)) (mc.toAbstract (Option Q))
+      (mc.strategyCorr (Option Q)) w
 
 /-- Standard executable modular DPA, identity merge: language preserving. -/
 theorem sanityStandardDPA_language_identity {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -152,7 +170,7 @@ theorem sanityStandardDPA_language_identity {Q : Type} [Fintype Q] [DecidableEq 
     ωAcceptor.language
         (sanityStandardDPA nba (identityEMergeStrategy (Q := Option Q))) =
       ωAcceptor.language nba :=
-  nbaToDpa_language_eq nba _ _ Packaging.strategyCorr_identity
+  sanityStandardDPA_language_any nba .identity
 
 /-- Standard executable modular DPA, Safra merge: language preserving. -/
 theorem sanityStandardDPA_language_safra {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -160,7 +178,7 @@ theorem sanityStandardDPA_language_safra {Q : Type} [Fintype Q] [DecidableEq Q]
     ωAcceptor.language
         (sanityStandardDPA nba (safraEMergeStrategy (Option Q))) =
       ωAcceptor.language nba :=
-  nbaToDpa_language_eq nba _ _ Packaging.strategyCorr_safra
+  sanityStandardDPA_language_any nba .safra
 
 /-- Standard executable modular DPA, max-collapse merge: language preserving. -/
 theorem sanityStandardDPA_language_maxCollapse {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -168,124 +186,88 @@ theorem sanityStandardDPA_language_maxCollapse {Q : Type} [Fintype Q] [Decidable
     ωAcceptor.language
         (sanityStandardDPA nba (maxCollapseEMergeStrategy (Q := Option Q))) =
       ωAcceptor.language nba :=
-  nbaToDpa_language_eq nba _ _ Packaging.strategyCorr_maxCollapse
+  sanityStandardDPA_language_any nba .maxCollapse
 
 /-- Optimized `heuristicKinds` DPA, identity merge: language preserving. -/
 theorem sanityOptimizedDPA_language_identity {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) :
     ωAcceptor.language
         (sanityOptimizedDPA nba (identityEMergeStrategy (Q := Option Q))) =
-      ωAcceptor.language nba := by
-  ext w
-  change ωAcceptor.Accepts
-      (sanityOptimizedDPA nba (identityEMergeStrategy (Q := Option Q))) w ↔
-    ωAcceptor.Accepts nba w
-  simpa only [sanityOptimizedDPA] using
-    executableHeuristic_language_total_identity nba w
+      ωAcceptor.language nba :=
+  sanityOptimizedDPA_language_any nba .identity
 
 /-- Optimized `heuristicKinds` DPA, Safra merge: language preserving. -/
 theorem sanityOptimizedDPA_language_safra {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) :
     ωAcceptor.language
         (sanityOptimizedDPA nba (safraEMergeStrategy (Option Q))) =
-      ωAcceptor.language nba := by
-  ext w
-  change ωAcceptor.Accepts
-      (sanityOptimizedDPA nba (safraEMergeStrategy (Option Q))) w ↔
-    ωAcceptor.Accepts nba w
-  simpa only [sanityOptimizedDPA] using
-    executableHeuristic_language_total_safra nba w
+      ωAcceptor.language nba :=
+  sanityOptimizedDPA_language_any nba .safra
 
 /-- Optimized `heuristicKinds` DPA, max-collapse merge: language preserving. -/
 theorem sanityOptimizedDPA_language_maxCollapse {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) :
     ωAcceptor.language
         (sanityOptimizedDPA nba (maxCollapseEMergeStrategy (Q := Option Q))) =
-      ωAcceptor.language nba := by
-  ext w
-  change ωAcceptor.Accepts
-      (sanityOptimizedDPA nba (maxCollapseEMergeStrategy (Q := Option Q))) w ↔
-    ωAcceptor.Accepts nba w
-  simpa only [sanityOptimizedDPA] using
-    executableHeuristic_language_total_maxCollapse nba w
+      ωAcceptor.language nba :=
+  sanityOptimizedDPA_language_any nba .maxCollapse
 
 /-- No-optimization heuristic DPA, identity merge: language preserving. -/
 theorem sanityNoOptDPA_language_identity {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) :
     ωAcceptor.language
         (sanityNoOptDPA nba (identityEMergeStrategy (Q := Option Q))) =
-      ωAcceptor.language nba := by
-  ext w
-  change ωAcceptor.Accepts
-      (sanityNoOptDPA nba (identityEMergeStrategy (Q := Option Q))) w ↔
-    ωAcceptor.Accepts nba w
-  simpa only [sanityNoOptDPA] using
-    nbaToDpaWithOptions_language nba noOptimizationOptions
-      (identityEMergeStrategy (Q := Option Q)) (identityMergeStrategy (Option Q))
-      Packaging.strategyCorr_identity w
+      ωAcceptor.language nba :=
+  sanityNoOptDPA_language_any nba .identity
 
 /-- No-optimization heuristic DPA, Safra merge: language preserving. -/
 theorem sanityNoOptDPA_language_safra {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) :
     ωAcceptor.language
         (sanityNoOptDPA nba (safraEMergeStrategy (Option Q))) =
-      ωAcceptor.language nba := by
-  ext w
-  change ωAcceptor.Accepts
-      (sanityNoOptDPA nba (safraEMergeStrategy (Option Q))) w ↔
-    ωAcceptor.Accepts nba w
-  simpa only [sanityNoOptDPA] using
-    nbaToDpaWithOptions_language nba noOptimizationOptions
-      (safraEMergeStrategy (Option Q)) (safraStrategy (Option Q))
-      Packaging.strategyCorr_safra w
+      ωAcceptor.language nba :=
+  sanityNoOptDPA_language_any nba .safra
 
 /-- No-optimization heuristic DPA, max-collapse merge: language preserving. -/
 theorem sanityNoOptDPA_language_maxCollapse {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) :
     ωAcceptor.language
         (sanityNoOptDPA nba (maxCollapseEMergeStrategy (Q := Option Q))) =
-      ωAcceptor.language nba := by
-  ext w
-  change ωAcceptor.Accepts
-      (sanityNoOptDPA nba (maxCollapseEMergeStrategy (Q := Option Q))) w ↔
-    ωAcceptor.Accepts nba w
-  simpa only [sanityNoOptDPA] using
-    nbaToDpaWithOptions_language nba noOptimizationOptions
-      (maxCollapseEMergeStrategy (Q := Option Q)) (maxCollapseStrategy (Option Q))
-      Packaging.strategyCorr_maxCollapse w
+      ωAcceptor.language nba :=
+  sanityNoOptDPA_language_any nba .maxCollapse
 
-/-- All nine executable DPA configurations (three merge strategies times the
-    standard, optimized, and no-optimization dispatches) satisfy the sanity
-    checks for one fixture NBA. -/
+/-- Data-driven sanity bundle: all three dispatches preserve the language for
+    every merge choice, and the fixture NBA carries the two periodic-word
+    outcomes. -/
 structure FixtureSanity {Q : Type} [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Bool) : Prop where
-  /-- Standard DPA with identity merge. -/
-  standardIdentity : SanityCheck nba
-    (sanityStandardDPA nba (identityEMergeStrategy (Q := Option Q)))
-  /-- Standard DPA with Safra merge. -/
-  standardSafra : SanityCheck nba
-    (sanityStandardDPA nba (safraEMergeStrategy (Option Q)))
-  /-- Standard DPA with max-collapse merge. -/
-  standardMaxCollapse : SanityCheck nba
-    (sanityStandardDPA nba (maxCollapseEMergeStrategy (Q := Option Q)))
-  /-- Optimized `heuristicKinds` DPA with identity merge. -/
-  optimizedIdentity : SanityCheck nba
-    (sanityOptimizedDPA nba (identityEMergeStrategy (Q := Option Q)))
-  /-- Optimized `heuristicKinds` DPA with Safra merge. -/
-  optimizedSafra : SanityCheck nba
-    (sanityOptimizedDPA nba (safraEMergeStrategy (Option Q)))
-  /-- Optimized `heuristicKinds` DPA with max-collapse merge. -/
-  optimizedMaxCollapse : SanityCheck nba
-    (sanityOptimizedDPA nba (maxCollapseEMergeStrategy (Q := Option Q)))
-  /-- No-optimization heuristic DPA with identity merge. -/
-  noOptIdentity : SanityCheck nba
-    (sanityNoOptDPA nba (identityEMergeStrategy (Q := Option Q)))
-  /-- No-optimization heuristic DPA with Safra merge. -/
-  noOptSafra : SanityCheck nba
-    (sanityNoOptDPA nba (safraEMergeStrategy (Option Q)))
-  /-- No-optimization heuristic DPA with max-collapse merge. -/
-  noOptMaxCollapse : SanityCheck nba
-    (sanityNoOptDPA nba (maxCollapseEMergeStrategy (Q := Option Q)))
+  /-- Standard dispatch with every merge choice. -/
+  standard : ∀ mc : MergeChoice,
+    SanityCheck nba (sanityStandardDPA nba (mc.toStrategy (Option Q)))
+  /-- Optimized dispatch with every merge choice. -/
+  optimized : ∀ mc : MergeChoice,
+    SanityCheck nba (sanityOptimizedDPA nba (mc.toStrategy (Option Q)))
+  /-- No-optimization dispatch with every merge choice. -/
+  noOpt : ∀ mc : MergeChoice,
+    SanityCheck nba (sanityNoOptDPA nba (mc.toStrategy (Option Q)))
+  /-- The fixture NBA's own periodic-word outcomes. -/
+  nbaWitness : ωAcceptor.Accepts nba alternatingWord ∧
+    ¬ ωAcceptor.Accepts nba trueWord
+
+/-- Build the data-driven fixture sanity bundle from one shared witness
+    transfer. -/
+theorem fixtureSanity_of {Q : Type} [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Bool)
+    (hAlt : ωAcceptor.Accepts nba alternatingWord)
+    (hTrue : ¬ ωAcceptor.Accepts nba trueWord) :
+    FixtureSanity nba where
+  standard mc :=
+    sanityCheck_of_language nba _ (sanityStandardDPA_language_any nba mc) hAlt hTrue
+  optimized mc :=
+    sanityCheck_of_language nba _ (sanityOptimizedDPA_language_any nba mc) hAlt hTrue
+  noOpt mc :=
+    sanityCheck_of_language nba _ (sanityNoOptDPA_language_any nba mc) hAlt hTrue
+  nbaWitness := ⟨hAlt, hTrue⟩
 
 /-! ## Fixture 1: `scc_test.hoa` (13 states) -/
 
@@ -362,42 +344,7 @@ theorem sccTest_rejects_true :
 
 /-- Sanity checks for `scc_test.hoa` across every strategy and dispatch. -/
 theorem sccTest_sanity : FixtureSanity sccTestNBA :=
-  { standardIdentity :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityStandardDPA_language_identity sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    standardSafra :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityStandardDPA_language_safra sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    standardMaxCollapse :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityStandardDPA_language_maxCollapse sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    optimizedIdentity :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityOptimizedDPA_language_identity sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    optimizedSafra :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityOptimizedDPA_language_safra sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    optimizedMaxCollapse :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityOptimizedDPA_language_maxCollapse sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    noOptIdentity :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityNoOptDPA_language_identity sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    noOptSafra :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityNoOptDPA_language_safra sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true
-    noOptMaxCollapse :=
-      sanityCheckOfLanguage sccTestNBA _
-        (sanityNoOptDPA_language_maxCollapse sccTestNBA)
-        sccTest_accepts_alternating sccTest_rejects_true }
+  fixtureSanity_of sccTestNBA sccTest_accepts_alternating sccTest_rejects_true
 
 /-! ## Fixture 2: `context.hoa` (12 states) -/
 
@@ -471,42 +418,7 @@ theorem context_rejects_true :
 
 /-- Sanity checks for `context.hoa` across every strategy and dispatch. -/
 theorem context_sanity : FixtureSanity contextNBA :=
-  { standardIdentity :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityStandardDPA_language_identity contextNBA)
-        context_accepts_alternating context_rejects_true
-    standardSafra :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityStandardDPA_language_safra contextNBA)
-        context_accepts_alternating context_rejects_true
-    standardMaxCollapse :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityStandardDPA_language_maxCollapse contextNBA)
-        context_accepts_alternating context_rejects_true
-    optimizedIdentity :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityOptimizedDPA_language_identity contextNBA)
-        context_accepts_alternating context_rejects_true
-    optimizedSafra :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityOptimizedDPA_language_safra contextNBA)
-        context_accepts_alternating context_rejects_true
-    optimizedMaxCollapse :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityOptimizedDPA_language_maxCollapse contextNBA)
-        context_accepts_alternating context_rejects_true
-    noOptIdentity :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityNoOptDPA_language_identity contextNBA)
-        context_accepts_alternating context_rejects_true
-    noOptSafra :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityNoOptDPA_language_safra contextNBA)
-        context_accepts_alternating context_rejects_true
-    noOptMaxCollapse :=
-      sanityCheckOfLanguage contextNBA _
-        (sanityNoOptDPA_language_maxCollapse contextNBA)
-        context_accepts_alternating context_rejects_true }
+  fixtureSanity_of contextNBA context_accepts_alternating context_rejects_true
 
 /-! ## Fixture 3: `accclasses.hoa` (11 states) -/
 
@@ -574,42 +486,7 @@ theorem accClasses_rejects_true :
 
 /-- Sanity checks for `accclasses.hoa` across every strategy and dispatch. -/
 theorem accClasses_sanity : FixtureSanity accClassesNBA :=
-  { standardIdentity :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityStandardDPA_language_identity accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    standardSafra :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityStandardDPA_language_safra accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    standardMaxCollapse :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityStandardDPA_language_maxCollapse accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    optimizedIdentity :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityOptimizedDPA_language_identity accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    optimizedSafra :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityOptimizedDPA_language_safra accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    optimizedMaxCollapse :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityOptimizedDPA_language_maxCollapse accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    noOptIdentity :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityNoOptDPA_language_identity accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    noOptSafra :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityNoOptDPA_language_safra accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true
-    noOptMaxCollapse :=
-      sanityCheckOfLanguage accClassesNBA _
-        (sanityNoOptDPA_language_maxCollapse accClassesNBA)
-        accClasses_accepts_alternating accClasses_rejects_true }
+  fixtureSanity_of accClassesNBA accClasses_accepts_alternating accClasses_rejects_true
 
 /-! ## Fixture 4: `simtest.hoa` (7 states) -/
 
@@ -676,41 +553,6 @@ theorem simTest_rejects_true :
 
 /-- Sanity checks for `simtest.hoa` across every strategy and dispatch. -/
 theorem simTest_sanity : FixtureSanity simTestNBA :=
-  { standardIdentity :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityStandardDPA_language_identity simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    standardSafra :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityStandardDPA_language_safra simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    standardMaxCollapse :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityStandardDPA_language_maxCollapse simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    optimizedIdentity :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityOptimizedDPA_language_identity simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    optimizedSafra :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityOptimizedDPA_language_safra simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    optimizedMaxCollapse :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityOptimizedDPA_language_maxCollapse simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    noOptIdentity :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityNoOptDPA_language_identity simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    noOptSafra :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityNoOptDPA_language_safra simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true
-    noOptMaxCollapse :=
-      sanityCheckOfLanguage simTestNBA _
-        (sanityNoOptDPA_language_maxCollapse simTestNBA)
-        simTest_accepts_alternating simTest_rejects_true }
+  fixtureSanity_of simTestNBA simTest_accepts_alternating simTest_rejects_true
 
 end LeanNbadet.Determinize

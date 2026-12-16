@@ -213,7 +213,7 @@ each completed milestone:
      package.  The success theorem is conditional on closure being reached;
      insufficient fuel remains an explicit error.
 
-4. **C4 — End-to-end tests and test simplification.**
+4. **C4 — End-to-end tests and test simplification (done).**
    - Add concrete driver regressions covering all three merge choices and all
      three rule kinds, successful closed-table materialization, exact small
      transition/priority rows, invalid indices/configurations where applicable,
