@@ -1,6 +1,8 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
 public import LeanNbadetExec.Concrete.Input
+public import LeanNbadetExec.Concrete.Materialize
+public import LeanNbadetExec.Concrete.View
 public import LeanNbadetExec.Exec
 public import LeanNbadetExec.ExecGate
 public import LeanNbadetExec.ExecState

@@ -186,7 +186,7 @@ each completed milestone:
      explicit total/nonempty path is green, and preserve the supplied mapping
      by assigning the fresh rejecting sink to a standard-rule responsibility.
 
-2. **C2 — Fueled reachable-state materialization.**
+2. **C2 — Fueled reachable-state materialization (done).**
    - Implement a generic explorer for any computable `A : DPA S X` with
      `[DecidableEq S]`, finite decidable `X`, and no `Fintype S` assumption.
    - `materialize A fuel` returns either a complete `DpaTable S X` or an explicit
