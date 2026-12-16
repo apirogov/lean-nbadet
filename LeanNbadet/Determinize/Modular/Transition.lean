@@ -349,27 +349,7 @@ lemma toPreSlice_ranks_nodup (c : MComponent Q poolSize) :
 lemma pointwise_ne_of_nodup {l : List ℕ} (h : l.Nodup) (a b : ℕ)
     (ha : a < l.length) (hb : b < l.length) (hab : a ≠ b) : l[a] ≠ l[b] := by
   intro heq
-  have hpw : l.Pairwise (· ≠ ·) := List.nodup_iff_pairwise_ne.mp h
-  rcases Nat.lt_or_gt_of_ne hab with hlt | hgt
-  · exact (List.pairwise_iff_getElem.mp hpw a b ha hb hlt) heq
-  · exact (List.pairwise_iff_getElem.mp hpw b a hb ha hgt) heq.symm
-
-/-- Filter of a map: `(ps.map (·.r)).filter p = (ps.filter (p ·.r)).map (·.r)`. -/
-lemma map_filter_map (p : ℕ → Bool) (ps : PreSlice Q) :
-    (ps.map (·.r)).filter p = (ps.filter (fun e => p e.r)).map (·.r) := by
-  induction ps with
-  | nil => simp
-  | cons e rest ih =>
-    by_cases h : p e.r = true
-    · rw [List.map_cons,
-        List.filter_cons_of_pos (p := p) (a := e.r) (l := rest.map (·.r)) h,
-        List.filter_cons_of_pos (p := fun e' => p e'.r) (a := e) (l := rest) h,
-        List.map_cons, ih]
-    · have h' : p e.r = false := by simpa using h
-      rw [List.map_cons,
-        List.filter_cons_of_neg (p := p) (a := e.r) (l := rest.map (·.r)) (by simp [h']),
-        List.filter_cons_of_neg (p := fun e' => p e'.r) (a := e) (l := rest) (by simp [h']),
-        ih]
+  exact hab (h.getElem_inj.mp heq)
 
 /-- **`rankShift` is `normalize`'s rank on distinct ranks.** -/
 lemma rankShift_map_eq_normalize (ps : PreSlice Q) (hnodup : (ps.map (·.r)).Nodup)
@@ -398,7 +378,9 @@ lemma rankShift_map_eq_normalize (ps : PreSlice Q) (hnodup : (ps.map (·.r)).Nod
   rw [hmap,
     show ((ps.map (·.r)).filter (fun x => decide (x < (ps[i]'hi).r))).length
       = ((ps.filter (fun e => decide (e.r < (ps[i]'hi).r))).map (·.r)).length
-      from congrArg List.length (map_filter_map _ ps),
+      from congrArg List.length
+        (List.filter_map (f := fun e : PreEntry Q => e.r)
+          (p := fun x : ℕ => decide (x < (ps[i]'hi).r))),
     List.length_map, hzero, Nat.add_zero]
 
 /-- The pre-slice entries are pairwise disjoint when the component's sets are. -/

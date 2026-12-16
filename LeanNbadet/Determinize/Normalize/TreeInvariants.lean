@@ -514,23 +514,10 @@ lemma ranks_injective_of_map_nodup {ps : PreSlice Q}
     ∀ (a b : ℕ) (ha : a < ps.length) (hb : b < ps.length), a ≠ b →
       (ps[a]'ha).r ≠ (ps[b]'hb).r := by
   intro a b ha hb hab hcon
-  have hpw : (ps.map (·.r)).Pairwise (· ≠ ·) := h
-  have hmap_len : (ps.map (·.r)).length = ps.length := by simp
-  have hget_a : (ps.map (·.r))[a]'(by rw [hmap_len]; exact ha) = (ps[a]'ha).r := by
-    simp only [List.getElem_map]
-  have hget_b : (ps.map (·.r))[b]'(by rw [hmap_len]; exact hb) = (ps[b]'hb).r := by
-    simp only [List.getElem_map]
-  by_contra hne
-  have hlt : a < b ∨ b < a := by omega
-  rcases hlt with hlt | hgt
-  · have := List.pairwise_iff_getElem.mp hpw a b (by rw [hmap_len]; exact ha)
-      (by rw [hmap_len]; exact hb) hlt
-    rw [hget_a, hget_b] at this
-    exact absurd hcon this
-  · have := List.pairwise_iff_getElem.mp hpw b a (by rw [hmap_len]; exact hb)
-      (by rw [hmap_len]; exact ha) hgt
-    rw [hget_b, hget_a] at this
-    exact absurd hcon.symm this
+  have hEq : (ps.map (·.r))[a]'(by rw [List.length_map]; exact ha) =
+      (ps.map (·.r))[b]'(by rw [List.length_map]; exact hb) := by
+    simpa only [List.getElem_map] using hcon
+  exact hab (h.getElem_inj.mp hEq)
 
 /-- **`prune` produces distinct ranks:** If the input pre-slice has distinct
     ranks, then the pruned slice has distinct ranks. This is the key invariant

@@ -240,12 +240,8 @@ def toPre (e : EEntry Q) : PreEntry Q := ⟨↑e.s, e.r⟩
 lemma filter_length_map_toPre (l : ESlice Q) (P : ℕ → Prop) [DecidablePred P] :
     ((l.map toPre).filter (fun e : PreEntry Q => P e.r)).length
       = (l.filter (fun e : EEntry Q => P e.r)).length := by
-  induction l with
-  | nil => rfl
-  | cons a t ih =>
-    have h1 : decide (P (toPre a).r) = decide (P a.r) := rfl
-    simp only [List.map_cons, List.filter_cons, h1]
-    by_cases h : P a.r <;> simp [h, ih]
+  rw [List.filter_map (f := toPre) (p := fun e : PreEntry Q => P e.r), List.length_map]
+  rfl
 
 /-- The rank filter counts are preserved by the coercion. -/
 lemma filter_lt_length_map_toPre (l : ESlice Q) (r : ℕ) :
