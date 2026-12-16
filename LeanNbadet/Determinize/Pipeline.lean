@@ -35,7 +35,7 @@ This module implements `step` and `prune` on the abstract `Set` level; `merge`
 is in `MergeTheory.lean` and `normalize` in `Normalize/Defs.lean`.  These
 definitions are specifications, not executable code.  The executable `Finset`
 mirror is `Exec/Core.lean`; design decisions and the deviation register are in
-`DEVIATIONS.md`.
+`THESIS_MAP.md` §6.
 
 ## Plumbing guide (for thesis readers who know basic Lean)
 

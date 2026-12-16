@@ -2,8 +2,8 @@
 
 This guide maps the thesis construction to the **current** Lean modules and
 capstone theorems.  For usage, start with `README.md`; for remaining work, see
-`PLAN.md`; for the reasons behind deliberate differences from the thesis, see
-`DEVIATIONS.md`.
+`PLAN.md`.  Section 6 records the design decisions and deliberate differences
+from the thesis.
 
 Thesis references use `det:NNN` for lines in `determinization.tex` and `opt:NNN`
 for lines in `optimizations.tex`.  The main determinization statement is
@@ -52,7 +52,7 @@ allowing empty sets and tuples (`opt:160–168`).
 
 Priorities use 0-based internal ranks: green rank `k` emits `2k+2`, red rank `k`
 emits `2k+1`.  Empty-event sentinels are above every genuine rank and emit an
-odd priority.  `DEVIATIONS.md` explains these representation choices.
+odd priority.  Section 6 explains these representation choices.
 
 ### 1.2 Merge strategies
 
@@ -325,19 +325,118 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `DpaTable.materialize_language` | same | Successful materialization preserves the source-DPA language |
 | `ConstructionParams.materialize_build_language` | same | Materialized concrete output preserves the input-NBA language |
 
-## 6. Formalization choices
+## 6. Formalization decisions and deviations
 
-`DEVIATIONS.md` is the authoritative register.  The main representation choices
-relevant when reading the proofs are:
+This section is the authoritative register of standing design decisions and
+deliberate differences from the thesis.  Lean source comments refer to the short
+`D1`, `D4/D11`, `D6`, and related tags defined below.  In addition to `det:` and
+`opt:`, `prelim:NNN` refers to a line in `preliminaries.tex`.
 
-1. positions and ranks are 0-based;
-2. priorities are green `2k+2`, red `2k+1`;
-3. fresh left-child ranks are pairwise distinct;
-4. canonical SCC setups are ranked;
-5. totalization uses a rejecting `Option Q` sink and empty-start packaging;
-6. the formalized size bound is `(|Q|²+1)^{|Q|}`, not the thesis's sharper
-   `O(n!²)` bound;
-7. executable materialization is fueled and reports exhaustion explicitly.
+### 6.1 Design decisions
+
+| Tag | Current decision |
+|---|---|
+| D0 | CSLib is pinned at `e806c8e639ed114bae022841ee2a3e92c0082dbe`; `lakefile.toml` and `lake-manifest.json` are authoritative. |
+| D1 | DPA priorities are transition-based, `prio : state → letter → ℕ`, following `det:445–448`. |
+| D2 | Acceptance is min-even over unbounded `ℕ` priorities. |
+| D3 | NBA transitions use CSLib's relation-based `NA`; no completeness preprocessing is used. |
+| D4/D11 | One generalized macro-state representation covers base and modular constructions; base-only rank/root constraints are hypotheses rather than type constraints. |
+| D5 | A rank tree may be a forest; `normalize` is a tree-preserving dense rerank, not a flat sort. |
+| D6 | Left children receive pairwise-distinct fresh ranks, an equivalent formulation sanctioned at `det:1406–1416`. |
+| D7 | Identity merge is the default; Safra emulation and maximal collapse are alternative `MergeStrategy` instances. |
+| D8 | `Determinize/Exec/` and `LeanNbadetExec/` contain executable `Finset` mirrors; `LeanNbadetExec/Concrete/` adds explicit-setup computation and fueled materialization. |
+| D9 | König's lemma is proved in `Prelim/Konig.lean`. |
+| D10 | CSLib is used read-only; missing notions are defined in `LeanNbadet`. |
+| D12 | Lean-specific choices are explained in the relevant module headers. |
+
+### 6.2 Representation and construction differences
+
+- **0-based positions, ranks, and priorities.**  Thesis rank `r` is stored as
+  `r-1`.  Green rank `k` emits `2k+2` and red rank `k` emits `2k+1`, preserving
+  the thesis's red-below-green order at every rank (`det:196–197`,
+  `det:428–429`).  The encoding is uniform across the base, modular, plugin,
+  and executable layers.
+
+- **Empty-event sentinels.**  The thesis uses `k = |Q|+1` when no rank is green
+  or red (`det:426–429`).  The base pipeline uses `domRank = 2|Q|+1`; the modular
+  transition uses `s.stepPool + σ.m + 1`; tail arguments use
+  `rankBound Q σ = 2|Q|+1 + 3(σ.m+1)(|Q|+1) + 1`.  Each sentinel is above every
+  genuine event rank and emits an odd priority, so a default transition cannot
+  be the parity witness.
+
+- **Fresh-rank allocation.**  Fresh ranks are packed densely: tuple `i`'s left
+  children start at `poolSize + Σ_{j<i} arityⱼ` (`MacroState.offset`,
+  `MComponent.step`).  This makes rank blocks disjoint and compact.  Pairwise
+  distinct left-child ranks (D6) also keep rank profiles defined on intermediate
+  pre-slices.
+
+- **Noncomputable specifications.**  `parent`, `leftBound`, `subtree`, and
+  `idxOf` use classical choice as mathematical specifications.  Executable
+  mirrors instead operate on normalized dense ranks.
+
+- **Partial NBAs and empty starts.**  Base theorems expose `htrans`/`htotal`;
+  `htrans_of_total` discharges the transition hypothesis for total NBAs.
+  `totalize` and `totalizeStart` add a rejecting sink, and the empty-start case
+  has a one-state odd-priority DPA.  Consequently `nbaToDpa` and
+  `exists_finite_dpa_all` need no totality or nonempty-start hypothesis.  The
+  computable concrete driver is separate: its certified wrappers currently
+  require total transitions and a nonempty start.
+
+- **State bound.**  `StateCount.lean` proves `(|Q|²+1)^{|Q|}`, packaged by
+  `exists_finite_dpa_card`.  This belongs to the same `2^{O(n log n)}` class as
+  the thesis's optimal `O(n!²)` bound but is weaker by an exponential factor.
+  The sharper bound would require the ranked-slices/ranked-Safra-trees bijection
+  and Schewe's counting argument (`det:1308–1313`).
+
+- **Ranked rejecting buffer.**  The literal unranked buffer of `opt:431–446` is
+  unsound in the 0-based model: rank-`0` green/red alternation can manufacture
+  acceptance.  `LeanNbadetExec/ZeroRedBuffer.lean` contains a three-state
+  counterexample.  `extSetup` instead assigns all rejecting SCCs to one final
+  ranked tuple.  The direct modular construction treats it as a ranked buffer;
+  the heuristic family uses the standard rule there and the background store
+  for breakpoint relocation.  `sccSetup` is the one-ranked-tuple-per-SCC variant
+  referenced by `modular_language_scc`.
+
+- **Obligations-based admissibility.**  `RuleObligations` records structural
+  facts such as step image, store relocation, rank origin, and prune signals.
+  `RuleAnalysis` records per-rule tail soundness and completeness transfer;
+  `AdmissibleFamily` bundles these with `FamilyFacts`.
+  `AdmissibleRuleCases` constructs the concrete three-rule instance but is not
+  the language theorem's hypothesis.  Canonical admissibility is proved by
+  `heuristicFamily_admissible` in
+  `Modular/HeuristicComposition/AdmissibleConcrete.lean`.
+
+- **Breakpoint and deterministic rules.**  `RuleKind` contains exactly
+  `standardRule`, `deterministicRule`, and `acceptingBreakpointRule`.  The
+  accepting rule uses acceptance-aware green signals, the stepped background
+  store, and relocation wall `W₀` (`opt:447–547`).  The deterministic rule skips
+  the left/right split, inherits ranks, and marks ranks green when their set
+  contains an accepting state (`opt:548–617`).  Their tail analyses remain
+  separate because their obligations differ.
+
+- **Universal `SCCPreserving`.**  The predicate quantifies over all SCCs,
+  including unreachable ones.  This is stronger than the obligation for a single
+  accepting run and keeps setups independent of a chosen run.
+
+- **Packaging additions.**  `totalize`/`totalizeStart`, the empty-start DPA,
+  `exists_finite_dpa_all`, and `determinizeE_run_length_le` (run-slice length at
+  most `|Q|`) are corollaries not stated explicitly in the thesis.
+  `LeanNbadetExec/Concrete` adds explicit-setup computation and certified
+  finite-table materialization.
+
+- **Thesis figure caption.**  For the running example, the formal green set also
+  contains fresh rank `7`, although the informal caption says `G = {2,6}`.
+  This follows the formal definition at `det:421–422`; the dominating rank is
+  unaffected.  `Examples.lean` documents the computation.
+
+### 6.3 Local presentation exceptions
+
+The shipped libraries contain 20 file-scoped
+`attribute [local instance] Classical.propDecidable` declarations in 19 files,
+used for definitions such as `if h : ∃ …` and local elaboration.  They are not
+global instances.  Eight `linter.style.haveILetI` suppressions cover local
+elaboration cases.  There are no `@[nolint]` annotations or `maxHeartbeats`
+overrides in `LeanNbadet`, `LeanNbadetExec`, or `LeanNbadetTests`.
 
 ## 7. Module ownership map
 

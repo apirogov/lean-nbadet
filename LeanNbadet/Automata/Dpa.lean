@@ -24,7 +24,7 @@ exactly one priority per macro-state/letter pair (det:445–448), whereas the
 preliminaries colour *states* (prelim:467–470).  Repainting a state would
 require choosing among incoming transitions, so the edge-based model is the
 construction's natural output; acceptance (min-even, D2) is unchanged.  The
-design decisions D0–D12 and the deviation register are in `DEVIATIONS.md`.
+design decisions D0–D12 and the deviation register are in `THESIS_MAP.md` §6.
 
 Style and notation follow Cslib (`Cslib.Computability.Automata`).
 -/

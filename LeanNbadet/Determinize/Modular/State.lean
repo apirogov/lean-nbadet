@@ -56,7 +56,7 @@ and the new set `S_new` (opt:222–234) |
 ## Deviations from the thesis (technical, with reasons)
 
 The standing design decisions (D0–D12) and the full deviation register live
-in `DEVIATIONS.md`.  Below are the choices specific to this module.
+in `THESIS_MAP.md` §6.  Below are the choices specific to this module.
 
 The math is the thesis's; the following are representation choices forced by
 mechanizing it, each with the reason a non-Lean reader can check:

@@ -70,7 +70,7 @@ The required result is:
 `scripts/install-hooks.sh` installs the tracked pre-commit hook for Lean changes.
 Do not disable linters, add `allowNonModules`, or add `@[nolint]`/local options
 without a documented reason in the commit message and, when it is a standing
-exception, `DEVIATIONS.md`.
+exception, `THESIS_MAP.md` §6.3.
 
 ## Lean style
 
@@ -96,7 +96,7 @@ not permission to add similar exceptions to the shipped libraries.
 - Keep deterministic-SCC and accepting-breakpoint tail analyses separate when
   their obligations genuinely differ.
 - Do not reintroduce the refuted unranked rejecting buffer or a legacy
-  breakpoint machine.  See `DEVIATIONS.md` and
+  breakpoint machine.  See `THESIS_MAP.md` §6 and
   `LeanNbadetExec/ZeroRedBuffer.lean`.
 - A semantic change needs an appropriate proof obligation and regression check.
   Preserve the public capstones indexed in `THESIS_MAP.md` unless a deliberate
@@ -119,8 +119,8 @@ For a dependency update:
    dependencies and prebuilt mathlib artifacts.
 4. Run the full quality gate and resolve every warning before adopting the
    update.
-5. Update the dependency summary in `README.md` and any pin references in
-   `DEVIATIONS.md`.
+5. Update the dependency summary in `README.md` and the D0 entry in
+   `THESIS_MAP.md`.
 
 Do not delete `.lake` to make an update work.
 
@@ -130,12 +130,11 @@ Keep each document focused on its purpose:
 
 - `README.md`: current capabilities, interface selection, a small usage example,
   build/test instructions, and current dependency summary.
-- `THESIS_MAP.md`: the current thesis-to-module/theorem correspondence.  Do not
-  narrate retired proofs, migrations, or how the architecture evolved.
+- `THESIS_MAP.md`: the current thesis-to-module/theorem correspondence and the
+  register of design decisions/deviations.  Do not narrate retired proofs,
+  migrations, or how the architecture evolved.
 - `PLAN.md`: remaining work and standing constraints on future changes.  Remove
   completed work packages instead of accumulating implementation history.
-- `DEVIATIONS.md`: deliberate design choices and differences from the thesis,
-  including the reason for each choice.
 - `AGENTS.md`: contributor workflow, quality gates, architecture guardrails,
   dependency updates, and documentation ownership.
 

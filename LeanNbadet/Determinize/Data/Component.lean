@@ -24,7 +24,7 @@ invariants of non-emptiness and positive arity; all rank-tree / rank-profile
 theory is stated over `RankTuple` and reused here.
 
 Design notes (Option B/D4/D11, 0-based ranks, field choices) are in
-`DEVIATIONS.md`.
+`THESIS_MAP.md` §6.
 -/
 
 @[expose] public section
