@@ -164,6 +164,18 @@ heuristics (see below).
   two-SCC NBAs with the same all-words or empty language are proved to yield
   language-equivalent modular DPAs.  `LeanNbadetTests/ModularDemo.lean`
   evaluates the corresponding modular priorities and transitions.
+- **HOA fixture sanity checks** (`LeanNbadetTests/StrategySanity.lean`): four
+  `nbautils` HOA fixtures are encoded as finite-state Büchi automata and checked
+  through the executable DPA for all three merge strategies (identity, Safra,
+  max-collapse) and both the `heuristicKinds` optimized dispatch and its
+  no-optimization variant.  `scc_test.hoa` (13 states) covers accepting,
+  rejecting, and deterministic SCC structure; `context.hoa` (12 states) covers
+  context-dependent transitions; `accclasses.hoa` (11 states) covers several
+  acceptance classes; and `simtest.hoa` (7 states) covers simulation-style
+  accepting and rejecting cycles.  Each check asserts transition determinism,
+  existence of an equivalent finite DPA language, full language preservation,
+  and agreement with the NBA on the alternating periodic word `(false, true)^ω`
+  (accepted) and the constant-`true` word (rejected).
 
 **Additional results and hygiene:**
 
