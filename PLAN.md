@@ -152,6 +152,106 @@ through `executableHeuristic_language_generic` with explicit
 
 ## Remaining work
 
+### WP-CONCRETE — Computable concrete driver and stronger tests (active)
+
+**Goal.**  Add a convenient computable path from explicit finite NBA data and a
+user-supplied SCC/responsibility mapping to the *complete reachable DPA table*.
+This is the practical explicit-setup counterpart of the proof-level canonical
+`nbaToDpa` wrappers.  It must not require HOA parsing, computable SCC discovery,
+`partial`/`unsafe` definitions, or a second correctness proof.
+
+The intended input is a `ConcreteNBA` with finite successor/start/accept tables
+and a `ConstructionParams` value containing an exact SCC map, a map from SCCs to
+responsibility tuples, one `RuleKind` per tuple, and an identity/Safra/
+max-collapse merge choice.  The setup is computed by
+`prtE i = {q | tupleOfScc (sccOf q) = i}`; pairwise disjointness is proved once
+by construction.  Use `familyDPAEFaithfulStrategy` as the single construction
+engine for standard and optimized configurations.
+
+Work in the following order, with a green build at each step and a commit at
+each completed milestone:
+
+1. **C1 — Concrete input and construction API.**
+   - Add a small `LeanNbadetExec/Concrete/` subtree (or equally small equivalent)
+     for `ConcreteNBA`, `MergeChoice`, `ConstructionParams`, the induced `SetupE`,
+     executable strategy selection, and the computable `build` function.
+   - Keep the abstract `NA.Buchi` representation and the correspondence
+     hypotheses (`hstart`, `hδ`, `hF`) available for certification.
+   - Add a certified wrapper/theorem that composes this construction with
+     `executableHeuristic_language_generic`, given `SCCPreserving` and
+     `AdmissibleKinds` (plus nonempty/total hypotheses).  Computation must not
+     depend on those proofs.
+   - Initially document the nonempty/total boundary clearly.  If computable
+     sink totalization and empty-start handling are added, do so only after the
+     explicit total/nonempty path is green, and preserve the supplied mapping
+     by assigning the fresh rejecting sink to a standard-rule responsibility.
+
+2. **C2 — Fueled reachable-state materialization.**
+   - Implement a generic explorer for any computable `A : DPA S X` with
+     `[DecidableEq S]`, finite decidable `X`, and no `Fintype S` assumption.
+   - `materialize A fuel` returns either a complete `DpaTable S X` or an explicit
+     `fuelExhausted` error.  It must never return a silently truncated table.
+     Structural recursion on fuel is required; do not use `partial` or `unsafe`.
+   - The table stores the initial state index, all discovered macro-states (so
+     their Finset/List data remains inspectable), and every
+     `(source, letter, target, priority)` row using numeric state indices.
+     Success requires a no-new-state fixed point and full enumeration of every
+     letter from every reachable state.
+   - Provide readable output for concrete `FamStateE` states (a small view or
+     rendering function is preferable to a fragile global `Repr` instance).
+     JSON is optional; HOA input/output is explicitly out of scope.
+
+3. **C3 — Certified finite presentation.**
+   - Prove that successful materialization includes the initial state, has no
+     duplicate states, has valid source/target indices, is closed under every
+     letter, and agrees with `A.tr`/`A.prio` on every row.
+   - Assemble a successful table into an indexed `DPA (Fin stateCount) X` and
+     prove its language equal to the original macro-state DPA by the run/index
+     correspondence.  Compose this with C1 so the *returned finite table* is
+     certified, not just the underlying transition function.
+   - Do not prove a priori termination or a new state bound in this work
+     package.  The success theorem is conditional on closure being reached;
+     insufficient fuel remains an explicit error.
+
+4. **C4 — End-to-end tests and test simplification.**
+   - Add concrete driver regressions covering all three merge choices and all
+     three rule kinds, successful closed-table materialization, exact small
+     transition/priority rows, invalid indices/configurations where applicable,
+     and fuel exhaustion.
+   - Migrate suitable ported fixtures to actual construction + materialization.
+     Use small examples for kernel `decide` table checks; do not introduce
+     `native_decide` for large tables.
+   - Refactor `StrategySanity.lean` to make strategy/dispatch coverage
+     data-driven, remove the tautological per-fixture `DeterministicDPA` field,
+     and replace the indirect `FiniteLanguageDPA` witness by checks on the
+     actual materialized finite DPA where practical.  Share accept/reject
+     witness transfer rather than repeating it per configuration.  Keep custom
+     words that enter meaningful SCC branches.
+   - Preserve the canonical, noncomputable dispatch-selection capstones
+     `dispatch_breakpointRule_selected`,
+     `dispatch_deterministicRule_selected`,
+     `dispatch_rejectingBuffer_standard`, and `dispatch_noOptimization_fallback`.
+     Explicit-setup driver tests do **not** replace those proofs.  Avoid a broad
+     rewrite of the canonical SCC/index proof layer in this work package.
+   - Keep `ExecDemo`/`ModularDemo` as documentation demos; exact executable
+     assertions belong in the regression modules.
+
+5. **C5 — Documentation and final gate.**
+   - Document the typed input/configuration/materialization workflow in
+     `README.md`, including the fuel behavior and the distinction between the
+     computable explicit-setup driver and noncomputable canonical wrappers.
+   - Update this work package with completed items and any precise remaining
+     limitation.  Run `scripts/check-quality.sh` after every milestone and
+     before the final commit.
+
+**Acceptance criteria.**  A user can supply finite NBA tables, an SCC map,
+responsibility assignment, rule kinds, and a merge choice; compute the DPA; and
+materialize every reachable state and every transition/priority row.  Successful
+materialization has a kernel-checked closed-table specification and an indexed
+DPA language theorem.  All existing public capstones remain available, the full
+quality gate is green, and no canonical SCC computation or new determinization
+correctness engine is introduced.
+
 ### WP-UPSTREAM — CSLib contribution (active)
 
 U1–U8 are done: the build is warning-free under the strict CSLib lints, the
@@ -200,7 +300,8 @@ intended surface, so the stricter `--add-public` flattening is not adopted.
   `Classical.propDecidable` attributes and `haveI`/`unusedArguments`
   suppressions are documented in `DEVIATIONS.md`; they are presentation
   exceptions, not soundness assumptions.
-- **Further demos or optimizer features** are out of scope for the theorem.
+- **Further optimizer features** are out of scope for the theorem; the concrete
+  executable driver and its regressions are tracked separately in WP-CONCRETE.
 - **Re-adding a generic modular specialization** (rejecting/empty-store
   admissibility instances or a generic-engine proof of the modular theorem)
   duplicates the direct chain; the reachability sweep above is the reference
