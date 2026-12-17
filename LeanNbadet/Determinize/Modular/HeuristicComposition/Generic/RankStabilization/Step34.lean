@@ -295,7 +295,7 @@ lemma heuristicMlpsiFParent [Fintype Q] (nba : NA.Buchi Q Symbol)
       (hgtop (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hneR))
   have hvalL : (heuristicMlpsiF nba s x dec σs i hstd p hneL).val = σm.grp ⟨aL, haL⟩ :=
     (heuristicMlpsiF_val nba s x dec σs i hstd p hneL).trans
-      (heuristicMlpsiR_val nba s x dec σs i hstd p hneL)
+      (heuristicMergedLeftChildSlot_val nba s x dec σs i hstd p hneL)
   have hvalR : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hneR).val
       = σm.grp ⟨aR, haR⟩ :=
     (heuristicMergedRightChildFinalCompSlot_val nba s x dec σs i hstd p hneR).trans
@@ -874,7 +874,7 @@ lemma heuristicMlpsiFFinalRankGeOfFreshGe [Fintype Q] (nba : NA.Buchi Q Symbol)
       (hgtop (heuristicMlpsiF nba s x dec σs i hstd p hneL))
   have hvalL : (heuristicMlpsiF nba s x dec σs i hstd p hneL).val = σm.grp ⟨aL, haL⟩ :=
     (heuristicMlpsiF_val nba s x dec σs i hstd p hneL).trans
-      (heuristicMlpsiR_val nba s x dec σs i hstd p hneL)
+      (heuristicMergedLeftChildSlot_val nba s x dec σs i hstd p hneL)
   have hfinal_eq : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
       (heuristicMlpsiF nba s x dec σs i hstd p hneL)).val
       = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)

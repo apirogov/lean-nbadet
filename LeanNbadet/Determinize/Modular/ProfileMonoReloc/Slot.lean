@@ -430,11 +430,11 @@ lemma leftChild_survivor_pos (nba : NA.Buchi Q Symbol)
   · exact le_trans hsr (le_of_eq hrankL)
 
 /-- **Merged slot of a weakened left child.**  For a source position `p` whose
-    `Wᵢ`-weakened left child is nonempty, `mlpsiR p` is the merge-spec group
+    `Wᵢ`-weakened left child is nonempty, `mergedLeftChildSlot p` is the merge-spec group
     index of the canonical surviving entry of that child, re-typed at the
-    merged-group arity.  The abbreviation `mlpsi` is historical; the object is
-    the merge group containing the surviving weakened left-child entry. -/
-noncomputable def mlpsiR (nba : NA.Buchi Q Symbol)
+    merged-group arity.  The object is the merge group containing the surviving
+    weakened left-child entry. -/
+noncomputable def mergedLeftChildSlot (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
     (hne : (MComponent.leftChild nba (s.comps i) p x
@@ -463,6 +463,6 @@ noncomputable def mlpsiF (nba : NA.Buchi Q Symbol)
   Fin.cast (finalComp_arity_eq_grpMax nba s x dec σs i
     (Nat.lt_of_le_of_lt (Nat.zero_le _)
       (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).symm
-    (mlpsiR nba s x dec σs i p hne)
+    (mergedLeftChildSlot nba s x dec σs i p hne)
 
 end LeanNbadet.Determinize

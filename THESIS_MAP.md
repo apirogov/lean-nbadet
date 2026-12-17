@@ -449,7 +449,7 @@ line in `preliminaries.tex`.
   `opt:273–276`.  `GoodPieces` is thesis-grounded, matching the good set of
   `def:dpanbadefs` and `lem:goodpieces` (`det:1691–1874`).  The historical
   declaration abbreviations `mergedRightChildSlot`/`mergedRightChildFinalCompSlot`/`mergedRightChildSlotOrDefault` and
-  `mlpsiR`/`mlpsiF` (and their `heuristic*` versions) name the merge-spec
+  `mergedLeftChildSlot`/`mlpsiF` (and their `heuristic*` versions) name the merge-spec
   groups containing the surviving weakened right- and left-child entries; their
   defining docstrings state this directly.  `TailSound`/`TailComplete` name the
   eventual soundness and completeness transfer conditions after a fixed start

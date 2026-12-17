@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Modular.DirectProof.ProfileMono
 /-!
 # Direct modular left-child profile machinery
 
-The generalized left-child group machinery (`mlpsiF`, `mlpsiR`): survivor and
+The generalized left-child group machinery (`mlpsiF`, `mergedLeftChildSlot`): survivor and
 rank/group facts, rank-profile monotonicity across the left seam and parent
 cases, and the left-visit strict profile decrease used by the direct modular
 analysis.
@@ -40,28 +40,28 @@ The right-child group map (`mergedRightChildSlot`/`mergedRightChildFinalCompSlot
 in the right-child slot `1 + 2p`.  The left-child `≥k` seam needs the analogous
 merge group over the **left** slot `2p` (which may be nonempty even when the
 right child is empty).  This section ports the witness/rank/subset facts to the
-left slot (`mlpsiR`/`mlpsiF`). -/
+left slot (`mergedLeftChildSlot`/`mlpsiF`). -/
 
-/-- The merge-spec group value of `mlpsiR`. -/
-lemma mlpsiR_val (nba : NA.Buchi Q Symbol)
+/-- The merge-spec group value of `mergedLeftChildSlot`. -/
+lemma mergedLeftChildSlot_val (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
     (hne : (MComponent.leftChild nba (s.comps i) p x
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
-    (mlpsiR nba s x dec σs i p hne : ℕ)
+    (mergedLeftChildSlot nba s x dec σs i p hne : ℕ)
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
           (Nat.lt_of_le_of_lt (Nat.zero_le _)
             (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp
         ⟨(leftChild_survivor_pos nba s x dec i p hne).choose,
           (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose⟩ := rfl
 
-/-- The value of `mlpsiF` is the merge-spec group value of `mlpsiR`. -/
+/-- The value of `mlpsiF` is the merge-spec group value of `mergedLeftChildSlot`. -/
 @[simp] lemma mlpsiF_val (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
     (hne : (MComponent.leftChild nba (s.comps i) p x
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
-    (mlpsiF nba s x dec σs i p hne).val = (mlpsiR nba s x dec σs i p hne).val := rfl
+    (mlpsiF nba s x dec σs i p hne).val = (mergedLeftChildSlot nba s x dec σs i p hne).val := rfl
 
 /-- **The weakened left child lies in the `mlpsiF` group.** -/
 lemma mlpsiF_subset (nba : NA.Buchi Q Symbol)
@@ -78,7 +78,7 @@ lemma mlpsiF_subset (nba : NA.Buchi Q Symbol)
   set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
   set g0 : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-      (mGreen nba s x dec) hm).grpMax + 1) := mlpsiR nba s x dec σs i p hne with hg0
+      (mGreen nba s x dec) hm).grpMax + 1) := mergedLeftChildSlot nba s x dec σs i p hne with hg0
   have hq_slice : q ∈ ((mPruneOf nba s x dec i).slice[hsp.choose]'
       hsp.choose_spec.choose).s := by
     rw [hsp.choose_spec.choose_spec.1]
@@ -87,7 +87,7 @@ lemma mlpsiF_subset (nba : NA.Buchi Q Symbol)
       (mGreen nba s x dec) hm).grp
         ⟨hsp.choose, hsp.choose_spec.choose⟩ = (g0 : ℕ) := by
     rw [hg0]
-    exact (mlpsiR_val nba s x dec σs i p hne).symm
+    exact (mergedLeftChildSlot_val nba s x dec σs i p hne).symm
   have hq_me : q ∈ (mergedEntry (mPruneOf nba s x dec i).slice
       (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
         (mGreen nba s x dec) hm) g0).s :=
@@ -252,7 +252,7 @@ lemma mlpsiF_rank_ge (nba : NA.Buchi Q Symbol)
   have hu_val : (mlpsiF nba s x dec σs i p hne).val
       = σm.grp ⟨(leftChild_survivor_pos nba s x dec i p hne).choose, haL_lt⟩ :=
     (mlpsiF_val nba s x dec σs i p hne).trans
-      (mlpsiR_val nba s x dec σs i p hne)
+      (mergedLeftChildSlot_val nba s x dec σs i p hne)
   have hmem : ∀ i' : Fin (mPruneOf nba s x dec i).slice.length,
       σm.grp i' = (mlpsiF nba s x dec σs i p hne).val →
       k ≤ ((mPruneOf nba s x dec i).slice[i']'i'.isLt).r := by
@@ -315,7 +315,7 @@ lemma mlpsiF_slot_eq (nba : NA.Buchi Q Symbol)
       < (mPruneOf nba s x dec i).slice.length := by
     rw [← hcnt]; exact ha
   rw [mlpsiF_val]
-  rw [mlpsiR_val]
+  rw [mergedLeftChildSlot_val]
   unfold mergeSlotMapω
   rw [dite_eq_left hcnt_len]
   apply congrArg σm.grp
@@ -414,7 +414,7 @@ lemma mlpsiF_rank_le_rank (nba : NA.Buchi Q Symbol)
   set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) haL_lt with hhm
   set g0 : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-      (mGreen nba s x dec) hm).grpMax + 1) := mlpsiR nba s x dec σs i p hne with hg0
+      (mGreen nba s x dec) hm).grpMax + 1) := mergedLeftChildSlot nba s x dec σs i p hne with hg0
   have hgetidx : ((mlpsiF nba s x dec σs i p hne
         : Fin (mergedSlices nba s x dec σs i).length))
       = (⟨(g0 : ℕ), by
@@ -427,17 +427,17 @@ lemma mlpsiF_rank_le_rank (nba : NA.Buchi Q Symbol)
   calc rankShift (allRanks nba s x dec σs)
         (mergedEntry (mPruneOf nba s x dec i).slice
           (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-            (mGreen nba s x dec) hm) (mlpsiR nba s x dec σs i p hne)).r
+            (mGreen nba s x dec) hm) (mergedLeftChildSlot nba s x dec σs i p hne)).r
       ≤ (mergedEntry (mPruneOf nba s x dec i).slice
           (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-            (mGreen nba s x dec) hm) (mlpsiR nba s x dec σs i p hne)).r :=
+            (mGreen nba s x dec) hm) (mergedLeftChildSlot nba s x dec σs i p hne)).r :=
         rankShift_allRanks_le nba s x dec σs _
     _ ≤ ((mPruneOf nba s x dec i).slice[aL]'haL_lt).r :=
         mergedEntry_rank_le_of_grp'
           (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
             (mGreen nba s x dec) hm)
-          ⟨aL, haL_lt⟩ (mlpsiR nba s x dec σs i p hne)
-          (mlpsiR_val nba s x dec σs i p hne).symm
+          ⟨aL, haL_lt⟩ (mergedLeftChildSlot nba s x dec σs i p hne)
+          (mergedLeftChildSlot_val nba s x dec σs i p hne).symm
     _ ≤ ((s.comps i).rank p : ℕ) := hpr_le
 
 /-- **Left-child `≥k` seam, root branch:** if `p` is a rank-tree root, `c.rank p
@@ -553,7 +553,7 @@ lemma mlpsiF_lt_mergedRightChildSlotOrDefault_of_parent (nba : NA.Buchi Q Symbol
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(leftChild_survivor_pos nba s x dec i p hneP).choose, haP⟩ := by
     exact (mlpsiF_val nba s x dec σs i p hneP).trans
-      (mlpsiR_val nba s x dec σs i p hneP)
+      (mergedLeftChildSlot_val nba s x dec σs i p hneP)
   have hvalQ : (mergedRightChildFinalCompSlot nba s x dec σs i q hneQ).val
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ := by
@@ -758,7 +758,7 @@ lemma mlpsiF_min_window (nba : NA.Buchi Q Symbol)
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(leftChild_survivor_pos nba s x dec i p hneP).choose, haP⟩ :=
     (mlpsiF_val nba s x dec σs i p hneP).trans
-      (mlpsiR_val nba s x dec σs i p hneP)
+      (mergedLeftChildSlot_val nba s x dec σs i p hneP)
   have hwJlen : ((ps.take Jp).filter (·.s.Nonempty)).length
       < (mPruneOf nba s x dec i).slice.length := hcntP ▸ haP
   have hwQlen : ((ps.take Jq).filter (·.s.Nonempty)).length
@@ -1162,7 +1162,7 @@ lemma mlpsiF_rank_ge_of_pool (nba : NA.Buchi Q Symbol)
   have hu_val : (mlpsiF nba s x dec σs i p hne).val
       = σm.grp ⟨(leftChild_survivor_pos nba s x dec i p hne).choose, haL_lt⟩ :=
     (mlpsiF_val nba s x dec σs i p hne).trans
-      (mlpsiR_val nba s x dec σs i p hne)
+      (mergedLeftChildSlot_val nba s x dec σs i p hne)
   have hmem : ∀ i' : Fin (mPruneOf nba s x dec i).slice.length,
       σm.grp i' = (mlpsiF nba s x dec σs i p hne).val →
       k ≤ ((mPruneOf nba s x dec i).slice[i']'i'.isLt).r := by
@@ -1368,7 +1368,7 @@ lemma mlpsiF_lt_mergedRightChildSlotOrDefault_of_le (nba : NA.Buchi Q Symbol)
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(leftChild_survivor_pos nba s x dec i p hneP).choose, haP⟩ := by
     exact (mlpsiF_val nba s x dec σs i p hneP).trans
-      (mlpsiR_val nba s x dec σs i p hneP)
+      (mergedLeftChildSlot_val nba s x dec σs i p hneP)
   have hvalQ : (mergedRightChildFinalCompSlot nba s x dec σs i q hneQ).val
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ := by
