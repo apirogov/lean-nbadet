@@ -58,8 +58,8 @@ theorem completenessCondition_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega
   have hkAt : ∀ (t : ℕ), t0 ≤ t →
-      ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-        (((mState nba σ σs w t).comps i).rank p).val = r :=
+      ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+        (((runMacroState nba σ σs w t).comps i).rank p).val = r :=
     fun t ht => (hreg.1 t ht).2.2.2.2.2.1
   let ckLen : (t : ℕ) → 0 < t → t0 ≤ t → ℕ :=
     fun t ht0 ht => (mGoodpieces nba σ σs w i hreg ht0 ht (hkAt t ht)).choose
@@ -115,7 +115,7 @@ theorem completenessCondition_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ
     · rw [hG0]; exact hne
     · rw [hGsucc jj']
       exact mGoodSet_nonempty nba σ σs (ambientDec Q) w (ts jj') i r _
-        (fun jj2 => mState_comps_sets_nonempty nba σ σs w i (ts jj') (ts_pos jj') jj2)
+        (fun jj2 => runMacroState_comps_sets_nonempty nba σ σs w i (ts jj') (ts_pos jj') jj2)
   have : Finite Q := Finite.of_fintype Q
   have hSfin : ∀ jj, (G jj).Finite := fun jj => (G jj).toFinite
   have hR : ∀ jj q', q' ∈ G (jj + 1) → ∃ p ∈ G jj, RR jj p q' := by

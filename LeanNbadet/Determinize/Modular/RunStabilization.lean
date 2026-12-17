@@ -34,17 +34,17 @@ theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q
     ∃ t0, mRunStabilization nba σ σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
-      2 * r + 2 ≤ mPrio nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+      2 * r + 2 ≤ mPrio nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) :=
     eventually_two_mul_add_two_le_of_forall_lt_not_frequently
-      (fun n => mPrio nba (mState nba σ σs w n) (w n) (ambientDec Q)) hT.2.2.2.2.2
+      (fun n => mPrio nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)) hT.2.2.2.2.2
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hprio_ge.and hT.2.2.1)
   obtain ⟨n0, hn0_green, hn0_ge⟩ :=
     (hT.2.2.2.1.and_eventually (Filter.eventually_atTop.2 ⟨max N 1, fun n hn => hn⟩)).exists
   have hn0N : N ≤ n0 := le_trans (le_max_left N 1) hn0_ge
   have hn0_1 : 1 ≤ n0 := le_trans (le_max_right N 1) hn0_ge
-  have hex_base : ∃ p : Fin ((mState nba σ σs w (n0 + 1)).comps i).arity,
-      (((mState nba σ σs w (n0 + 1)).comps i).rank p).val = r := by
-    let s := mState nba σ σs w n0
+  have hex_base : ∃ p : Fin ((runMacroState nba σ σs w (n0 + 1)).comps i).arity,
+      (((runMacroState nba σ σs w (n0 + 1)).comps i).rank p).val = r := by
+    let s := runMacroState nba σ σs w n0
     let x := w n0
     have hk_le : r ≤ dominantRank nba s x (ambientDec Q) :=
       le_dominantRank_of_mPrio_ge nba s x (ambientDec Q) (hN n0 hn0N).1
@@ -68,61 +68,61 @@ theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q
       rw [hsl_eq]; exact he_r
     have hres := finalComp_exists_rank_of_slice nba σ σs (ambientDec Q) s x i hm
       hk_le hfrozen slF hsl_r
-    simpa only [s, x, mState, mRun_succ, mTransition] using hres
-  have hex : ∀ d, ∃ p : Fin ((mState nba σ σs w ((n0 + 1) + d)).comps i).arity,
-      (((mState nba σ σs w ((n0 + 1) + d)).comps i).rank p).val = r := by
+    simpa only [s, x, runMacroState, mRun_succ, mTransition] using hres
+  have hex : ∀ d, ∃ p : Fin ((runMacroState nba σ σs w ((n0 + 1) + d)).comps i).arity,
+      (((runMacroState nba σ σs w ((n0 + 1) + d)).comps i).rank p).val = r := by
     intro d
     induction d with
     | zero => simpa using hex_base
     | succ d ih =>
       have hN' : N ≤ (n0 + 1) + d := le_trans hn0N (by omega)
       have hNd := hN ((n0 + 1) + d) hN'
-      have hk_le : r ≤ dominantRank nba (mState nba σ σs w ((n0 + 1) + d))
+      have hk_le : r ≤ dominantRank nba (runMacroState nba σ σs w ((n0 + 1) + d))
           (w ((n0 + 1) + d)) (ambientDec Q) :=
         le_dominantRank_of_mPrio_ge nba _ _ (ambientDec Q) hNd.1
-      have hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w ((n0 + 1) + d))
+      have hno : ∀ v < r, v ∉ mEvents nba (runMacroState nba σ σs w ((n0 + 1) + d))
           (w ((n0 + 1) + d)) (ambientDec Q) := by
         intro v hv hmem
         exact absurd (dominantRank_le_of_mem_events nba _ _ (ambientDec Q) hmem) (by omega)
       have ⟨p, hp⟩ := ih
-      have hrB : r < (mState nba σ σs w ((n0 + 1) + d)).stepPool + σ.m := by
-        have h1 : r < (mState nba σ σs w ((n0 + 1) + d)).poolSize := by
-          rw [← hp]; exact (((mState nba σ σs w ((n0 + 1) + d)).comps i).rank p).isLt
-        have h2 : (mState nba σ σs w ((n0 + 1) + d)).poolSize
-            ≤ (mState nba σ σs w ((n0 + 1) + d)).stepPool := by
+      have hrB : r < (runMacroState nba σ σs w ((n0 + 1) + d)).stepPool + σ.m := by
+        have h1 : r < (runMacroState nba σ σs w ((n0 + 1) + d)).poolSize := by
+          rw [← hp]; exact (((runMacroState nba σ σs w ((n0 + 1) + d)).comps i).rank p).isLt
+        have h2 : (runMacroState nba σ σs w ((n0 + 1) + d)).poolSize
+            ≤ (runMacroState nba σ σs w ((n0 + 1) + d)).stepPool := by
           rw [MacroState.stepPool]; omega
-        have h3 : (mState nba σ σs w ((n0 + 1) + d)).stepPool
-            < (mState nba σ σs w ((n0 + 1) + d)).stepPool + σ.m := by
+        have h3 : (runMacroState nba σ σs w ((n0 + 1) + d)).stepPool
+            < (runMacroState nba σ σs w ((n0 + 1) + d)).stepPool + σ.m := by
           have := i.isLt; omega
         omega
       have hfrozen := rankShift_allRanks_eq_of_no_events nba σ σs w (n := (n0 + 1) + d)
         (by omega) hrB hk_le hno
       have hstep := exists_comp_rank_succ nba σ σs (ambientDec Q)
-        (mState nba σ σs w ((n0 + 1) + d)) (w ((n0 + 1) + d)) i ih hNd.2 hk_le hfrozen
+        (runMacroState nba σ σs w ((n0 + 1) + d)) (w ((n0 + 1) + d)) i ih hNd.2 hk_le hfrozen
       rw [show (n0 + 1) + (d + 1) = (n0 + 1) + d + 1 from by omega]
-      simpa only [mState, mRun_succ, mTransition] using hstep
+      simpa only [runMacroState, mRun_succ, mTransition] using hstep
   have hper : ∀ n, n0 + 1 ≤ n → mRunStabilizationStep nba σ σs w r n i := by
     intro n hn
     have hidx : (n0 + 1) + (n - (n0 + 1)) = n := by omega
     have hNd := hN n (le_trans hn0N (by omega))
-    have hk_le : r ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+    have hk_le : r ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) :=
       le_dominantRank_of_mPrio_ge nba _ _ (ambientDec Q) hNd.1
-    have hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
+    have hno : ∀ v < r, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) := by
       intro v hv hmem
       exact absurd (dominantRank_le_of_mem_events nba _ _ (ambientDec Q) hmem) (by omega)
     obtain ⟨p, hp⟩ := hidx ▸ hex (n - (n0 + 1))
-    have hpool : r < (mState nba σ σs w n).poolSize := by
-      rw [← hp]; exact (((mState nba σ σs w n).comps i).rank p).isLt
-    have hrB : r < (mState nba σ σs w n).stepPool + σ.m := by
-      have h2 : (mState nba σ σs w n).poolSize ≤ (mState nba σ σs w n).stepPool := by
+    have hpool : r < (runMacroState nba σ σs w n).poolSize := by
+      rw [← hp]; exact (((runMacroState nba σ σs w n).comps i).rank p).isLt
+    have hrB : r < (runMacroState nba σ σs w n).stepPool + σ.m := by
+      have h2 : (runMacroState nba σ σs w n).poolSize ≤ (runMacroState nba σ σs w n).stepPool := by
         rw [MacroState.stepPool]; omega
       have := i.isLt; omega
     have hfrozen := rankShift_allRanks_eq_of_no_events nba σ σs w (n := n)
       (by omega) hrB hk_le hno
     refine ⟨hk_le, le_of_lt hpool, hno, hNd.2, hfrozen, ⟨p, hp⟩, ?_⟩
-    rw [show (mStep nba (mState nba σ σs w n) (w n)).poolSize
-        = (mState nba σ σs w n).stepPool from rfl]
-    have h2 : (mState nba σ σs w n).poolSize ≤ (mState nba σ σs w n).stepPool := by
+    rw [show (mStep nba (runMacroState nba σ σs w n) (w n)).poolSize
+        = (runMacroState nba σ σs w n).stepPool from rfl]
+    have h2 : (runMacroState nba σ σs w n).poolSize ≤ (runMacroState nba σ σs w n).stepPool := by
       rw [MacroState.stepPool]; omega
     omega
   exact ⟨n0 + 1, hper, hT.2.2.2.1⟩

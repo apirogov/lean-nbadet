@@ -34,8 +34,8 @@ run segment from some state of `mGoodSet` at time `t`. -/
 theorem mGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin σ.m)
     (hreg : mRunStabilization nba σ σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
-    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-      (((mState nba σ σs w t).comps i).rank p).val = k) :
+    (hk_t : ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+      (((runMacroState nba σ σs w t).comps i).rank p).val = k) :
     ∃ S, 0 < S ∧
       ∀ q ∈ mGoodSet nba σ σs (ambientDec Q) w (t + S) i k
           ((hreg.1 (t + S) (by omega)).2.2.2.2.2.1),

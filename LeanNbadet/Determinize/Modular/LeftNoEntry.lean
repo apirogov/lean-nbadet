@@ -146,32 +146,32 @@ lemma mReloc_leftChild_subset_acceptN (nba : NA.Buchi Q Symbol) (σ : ModularSet
 /-- **Left-side no-entry** (thesis det:1878–1898, fixed tuple). -/
 theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (_hk_pool : k ≤ (mState nba σ σs w t).poolSize)
-    (_hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hnred : k ∉ (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
-    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-      (((mState nba σ σs w t).comps i).rank p).val = k)
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (_hk_pool : k ≤ (runMacroState nba σ σs w t).poolSize)
+    (_hno : ∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (hnred : k ∉ (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).red)
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (hk_t : ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+      (((runMacroState nba σ σs w t).comps i).rank p).val = k)
     (hk_t1 : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
     {l : ℕ} (hl : mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l)
-    (j : Fin ((mState nba σ σs w t).comps i).arity) (hjle : (j : ℕ) ≤ l)
-    {q : Q} (hq : q ∈ ((mState nba σ σs w t).comps i).reducedSucc nba j (w t))
-    (j' : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
-    (hqj' : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j')
+    (j : Fin ((runMacroState nba σ σs w t).comps i).arity) (hjle : (j : ℕ) ≤ l)
+    {q : Q} (hq : q ∈ ((runMacroState nba σ σs w t).comps i).reducedSucc nba j (w t))
+    (j' : Fin (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hqj' : q ∈ (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j')
     (hreg1 : ∀ n ≥ t + 1,
-      k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
-      ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
+      k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)
+      ∧ k ≤ (runMacroState nba σ σs w n).poolSize
+      ∧ (∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen1 : ∃ᶠ n in atTop,
-      k ∈ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green) :
+      k ∈ (pruneTuple nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) i).green) :
     ∃ l', mGoodLeft nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
       ∧ (j' : ℕ) ≤ l' := by
   classical
   let : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
-  let s : MacroState Q σ := mState nba σ σs w t
+  let s : MacroState Q σ := runMacroState nba σ σs w t
   let x : Symbol := w t
   let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
   have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
@@ -215,8 +215,8 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hl_bad : mBadFromSameN nba σ σs (ambientDec Q) w t i l :=
     mGoodLeft_bad nba σ σs (ambientDec Q) w t i k hk_t hl
   obtain ⟨v, xx, hv, h0, hx, jj, hj, hj0, hedge, hnm⟩ := hl_bad
-  have hv_eq : v = fun r => mState nba σ σs w (t + r) :=
-    funext (fun r => by simpa [mState] using h0 r)
+  have hv_eq : v = fun r => runMacroState nba σ σs w (t + r) :=
+    funext (fun r => by simpa [runMacroState] using h0 r)
   have hx_eq : xx = fun r => w (t + r) := funext hx
   subst hv_eq
   subst hx_eq
@@ -224,16 +224,16 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hjle' : (j : ℕ) ≤ jj 0 := hj0'.symm ▸ hjle
   have hl_lt : jj 0 < (s.comps i).arity := by
     have h3 := mGoodLeft_lt nba σ σs (ambientDec Q) w t i k hk_t hl
-    have h4 : l < ((mState nba σ σs w t).comps i).arity :=
+    have h4 : l < ((runMacroState nba σ σs w t).comps i).arity :=
       lt_trans h3 (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t).isLt
-    have h5 : jj 0 < ((mState nba σ σs w t).comps i).arity := by rw [hj0']; exact h4
+    have h5 : jj 0 < ((runMacroState nba σ σs w t).comps i).arity := by rw [hj0']; exact h4
     simpa only [s] using h5
   obtain ⟨q_l, hq_l_red, hq_l_fc, hq_l_na⟩ :=
-    exists_nacc_specN nba σ σs (ambientDec Q) (mState nba σ σs w (t + 0)) (w (t + 0))
+    exists_nacc_specN nba σ σs (ambientDec Q) (runMacroState nba σ σs w (t + 0)) (w (t + 0))
       i (jj 0) (hj 0) i (jj 1) (hj 1) (by simpa using hedge 0) (by simpa using hnm 0)
   have hq_l_red_l : q_l ∈ (s.comps i).reducedSucc nba ⟨jj 0, hl_lt⟩ (w t) := hq_l_red
   have hq_l_prt : q_l ∈ σ.prt i :=
-    finalComp_sets_subset_prt nba σ σs (mState nba σ σs w t) (w t) (ambientDec Q)
+    finalComp_sets_subset_prt nba σ σs (runMacroState nba σ σs w t) (w t) (ambientDec Q)
       i (⟨jj 1, hj 1⟩) hq_l_fc
   obtain ⟨pE_l, hpE_l, u_l, hpE_l_eq, hq_l_slot, huset_l⟩ :=
     mChildSlot nba σ (ambientDec Q) s x i ⟨jj 0, hl_lt⟩ hq_l_prt hq_l_red_l
@@ -301,10 +301,10 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       rw [hmr]
     rw [h1, h2]; exact sp.mono u_l kSlot hu_l_le_k
   have htail : mBadFromSameN nba σ σs (ambientDec Q) w (t + 1) i (jj 1) := by
-    refine ⟨fun r => mState nba σ σs w (t + (r + 1)), fun r => w (t + (r + 1)),
+    refine ⟨fun r => runMacroState nba σ σs w (t + (r + 1)), fun r => w (t + (r + 1)),
       fun r => rfl, fun r => ?_, fun r => ?_, fun r => jj (r + 1), fun r => hj (r + 1),
       rfl, ?_, ?_⟩
-    · exact congrArg (fun n => mState nba σ σs w n) (by omega)
+    · exact congrArg (fun n => runMacroState nba σ σs w n) (by omega)
     · exact congrArg w (by omega)
     · intro r; exact hedge (r + 1)
     · intro r; exact hnm (r + 1)
@@ -319,12 +319,12 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact ⟨l', hl', le_trans hj'_le_j1 hle⟩
   · exfalso
     have hj1eq : (jj 1 : ℕ) = (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ) := by omega
-    have hj0rank : (((mState nba σ σs w (t + 1)).comps i).rank ⟨jj 1, hj 1⟩).val = k := by
+    have hj0rank : (((runMacroState nba σ σs w (t + 1)).comps i).rank ⟨jj 1, hj 1⟩).val = k := by
       have hspec := mRankIdx_spec nba σ σs (ambientDec Q) w (t + 1) i k hk_t1
-      have hfin : (⟨jj 1, hj 1⟩ : Fin ((mState nba σ σs w (t + 1)).comps i).arity)
+      have hfin : (⟨jj 1, hj 1⟩ : Fin ((runMacroState nba σ σs w (t + 1)).comps i).arity)
           = mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 := by
         apply Fin.ext; simpa using hj1eq
-      rw [hfin]; simpa only [mState] using hspec
+      rw [hfin]; simpa only [runMacroState] using hspec
     exact not_mBadFromSameN_of_rank_eq_k nba σ σs w (by omega) i hreg1 hgreen1
       (jj 1) (hj 1) hj0rank htail
 
@@ -334,21 +334,23 @@ below `grpMax` (i.e. it is not the last merge group). -/
 lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
-    (hm : 0 < (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
-    (kSlot : Fin (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hslot : ((pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hm : 0 < (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.get
+        kSlot).r = k)
     (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
-    (hlt : kSlot < ⟨(pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length - 1,
+    (hlt : kSlot < ⟨(pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q)
+        i).slice.length - 1,
       by have := hm; omega⟩) :
     (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ)
-      < (σs.choose (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
-          (dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-          (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
+      < (σs.choose (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice
+          (dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+          (mGreen nba (runMacroState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
   classical
-  let s : MacroState Q σ := mState nba σ σs w t
+  let s : MacroState Q σ := runMacroState nba σ σs w t
   let x : Symbol := w t
   let sp := σs.choose (pruneTuple nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
       Q))
@@ -423,22 +425,23 @@ lemma mKSlot_lt_last_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
 lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
-    (hm : 0 < (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
-    (kSlot : Fin (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hslot : ((pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hm : 0 < (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.get
+        kSlot).r = k)
     (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
-    (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
-    (hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
-      (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty) :
+    (hklt : k < (mStep nba (runMacroState nba σ σs w t) (w t)).poolSize + i)
+    (hne : (Relocate.Snew σ (mStep nba (runMacroState nba σ σs w t) (w t)).comps
+      (nba.setImage (runMacroState nba σ σs w t).buffer (w t)) i).Nonempty) :
     (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ)
-      < (σs.choose (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
-          (dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-          (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax :=
+      < (σs.choose (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice
+          (dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+          (mGreen nba (runMacroState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax :=
   mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk_le hfrozen kSlot hslot hk'
-    (mKSlot_lt_last_of_Snew_hne nba σ (mState nba σ σs w t) (w t) i kSlot hslot hklt hne)
+    (mKSlot_lt_last_of_Snew_hne nba σ (runMacroState nba σ σs w t) (w t) i kSlot hslot hklt hne)
 
 /-- **A state of `S_new` lies in the last merge group.**  If `S_new` is
 nonempty, it is the last slice entry, hence its merge group is `grpMax`; so any
@@ -446,19 +449,19 @@ nonempty, it is the last slice entry, hence its merge group is `grpMax`; so any
 lemma mSnew_mem_implies_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t : ℕ}
     (i : Fin σ.m)
-    (hm : 0 < (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
-      (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty)
+    (hm : 0 < (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hne : (Relocate.Snew σ (mStep nba (runMacroState nba σ σs w t) (w t)).comps
+      (nba.setImage (runMacroState nba σ σs w t).buffer (w t)) i).Nonempty)
     {q : Q}
-    (hqSnew : q ∈ Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
-      (nba.setImage (mState nba σ σs w t).buffer (w t)) i)
-    (j : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
-    (hqj : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
-    (j : ℕ) = (σs.choose (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
-        (dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-        (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
+    (hqSnew : q ∈ Relocate.Snew σ (mStep nba (runMacroState nba σ σs w t) (w t)).comps
+      (nba.setImage (runMacroState nba σ σs w t).buffer (w t)) i)
+    (j : Fin (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hqj : q ∈ (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
+    (j : ℕ) = (σs.choose (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice
+        (dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+        (mGreen nba (runMacroState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
   classical
-  let s : MacroState Q σ := mState nba σ σs w t
+  let s : MacroState Q σ := runMacroState nba σ σs w t
   let x : Symbol := w t
   let sp := σs.choose (pruneTuple nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
       Q))
@@ -519,23 +522,24 @@ and `mRankIdx < grpMax` when `S_new` is nonempty. -/
 lemma mGoodSet_not_Snew [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
-    (hm : 0 < (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
-    (kSlot : Fin (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hslot : ((pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
+    (hm : 0 < (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (kSlot : Fin (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
+    (hslot : ((pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.get
+        kSlot).r = k)
     (hk' : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
-    (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
-    (j : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
+    (hklt : k < (mStep nba (runMacroState nba σ σs w t) (w t)).poolSize + i)
+    (j : Fin (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
     (hj : (j : ℕ) ≤ (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ))
     {q : Q}
-    (hqj : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
-    q ∉ Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
-      (nba.setImage (mState nba σ σs w t).buffer (w t)) i := by
+    (hqj : q ∈ (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
+    q ∉ Relocate.Snew σ (mStep nba (runMacroState nba σ σs w t) (w t)).comps
+      (nba.setImage (runMacroState nba σ σs w t).buffer (w t)) i := by
   intro hqSnew
-  have hne : (Relocate.Snew σ (mStep nba (mState nba σ σs w t) (w t)).comps
-      (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty := ⟨q, hqSnew⟩
+  have hne : (Relocate.Snew σ (mStep nba (runMacroState nba σ σs w t) (w t)).comps
+      (nba.setImage (runMacroState nba σ σs w t).buffer (w t)) i).Nonempty := ⟨q, hqSnew⟩
   have hgrp := mSnew_mem_implies_grpMax nba σ σs w i hm hne hqSnew j hqj
   have hlt := mRankIdx_lt_grpMax_of_Snew_hne nba σ σs w i hm hk_le hfrozen kSlot hslot hk' hklt hne
   omega

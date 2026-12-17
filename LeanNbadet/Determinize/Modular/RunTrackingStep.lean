@@ -41,19 +41,19 @@ lemma finalComp_sets_subset_prt [Fintype Q] (nba : NA.Buchi Q Symbol)
 lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
-    (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
-    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
+    (hk_pool : k ≤ (runMacroState nba σ σs w n).poolSize)
+    (hno : ∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
     (i : Fin σ.m)
-    (j : Fin ((mState nba σ σs w n).comps i).arity)
-    (hj : (((mState nba σ σs w n).comps i).rank j).val = k)
-    (q : Q) (hqr : q ∈ MComponent.rightChild nba ((mState nba σ σs w n).comps i) j (w n))
-    (j' : Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
-    (hqj' : q ∈ (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).sets j') :
-    ((finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).rank j').val = k := by
+    (j : Fin ((runMacroState nba σ σs w n).comps i).arity)
+    (hj : (((runMacroState nba σ σs w n).comps i).rank j).val = k)
+    (q : Q) (hqr : q ∈ MComponent.rightChild nba ((runMacroState nba σ σs w n).comps i) j (w n))
+    (j' : Fin (finalComp nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
+    (hqj' : q ∈ (finalComp nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs i).sets j') :
+    ((finalComp nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs i).rank j').val = k := by
   classical
-  let s : MacroState Q σ := mState nba σ σs w n
+  let s : MacroState Q σ := runMacroState nba σ σs w n
   let x : Symbol := w n
   have hk_le' : k ≤ dominantRank nba s x (ambientDec Q) := hk_le
   have hno' : ∀ v < k, v ∉ mEvents nba s x (ambientDec Q) := hno
@@ -163,75 +163,75 @@ level and keeps `k` from being green.  Together the two halves are the thesis
 lemma dominantRank_runTrackingStep_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
-    (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
-    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
+    (hk_pool : k ≤ (runMacroState nba σ σs w n).poolSize)
+    (hno : ∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
     (i : Fin σ.m)
-    (j : Fin ((mState nba σ σs w n).comps i).arity)
-    (hj : (((mState nba σ σs w n).comps i).rank j).val = k)
+    (j : Fin ((runMacroState nba σ σs w n).comps i).arity)
+    (hj : (((runMacroState nba σ σs w n).comps i).rank j).val = k)
     (q : Q)
-    (hqr : q ∈ MComponent.rightChild nba ((mState nba σ σs w n).comps i) j (w n))
-    (j' : Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
-    (hqj' : q ∈ (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).sets j') :
-    ((finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).rank j').val = k
-    ∧ k ∉ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green := by
+    (hqr : q ∈ MComponent.rightChild nba ((runMacroState nba σ σs w n).comps i) j (w n))
+    (j' : Fin (finalComp nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
+    (hqj' : q ∈ (finalComp nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs i).sets j') :
+    ((finalComp nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs i).rank j').val = k
+    ∧ k ∉ (pruneTuple nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) i).green := by
   have hqprt : q ∈ σ.prt i :=
-    finalComp_sets_subset_prt nba σ σs (mState nba σ σs w n) (w n) (ambientDec Q) i j' hqj'
+    finalComp_sets_subset_prt nba σ σs (runMacroState nba σ σs w n) (w n) (ambientDec Q) i j' hqj'
   refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk_le hfrozen hk_pool hno i j hj
     q hqr j' hqj', ?_⟩
   rw [← hj]
-  exact pruneTuple_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
+  exact pruneTuple_not_green_of_rightChild_nonempty nba σ (runMacroState nba σ σs w n) (w n)
     (ambientDec Q) i j hqr hqprt
 
 /-- **Nat-indexed `not_badFrom`:** a rank-`k` node starts no Nat-indexed
 same-tuple bad path.  We substitute `v`/`x` by their canonical values
 (`funext` of `h0`/`hx` + `subst`), so `v s`/`x s` are definitionally
-`mState (t₀+s)`/`w (t₀+s)` and no `Fin` transport is needed. -/
+`runMacroState (t₀+s)`/`w (t₀+s)` and no `Fin` transport is needed. -/
 lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin σ.m)
     (hreg : ∀ n ≥ t0,
-      k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
-      ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
+      k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)
+      ∧ k ≤ (runMacroState nba σ σs w n).poolSize
+      ∧ (∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen : ∃ᶠ n in atTop,
-      k ∈ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
-    (j0 : ℕ) (hj0 : j0 < ((mState nba σ σs w t0).comps i).arity)
-    (hj0rank : (((mState nba σ σs w t0).comps i).rank ⟨j0, hj0⟩).val = k) :
+      k ∈ (pruneTuple nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) i).green)
+    (j0 : ℕ) (hj0 : j0 < ((runMacroState nba σ σs w t0).comps i).arity)
+    (hj0rank : (((runMacroState nba σ σs w t0).comps i).rank ⟨j0, hj0⟩).val = k) :
     ¬ mBadFromSameN nba σ σs (ambientDec Q) w t0 i j0 := by
   classical
   rintro ⟨v, x, hv, h0, hx, j, hj, hj0eq, hedge, hnm⟩
-  have hv_eq : v = fun s => mState nba σ σs w (t0 + s) :=
-    funext (fun s => by simpa [mState] using h0 s)
+  have hv_eq : v = fun s => runMacroState nba σ σs w (t0 + s) :=
+    funext (fun s => by simpa [runMacroState] using h0 s)
   have hx_eq : x = fun s => w (t0 + s) := funext hx
   subst hv_eq
   subst hx_eq
   subst hj0eq
-  have hrank : ∀ s, (((mState nba σ σs w (t0 + s)).comps i).rank ⟨j s, hj s⟩).val = k := by
+  have hrank : ∀ s, (((runMacroState nba σ σs w (t0 + s)).comps i).rank ⟨j s, hj s⟩).val = k := by
     intro s
     induction s with
     | zero => simpa using hj0rank
     | succ s ih =>
       obtain ⟨q, hqred, hqfc, hqna⟩ :=
-        exists_nacc_specN nba σ σs (ambientDec Q) (mState nba σ σs w (t0 + s))
+        exists_nacc_specN nba σ σs (ambientDec Q) (runMacroState nba σ σs w (t0 + s))
           (w (t0 + s)) i (j s) (hj s) i (j (s + 1)) (hj (s + 1)) (hedge s) (hnm s)
       have hqr : q ∈ MComponent.rightChild nba
-          ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
+          ((runMacroState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
         ⟨hqred, hqna⟩
       obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
       exact (dominantRank_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
         hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
-  have hng : ∀ s, k ∉ (pruneTuple nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
+  have hng : ∀ s, k ∉ (pruneTuple nba (runMacroState nba σ σs w (t0 + s)) (w (t0 + s))
       (ambientDec Q) i).green := by
     intro s
     obtain ⟨q, hqred, hqfc, hqna⟩ :=
-      exists_nacc_specN nba σ σs (ambientDec Q) (mState nba σ σs w (t0 + s))
+      exists_nacc_specN nba σ σs (ambientDec Q) (runMacroState nba σ σs w (t0 + s))
         (w (t0 + s)) i (j s) (hj s) i (j (s + 1)) (hj (s + 1)) (hedge s) (hnm s)
     have hqr : q ∈ MComponent.rightChild nba
-        ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
+        ((runMacroState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
       ⟨hqred, hqna⟩
     obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
     exact (dominantRank_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
@@ -239,8 +239,8 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
       (⟨j (s + 1), hj (s + 1)⟩) hqfc).2
   obtain ⟨n, hgn, hnge⟩ :=
     (hgreen.and_eventually (Filter.eventually_atTop.mpr ⟨t0, fun n hn => hn⟩)).exists
-  have hstate : mState nba σ σs w (t0 + (n - t0)) = mState nba σ σs w n :=
-    congrArg (fun z => mState nba σ σs w z) (by omega)
+  have hstate : runMacroState nba σ σs w (t0 + (n - t0)) = runMacroState nba σ σs w n :=
+    congrArg (fun z => runMacroState nba σ σs w z) (by omega)
   have hletter : w (t0 + (n - t0)) = w n := congrArg w (by omega)
   rw [← hstate, ← hletter] at hgn
   exact hng (n - t0) hgn

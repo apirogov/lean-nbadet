@@ -309,7 +309,7 @@ lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp
 
 /-- **A rank below the merge threshold survives the merge with the same rank.**
-    (`MergeSpec`-level, small terms: avoids the `mState`/`pruneTuple` blow-up.) -/
+    (`MergeSpec`-level, small terms: avoids the `runMacroState`/`pruneTuple` blow-up.) -/
 lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
     (σ : MergeSpec ps k) {v : ℕ} {sl : Fin ps.length}
     (hsl : (ps[sl]'sl.isLt).r = v) (hvk : v < k) :

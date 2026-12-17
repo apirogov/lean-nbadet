@@ -59,8 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 3 | `mState` | `runState` or `runMacroState`, selected by definition | 246 references in 13 files; **L**, mechanical |
-| 3 | `mR` | `runMacroState` (avoid collision with the `mState` target) | 21 references in 2 files; **S** |
 | 3 | `mGoodLeft` | `goodLeftBoundary` | 22 references in 4 files; **S–M** |
 | 3 | `mSlot` | `rankSlot` | 6 references in 5 files; **S** |
 | 3 | `macroStateSeqσ` | `macroStateSequence` | 32 references in 4 files; **M** |

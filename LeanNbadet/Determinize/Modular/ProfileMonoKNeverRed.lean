@@ -738,9 +738,9 @@ lemma pruneTuple_red_not_mem_allRanks (nba : NA.Buchi Q Symbol) (σ : ModularSet
     Thus a step with `dominantRank = k` must have a genuine event. -/
 lemma mRun_hev_at_hits_of_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k N : ℕ)
-    (hpool : ∀ n ≥ N, k ≤ (mState nba σ σs w n).poolSize) :
-    ∀ᶠ n in Filter.atTop, dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q) = k →
-      (mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)).Nonempty := by
+    (hpool : ∀ n ≥ N, k ≤ (runMacroState nba σ σs w n).poolSize) :
+    ∀ᶠ n in Filter.atTop, dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) = k →
+      (mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)).Nonempty := by
   refine Filter.eventually_atTop.mpr ⟨N, fun n hn hmk => ?_⟩
   by_contra hev
   unfold dominantRank at hmk

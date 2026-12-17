@@ -25,32 +25,32 @@ variable {Q Symbol : Type*}
 has a predecessor in `mGoodSet(i)` at `t` connected by a run edge. -/
 theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
-    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hk_pool : k ≤ (mState nba σ σs w t).poolSize)
-    (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hnred : k ∉ (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
-    (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
-    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-      (((mState nba σ σs w t).comps i).rank p).val = k)
+    (hk_le : k ≤ dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (hk_pool : k ≤ (runMacroState nba σ σs w t).poolSize)
+    (hno : ∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
+    (hnred : k ∉ (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).red)
+    (hfrozen : rankShift (allRanks nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
+    (hk_t : ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+      (((runMacroState nba σ σs w t).comps i).rank p).val = k)
     (hk_t1 : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
     (hreg1 : ∀ n ≥ t + 1,
-      k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
-      ∧ k ≤ (mState nba σ σs w n).poolSize
-      ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-      ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
+      k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)
+      ∧ k ≤ (runMacroState nba σ σs w n).poolSize
+      ∧ (∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+      ∧ rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen1 : ∃ᶠ n in atTop,
-      k ∈ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
-    (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
+      k ∈ (pruneTuple nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) i).green)
+    (hklt : k < (mStep nba (runMacroState nba σ σs w t) (w t)).poolSize + i)
     {q : Q}
     (hq : q ∈ mGoodSet nba σ σs (ambientDec Q) w (t + 1) i k hk_t1) :
-    ∃ (j : Fin ((mState nba σ σs w t).comps i).arity) (p : Q),
-      p ∈ ((mState nba σ σs w t).comps i).sets j
+    ∃ (j : Fin ((runMacroState nba σ σs w t).comps i).arity) (p : Q),
+      p ∈ ((runMacroState nba σ σs w t).comps i).sets j
       ∧ p ∈ mGoodSet nba σ σs (ambientDec Q) w t i k hk_t
       ∧ nba.Tr p (w t) q
-      ∧ q ∈ ((mState nba σ σs w t).comps i).reducedSucc nba j (w t) := by
+      ∧ q ∈ ((runMacroState nba σ σs w t).comps i).reducedSucc nba j (w t) := by
   classical
-  let s : MacroState Q σ := mState nba σ σs w t
+  let s : MacroState Q σ := runMacroState nba σ σs w t
   let x : Symbol := w t
   obtain ⟨j', hcond', hj'r, hqj'⟩ := hq
   have hm : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length := by
@@ -86,10 +86,11 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · by_contra hcon
     push Not at hcon
     exact absurd
-      (mRightCore nba σ σs w i (by simpa only [mR, s, x] using hk_le)
-        (by simpa only [mR, s, x] using hk_pool)
-        (by simpa only [mR, s, x] using hno) (by simpa only [mR, s, x] using hnred)
-        (by simpa only [mR, s, x] using hfrozen)
+      (mRightCore nba σ σs w i (by simpa only [runMacroState, s, x] using hk_le)
+        (by simpa only [runMacroState, s, x] using hk_pool)
+        (by simpa only [runMacroState, s, x] using hno) (by simpa only [runMacroState, s, x] using
+            hnred)
+        (by simpa only [runMacroState, s, x] using hfrozen)
         (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t)
         (mRankIdx_spec nba σ σs (ambientDec Q) w t i k hk_t) p hcon hqred j' hqj' hk_t1)
       (not_lt.mpr hj'r)
@@ -99,12 +100,12 @@ an unmarked run-DAG path of positions `p r` for `r ≤ S`. -/
 def mUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (_dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t S : ℕ) (i : Fin σ.m) (p : ℕ → ℕ) : Prop :=
-  ∃ (hp : ∀ r ≤ S, p r < ((mState nba σ σs w (t + r)).comps i).arity),
-    (∀ r (hr : r < S), mDagEdgeXN nba σ σs (ambientDec Q) (mState nba σ σs w (t + r))
+  ∃ (hp : ∀ r ≤ S, p r < ((runMacroState nba σ σs w (t + r)).comps i).arity),
+    (∀ r (hr : r < S), mDagEdgeXN nba σ σs (ambientDec Q) (runMacroState nba σ σs w (t + r))
         (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr)) i (p (r + 1))
         (hp (r + 1) (by omega)))
     ∧ (∀ r (hr : r < S), ¬ mDagMarkedXN nba σ σs (ambientDec Q)
-        (mState nba σ σs w (t + r)) (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr)) i
+        (runMacroState nba σ σs w (t + r)) (w (t + r)) i (p r) (hp r (Nat.le_of_lt hr)) i
         (p (r + 1)) (hp (r + 1) (by omega)))
 
 /-- **`mGoodReach`** (thesis `lem:goodpieces` path half): every state of
@@ -113,8 +114,8 @@ segment that visits an accepting state. -/
 theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin σ.m)
     (hreg : mRunStabilization nba σ σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
-    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-      (((mState nba σ σs w t).comps i).rank p).val = k)
+    (hk_t : ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+      (((runMacroState nba σ σs w t).comps i).rank p).val = k)
     (hS : ∀ (p : ℕ → ℕ),
       p 0 ≤ (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : ℕ) →
       (∀ l, mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l → l < p 0) →
@@ -127,24 +128,24 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (∀ r < S, nba.Tr (qs r) (w (t + r)) (qs (r + 1))) ∧
         ∃ r < S, qs (r + 1) ∈ nba.accept := by
   classical
-  let hkAt : ∀ r, ∃ p : Fin ((mState nba σ σs w (t + r)).comps i).arity,
-      (((mState nba σ σs w (t + r)).comps i).rank p).val = k :=
+  let hkAt : ∀ r, ∃ p : Fin ((runMacroState nba σ σs w (t + r)).comps i).arity,
+      (((runMacroState nba σ σs w (t + r)).comps i).rank p).val = k :=
     fun r => (hreg.1 (t + r) (by omega)).2.2.2.2.2.1
   let G : ℕ → Set Q := fun r => mGoodSet nba σ σs (ambientDec Q) w (t + r) i k (hkAt r)
   let RR : ℕ → Q → Q → Prop := fun r p q' =>
-    ∃ j : Fin ((mState nba σ σs w (t + r)).comps i).arity,
-      p ∈ ((mState nba σ σs w (t + r)).comps i).sets j
-      ∧ q' ∈ ((mState nba σ σs w (t + r)).comps i).reducedSucc nba j (w (t + r))
+    ∃ j : Fin ((runMacroState nba σ σs w (t + r)).comps i).arity,
+      p ∈ ((runMacroState nba σ σs w (t + r)).comps i).sets j
+      ∧ q' ∈ ((runMacroState nba σ σs w (t + r)).comps i).reducedSucc nba j (w (t + r))
       ∧ nba.Tr p (w (t + r)) q'
   have hR : ∀ r q', q' ∈ G (r + 1) → ∃ p ∈ G r, RR r p q' := by
     intro r q' hq'
     obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hklt⟩ := hreg.1 (t + r) (by omega)
     have hk_t1 := hkAt (r + 1)
     have hreg1 : ∀ n ≥ (t + r) + 1,
-        k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
-        ∧ k ≤ (mState nba σ σs w n).poolSize
-        ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-        ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by
+        k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)
+        ∧ k ≤ (runMacroState nba σ σs w n).poolSize
+        ∧ (∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+        ∧ rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by
       intro n hn
       obtain ⟨a, b, c, -, d, -, -⟩ := hreg.1 n (by omega)
       exact ⟨a, b, c, d⟩
@@ -154,10 +155,10 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact ⟨p, hpG, j, hpS, hred, htr⟩
   obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
     ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
-  have hspec : ∀ r, r ≤ S → ∃ j : Fin ((mState nba σ σs w (t + r)).comps i).arity,
+  have hspec : ∀ r, r ≤ S → ∃ j : Fin ((runMacroState nba σ σs w (t + r)).comps i).arity,
       (∀ l, mGoodLeft nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
       ∧ (j : ℕ) ≤ (mRankIdx nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) : ℕ)
-      ∧ pf r ∈ ((mState nba σ σs w (t + r)).comps i).sets j := by
+      ∧ pf r ∈ ((runMacroState nba σ σs w (t + r)).comps i).sets j := by
     intro r hr
     exact hpfIP.inS r (by omega) hr
   choose pos hpos using hspec
@@ -173,7 +174,7 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact (hpfIP.step r (by omega) hr).choose_spec.2.2
   · by_contra hnoacc
     push Not at hnoacc
-    have hbound : ∀ r ≤ S, Qpos r < ((mState nba σ σs w (t + r)).comps i).arity := by
+    have hbound : ∀ r ≤ S, Qpos r < ((runMacroState nba σ σs w (t + r)).comps i).arity := by
       intro r hr
       rw [hQpos r hr]
       exact (pos r hr).isLt
@@ -182,23 +183,23 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       · intro r hr
         have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
           by_contra hneq
-          exact (Set.disjoint_left.mp (((mState nba σ σs w (t + r)).comps i).disjoint
+          exact (Set.disjoint_left.mp (((runMacroState nba σ σs w (t + r)).comps i).disjoint
             (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
             (hpos r (by omega)).2.2)
             ((hpfIP.step r (by omega) hr).choose_spec.1)
         refine ⟨pf (r + 1), ?_, ?_⟩
         · simpa only [hQpos r (by omega), huniq] using
             (hpfIP.step r (by omega) hr).choose_spec.2.1
-        · change pf (r + 1) ∈ ((mState nba σ σs w (t + r + 1)).comps i).sets
+        · change pf (r + 1) ∈ ((runMacroState nba σ σs w (t + r + 1)).comps i).sets
             ⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩
           rw [show (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
-                Fin ((mState nba σ σs w (t + r + 1)).comps i).arity)
+                Fin ((runMacroState nba σ σs w (t + r + 1)).comps i).arity)
               = pos (r + 1) (by omega) from Fin.ext (hQpos (r + 1) (by omega))]
           exact (hpos (r + 1) (by omega)).2.2
       · intro r hr hmarked
         have huniq : pos r (by omega) = (hpfIP.step r (by omega) hr).choose := by
           by_contra hneq
-          exact (Set.disjoint_left.mp (((mState nba σ σs w (t + r)).comps i).disjoint
+          exact (Set.disjoint_left.mp (((runMacroState nba σ σs w (t + r)).comps i).disjoint
             (pos r (by omega)) (hpfIP.step r (by omega) hr).choose hneq)
             (hpos r (by omega)).2.2)
             ((hpfIP.step r (by omega) hr).choose_spec.1)
@@ -206,10 +207,10 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         refine ⟨?_, ?_⟩
         · simpa only [hQpos r (by omega), huniq] using
             (hpfIP.step r (by omega) hr).choose_spec.2.1
-        · change pf (r + 1) ∈ ((mState nba σ σs w (t + r + 1)).comps i).sets
+        · change pf (r + 1) ∈ ((runMacroState nba σ σs w (t + r + 1)).comps i).sets
             ⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩
           rw [show (⟨Qpos (r + 1), hbound (r + 1) (by omega)⟩ :
-                Fin ((mState nba σ σs w (t + r + 1)).comps i).arity)
+                Fin ((runMacroState nba σ σs w (t + r + 1)).comps i).arity)
               = pos (r + 1) (by omega) from Fin.ext (hQpos (r + 1) (by omega))]
           exact (hpos (r + 1) (by omega)).2.2
     refine hS Qpos ?_ ?_ hpath

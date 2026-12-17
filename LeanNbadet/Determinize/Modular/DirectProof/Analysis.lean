@@ -208,20 +208,20 @@ lemma finalComp_ranks_globally_dense [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Component ranks are dense/contiguous at every positive time:** for `n > 0`
 and every `v < poolSize`, some component of the run has rank `v` (the
-normalized ranks are exactly `0 … poolSize-1`).  This is the `mState`-level form
+normalized ranks are exactly `0 … poolSize-1`).  This is the `runMacroState`-level form
 of `finalComp_ranks_globally_dense`, and underlies "ranks below the important
 rank are all present". -/
 lemma comps_rank_dense [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {n v : ℕ} (hn : 0 < n)
-    (hv : v < (mState nba σ σs w n).poolSize) :
-    ∃ (i : Fin σ.m) (j : Fin ((mState nba σ σs w n).comps i).arity),
-      (((mState nba σ σs w n).comps i).rank j).val = v := by
+    (hv : v < (runMacroState nba σ σs w n).poolSize) :
+    ∃ (i : Fin σ.m) (j : Fin ((runMacroState nba σ σs w n).comps i).arity),
+      (((runMacroState nba σ σs w n).comps i).rank j).val = v := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hv' : v < mPool nba (mState nba σ σs w m) (w m) (ambientDec Q) σs := by
-    simpa only [mState, mRun_succ, mTransition] using hv
+  have hv' : v < mPool nba (runMacroState nba σ σs w m) (w m) (ambientDec Q) σs := by
+    simpa only [runMacroState, mRun_succ, mTransition] using hv
   obtain ⟨i, j, hj⟩ :=
-    finalComp_ranks_globally_dense nba σ σs (ambientDec Q) (mState nba σ σs w m) (w m) hv'
-  exact ⟨i, j, by simpa only [mState, mRun_succ, mTransition] using hj⟩
+    finalComp_ranks_globally_dense nba σ σs (ambientDec Q) (runMacroState nba σ σs w m) (w m) hv'
+  exact ⟨i, j, by simpa only [runMacroState, mRun_succ, mTransition] using hj⟩
 
 /-- **Modular step left-child rank:** the `MComponent.step` pre-slice entry at
     flat position `finProdFinEquiv (j, 0)` (the left child of position `j`)
@@ -250,12 +250,12 @@ lemma mStep_leftChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 /-- Every set of a run component is nonempty (the modular pipeline only keeps
     nonempty entries; for `n ≥ 1` this is `finalComp_sets_nonempty`). -/
-lemma mState_comps_sets_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma runMacroState_comps_sets_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (n : ℕ) (hn : 0 < n)
-    (j : Fin ((mState nba σ σs w n).comps i).arity) :
-    (((mState nba σ σs w n).comps i).sets j).Nonempty := by
+    (j : Fin ((runMacroState nba σ σs w n).comps i).arity) :
+    (((runMacroState nba σ σs w n).comps i).sets j).Nonempty := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  exact finalComp_sets_nonempty nba (mState nba σ σs w m) (w m) (ambientDec Q) σs i j
+  exact finalComp_sets_nonempty nba (runMacroState nba σ σs w m) (w m) (ambientDec Q) σs i j
 
 /-- **`dominantRank` is the minimum event** when the event set is nonempty (so it is a
     green or red rank of some tuple's prune). -/
@@ -1092,11 +1092,11 @@ component ranks (`< poolSize`), fresh left-child ranks (`< stepPool`), and the
 `S_new` ranks (`< stepPool + σ.m`) together cover `0 … stepPool+σ.m-1`. -/
 lemma mReloc_preSlice_rank_mem [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {n : ℕ} (hn : 0 < n) {v : ℕ}
-    (hv : v < (mState nba σ σs w n).stepPool + σ.m) :
-    ∃ i : Fin σ.m, v ∈ ((mReloc nba (mState nba σ σs w n) (w n)).comps i).toPreSlice.map
+    (hv : v < (runMacroState nba σ σs w n).stepPool + σ.m) :
+    ∃ i : Fin σ.m, v ∈ ((mReloc nba (runMacroState nba σ σs w n) (w n)).comps i).toPreSlice.map
       (·.r) := by
   classical
-  let s := mState nba σ σs w n
+  let s := runMacroState nba σ σs w n
   let x := w n
   rcases Nat.lt_or_ge v s.poolSize with hvold | hvnew
   · obtain ⟨i, j, hj⟩ := comps_rank_dense nba σ σs w hn (n := n) hvold
@@ -1145,13 +1145,13 @@ stabilization argument): if `r ≤ dominantRank` and no rank `< r` is an event, 
 `mReloc_preSlice_rank_mem`). -/
 lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n r : ℕ}
-    (hn : 0 < n) (hrB : r < (mState nba σ σs w n).stepPool + σ.m)
-    (hk_le : r ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
-    ∀ v < r, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
+    (hn : 0 < n) (hrB : r < (runMacroState nba σ σs w n).stepPool + σ.m)
+    (hk_le : r ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+    (hno : ∀ v < r, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)) :
+    ∀ v < r, v ∈ allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs := by
   intro v hv
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  let s : MacroState Q σ := mState nba σ σs w (m + 1)
+  let s : MacroState Q σ := runMacroState nba σ σs w (m + 1)
   let x : Symbol := w (m + 1)
   have hvr : v < s.stepPool + σ.m := lt_trans hv (by simpa only [s] using hrB)
   obtain ⟨i, hmem⟩ := mReloc_preSlice_rank_mem nba σ σs w (n := m + 1) (by omega) (v := v)
@@ -1189,10 +1189,10 @@ lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
 event, then the global renumbering fixes `r` (`rankShift (allRanks) r = r`). -/
 lemma rankShift_allRanks_eq_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n r : ℕ}
-    (hn : 0 < n) (hrB : r < (mState nba σ σs w n).stepPool + σ.m)
-    (hk_le : r ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
-    (hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
-    rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) r = r :=
+    (hn : 0 < n) (hrB : r < (runMacroState nba σ σs w n).stepPool + σ.m)
+    (hk_le : r ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+    (hno : ∀ v < r, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)) :
+    rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) r = r :=
   rankShift_allRanks_eq_of_density nba _ (w n) (ambientDec Q) σs
     (allRanks_dense_below_of_no_events nba σ σs w hn hrB hk_le hno)
 
