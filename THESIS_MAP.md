@@ -310,7 +310,7 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `determinizeG_language` | `Correctness/Completeness/Main.lean` | Base language equality for a compatible merge strategy |
 | `determinizeE_language` | same | Identity-strategy specialization |
 | `exists_finite_dpa_all` | same | Equivalent finite DPA for every NBA |
-| `exists_finite_dpa_card` | same | Explicit `(|Q|²+1)^{|Q|}` bound |
+| `exists_finite_dpa_card` | same | Explicit `(\|Q\|²+1)^{\|Q\|}` bound |
 | `modular_language_of_nonempty_total` | `Modular/PoolFrom.lean` | Modular correctness for every SCC-preserving setup |
 | `modular_language_scc` | same | Canonical `sccSetup` specialization |
 | `mDPA_single_language` | `Modular/ModularLanguage.lean` | One-tuple modular regression |

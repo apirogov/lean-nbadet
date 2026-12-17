@@ -18,7 +18,7 @@ exactly the ω-language of the input NBA.
 | Merge strategies | Identity/Muller–Schupp, Safra emulation, and maximal collapse, each with an executable counterpart |
 | Heuristics | Deterministic-SCC and accepting-breakpoint rules under an explicit admissibility interface |
 | Arbitrary NBAs | Canonical totalized constructions and an unconditional equivalent finite-DPA existence theorem |
-| State bound | An explicit `(|Q|²+1)^{|Q|}` bound, hence `2^{O(n log n)}` states |
+| State bound | An explicit `(\|Q\|²+1)^{\|Q\|}` bound, hence `2^{O(n log n)}` states |
 | Concrete execution | A computable explicit-setup driver that can enumerate the complete reachable DPA transition/priority table |
 
 The exact theorem statements and their thesis references are indexed in
