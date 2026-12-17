@@ -93,8 +93,6 @@ Each item should be a separate work package with its own regression capstones.
   (about 3,000 lines), `Modular/ProfileMonoReloc.lean` (about 2,700),
   `Generic/Composition/Core.lean` (about 2,300), and `Modular/Transition.lean`
   (about 2,000).
-- Clarify the ownership of `Modular/Correctness.lean`, which currently combines
-  priority facts, pool bounds, tail contracts, and the single-tuple bridge.
 - Consider a more descriptive name for
   `LeanNbadetExec/HeuristicSoundness`: it owns executable rule-kind data and
   correspondence, while abstract heuristic soundness lives in

@@ -78,9 +78,9 @@ strategy-specific refinement obligation.
 ### 1.3 Base correctness and finiteness
 
 The base construction is the modular construction at `ModularSetup.single`.
-`Modular/SingleBridge.lean` and `Modular/Correctness.lean` identify the modular
-single-tuple priority sequence with `determinizeG`; the abstract modular theorem
-then supplies both language directions.
+`Modular/SingleBridge.lean` and `Modular/Correctness/SingleBridge.lean` identify
+the modular single-tuple priority sequence with `determinizeG`; the abstract
+modular theorem then supplies both language directions.
 
 | Current module | Role |
 |---|---|
@@ -134,6 +134,7 @@ merge strategy (`opt:273–276`).
 |---|---|
 | Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc` |
 | Run and buffer analysis | `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
+| Shared priority, pool, and tail contracts | `Modular/Correctness/*` |
 | Tail contracts and stabilization | `TailEngine`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
 | Language/event transfer | `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer` |
 | Capstones | `PoolFrom`, `ModularLanguage`, `SingleBridge` |

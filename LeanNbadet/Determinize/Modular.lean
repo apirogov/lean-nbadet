@@ -15,6 +15,10 @@ public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Infrastructur
 public import LeanNbadet.Determinize.Modular.BreakpointCorrectness
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Modular.Correctness
+public import LeanNbadet.Determinize.Modular.Correctness.PoolBounds
+public import LeanNbadet.Determinize.Modular.Correctness.PriorityFacts
+public import LeanNbadet.Determinize.Modular.Correctness.SingleBridge
+public import LeanNbadet.Determinize.Modular.Correctness.TailContracts
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
 public import LeanNbadet.Determinize.Modular.Dpa
