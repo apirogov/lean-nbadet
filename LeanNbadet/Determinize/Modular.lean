@@ -36,6 +36,10 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Breakp
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Completeness
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.GoodSets
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.RunEntries
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.SlotRanks
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.SourceFacts
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.GoodPieces
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
