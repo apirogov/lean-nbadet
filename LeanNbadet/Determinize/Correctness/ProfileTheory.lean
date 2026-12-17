@@ -18,7 +18,7 @@ public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 This module is an aggregator: the content lives in `Profile/Kcut`,
 `Profile/Order`, `Profile/Monotone`, `Profile/Measure`, and
 `Profile/Boundaries`.  The module name is kept stable for the importers
-(`Hpsi`, `Soundness`, `Completeness`).
+(`MacroStateSequence`, `Soundness`, `Completeness`).
 
 Thesis: rank profiles and cut boundaries (det:1348–1506).
 -/

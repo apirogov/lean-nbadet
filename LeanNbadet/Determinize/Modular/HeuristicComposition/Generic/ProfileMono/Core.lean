@@ -433,7 +433,9 @@ lemma finalCompCFam_arity_eq_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos,
     mergeSlice_length]
 
-/-- Family `mhpsiR`: the merge-spec group of the surviving weakened right child. -/
+/-- Family weakened right-child group: for a standard-rule position `p`,
+    `heuristicMhpsiR p` is the merge-spec group of the canonical surviving entry
+    of `p`'s `Wᵢ`-weakened right child. -/
 noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
@@ -464,7 +466,9 @@ noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
           (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)
         ).grp_le_grpMax _)⟩
 
-/-- Family `mhpsiF`: `mhpsiR` cast to the final-component arity. -/
+/-- Family `mhpsiF`: `heuristicMhpsiR` cast to the final-component arity, i.e.
+    the final-component slot index of the merge group containing the surviving
+    weakened right-child entry of `p`. -/
 noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
@@ -642,8 +646,8 @@ lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbo
   simp only [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos]
   rw [mergeSlice_getElem]
 
-/-- Total family ψ-map: `mhpsiF` on nonempty weakened right children, a default
-    otherwise. -/
+/-- Total family weakened right-child slot map: `heuristicMhpsiF` on nonempty
+    weakened right children, and the supplied default otherwise. -/
 noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)

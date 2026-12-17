@@ -11,8 +11,9 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RegimeGap
 /-!
 # Relocate-aware slot equality and left-child profile seams
 
-The slot prelude/equality and bundle lemmas, the full right-child `≥k` profile
-monotonicity theorem, and the weakened left-child survivor/ψ definitions.
+The slot prelude/equality and bundle lemmas, the full right-child `≥k`
+rank-profile monotonicity theorem, and the weakened left-child survivor/group
+definitions.
 -/
 
 @[expose] public section
@@ -420,7 +421,11 @@ lemma leftChild_survivor_pos (nba : NA.Buchi Q Symbol)
     rw [he0s]
   · exact le_trans hsr (le_of_eq hrankL)
 
-/-- **Modular ψ over the left-child survivor position.** -/
+/-- **Merged slot of a weakened left child.**  For a source position `p` whose
+    `Wᵢ`-weakened left child is nonempty, `mlpsiR p` is the merge-spec group
+    index of the canonical surviving entry of that child, re-typed at the
+    merged-group arity.  The abbreviation `mlpsi` is historical; the object is
+    the merge group containing the surviving weakened left-child entry. -/
 noncomputable def mlpsiR (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
@@ -439,7 +444,8 @@ noncomputable def mlpsiR (nba : NA.Buchi Q Symbol)
         (Nat.lt_of_le_of_lt (Nat.zero_le _)
           (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp_le_grpMax _)⟩
 
-/-- **The `finalComp`-typed left-child ψ-group.** -/
+/-- **The `finalComp`-typed left-child group:** the final-component slot index
+    of the merge group containing the surviving weakened left-child entry. -/
 noncomputable def mlpsiF (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)

@@ -86,8 +86,8 @@ modular theorem then supplies both language directions.
 |---|---|
 | `Modular/SingleBridge.lean` | `determinizeG_accepts`, `determinizeG_accepts_iff_any`, base/modular bridge |
 | `Correctness/Completeness/Main.lean` | `determinizeG_complete`, `determinizeE_complete`, language equalities, finite-DPA packaging |
-| `Correctness/Soundness/Basic.lean`, `Correctness/Hpsi.lean` | shared run-tracking and macro-state helpers |
-| `Correctness/Completeness/E0.lean`, `Correctness/Completeness/E2.lean` | shared rank/prune/source and run-segment facts |
+| `Correctness/Soundness/Basic.lean`, `Correctness/MacroStateSequence.lean` | shared run-tracking and macro-state helpers |
+| `Correctness/Completeness/EventualLowerBound.lean`, `Correctness/Completeness/SliceSources.lean` | shared rank/prune/source and run-segment facts |
 
 The principal base results are:
 
@@ -134,8 +134,8 @@ merge strategy (`opt:273–276`).
 |---|---|
 | Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc/*` |
 | Run and buffer analysis | `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
-| Shared priority, pool, and tail contracts | `Modular/Correctness/*` |
-| Tail contracts and stabilization | `TailEngine/*`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
+| Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
+| Direct proof analysis and stabilization | `DirectProof/*`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
 | Language/event transfer | `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer` |
 | Capstones | `PoolFrom`, `ModularLanguage`, `SingleBridge` |
 
@@ -437,6 +437,23 @@ line in `preliminaries.tex`.
   contains fresh rank `7`, although the informal caption says `G = {2,6}`.
   This follows the formal definition at `det:421–422`; the dominating rank is
   unaffected.  `Examples.lean` documents the computation.
+
+- **Proof-stage and terminology labels.**  The thesis does not use `Hpsi`/`Hψ`;
+  the former `Correctness/Hpsi.lean` module is now
+  `Correctness/MacroStateSequence.lean`, describing the ranked-slice macro-state
+  sequence at `det:1428–1448`.  The former proof-stage labels `Completeness/E0`
+  and `Completeness/E2` are now `Completeness/EventualLowerBound.lean` and
+  `Completeness/SliceSources.lean`; `Soundness/RoomBound.lean` is
+  `Soundness/BoundedMinimum.lean`; and `Modular/TailEngine` is
+  `Modular/DirectProof`, the direct modular correctness analysis for
+  `opt:273–276`.  `GoodPieces` is thesis-grounded, matching the good set of
+  `def:dpanbadefs` and `lem:goodpieces` (`det:1691–1874`).  The historical
+  declaration abbreviations `mhpsiR`/`mhpsiF`/`mhpsiFOr` and
+  `mlpsiR`/`mlpsiF` (and their `heuristic*` versions) name the merge-spec
+  groups containing the surviving weakened right- and left-child entries; their
+  defining docstrings state this directly.  `TailSound`/`TailComplete` name the
+  eventual soundness and completeness transfer conditions after a fixed start
+  time.
 
 ## 7. Module ownership map
 

@@ -6,17 +6,19 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
-public import LeanNbadet.Determinize.Correctness.Completeness.E0
+public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
+public import LeanNbadet.Determinize.Correctness.Completeness.EventualLowerBound
 
 /-!
-# completeness E2 — the interval argument and the regime
-(det:1691–1913)
+# Completeness: pruned-slice sources and run segments
 
 ## Contents
-- Shared rank/prune facts used by the completeness finale
+- Shared rank/prune facts used by the completeness analysis
   (`domRank_mem_green_or_red_of_nonempty`, ...).
-- Run segments and the leaf fact used by the checkpoint/König finale.
+- Pruned-slice source positions and rank sources (`slice_source_count`,
+  `slice_rank_source`, k-slot bounds).
+- Finite NBA run segments and the accepting-run-segment predicate used by the
+  checkpoint/König finale (`det:1691–1953`).
 -/
 
 @[expose] public section
@@ -33,15 +35,11 @@ variable {Q Symbol : Type*}
 
 attribute [local instance] Classical.propDecidable
 
-/-! ## E2 — `good(i)` and the interval argument (det:1691–1913)
+/-! ## Pruned-slice source positions and rank sources (det:1691–1913)
 
-The rank-k set exists at every time `i ≥ i₀`; `good(i)` is the union of the
-nodes from the maximal bad-path starting index up to the rank-k set. -/
-
-/-! ## E2 — the transition regime (after `i₀`)
-
-The hypotheses extracted in E0, bundled: the rank-`k` set exists from `i₀`
-on, no rank `< k` is ever active again, and `k` is never red. -/
+A pruned-slice entry comes from a nonempty pre-slice position, and its rank
+either equals that source entry's rank or comes from a following empty block.
+The k-slot bounds locate the rank-`k` entry relative to these source positions. -/
 
 /-- **The dominating rank is active if any rank is** (from a disjunction
     witness). -/

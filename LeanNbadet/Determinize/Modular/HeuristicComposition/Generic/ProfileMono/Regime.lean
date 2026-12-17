@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Mhpsi
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.RightChildGroup
 
 /-!
 # Generic profile monotonicity: regime seams

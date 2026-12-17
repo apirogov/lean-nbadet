@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.FamilyRegime
-public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 public import LeanNbadet.Determinize.Modular.AnalysisDefs
 

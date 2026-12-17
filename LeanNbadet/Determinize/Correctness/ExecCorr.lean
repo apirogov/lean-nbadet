@@ -16,7 +16,7 @@ The canonical start slice, initial macro-state, totality-to-`htrans` bridge,
 the generic `StrategyCorr` correspondence (`dpRun_corr_G`,
 `prioSeq_eq_pipeline_G`), the concrete strategy witnesses, and the identity
 `prioSeq_eq_pipeline`.  This is the lower executable-correspondence layer used
-by both `Packaging` (soundness) and `Completeness/E0`.
+by both `Packaging` (soundness) and the completeness analysis.
 -/
 
 @[expose] public section

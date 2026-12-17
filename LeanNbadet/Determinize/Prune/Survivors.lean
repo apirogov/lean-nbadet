@@ -33,7 +33,7 @@ section classical
 
 attribute [local instance] Classical.propDecidable
 
-/-- **The merged-value bound by the member ranks (M4.4c δ-phase M1, the
+/-- **The merged-value bound by the member ranks (the
     strategy-free core):** if every member of group `j'` has rank `≥ B`, then
     the merged value (the sInf of the member ranks) is `≥ B`. -/
 lemma mergedEntry_ge_of_members_ge {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
@@ -52,7 +52,7 @@ lemma mergedEntry_ge_of_members_ge {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec p
     exact ⟨(ps[i]'i.isLt).r, i, hi, rfl⟩
   exact le_csInf hne hmem
 
-/-- **The slot map (M4.4c δ-phase, the thesis's position-shift abstraction):**
+/-- **The slot map (the thesis's position-shift abstraction):**
     a map from pruned positions to component slots that never goes backwards
     and never skips a `< k` entry — everything the seam proofs consume about
     the identity count (ω = id) and the merge slot map (ω = grp). -/
@@ -70,7 +70,7 @@ structure SlotMap (ps : PreSlice Q) (k : ℕ) where
   noskip_at : ∀ (b : Fin ps.length) (c : Fin ps.length), (b : ℕ) < (c : ℕ) →
     ((ps[c]'c.isLt).r < k) → ω b < ω c
 
-/-- **The merge slot map IS a slot map (M4.4c δ-phase, the σ instantiation):**
+/-- **The merge slot map IS a slot map (the σ instantiation):**
     `grp` is monotone (`MergeSpec.mono`) and never skips a `< k` entry — the
     entry sits in its C1 singleton group, so any later position's group label
     is strictly larger.  The map is totalized by saturating at `grpMax` for

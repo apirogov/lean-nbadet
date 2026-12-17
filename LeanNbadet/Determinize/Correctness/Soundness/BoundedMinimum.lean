@@ -13,8 +13,8 @@ public import LeanNbadet.Determinize.Pipeline
 # Bounded-minimum argument (det:1441)
 
 `exists_smallest_io_of_bounded` extracts the smallest infinitely-often value
-of a bounded sequence (the thesis's `k`).  The remaining room-bound lemmas of
-the retired base soundness engine were removed.
+of a bounded sequence: the thesis's `k`, the smallest dominating rank that
+appears infinitely often.
 -/
 
 @[expose] public section

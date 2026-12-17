@@ -7,12 +7,15 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core
+public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 
 /-!
 # Generic composition: good pieces
 
-Right-side no-entry, good predecessors, good reachability, the unmarked bound,
-and the good-pieces assembly.
+The good set `good(i)` is defined in `def:dpanbadefs` (`det:1691–1707`) and
+the good-pieces lemma is `lem:goodpieces` (`det:1849–1874`).  This module
+provides the right-side no-entry, good predecessors, good reachability, the
+unmarked bound, and the good-pieces assembly.
 -/
 
 @[expose] public section

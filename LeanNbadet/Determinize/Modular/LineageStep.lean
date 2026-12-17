@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.GoodSet
-public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 public import LeanNbadet.Determinize.Modular.Correctness
 
 /-! # The modular rank-`k` lineage step (upper half) -/

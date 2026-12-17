@@ -423,9 +423,9 @@ lemma mergedEntry_of_lt_k {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
   rw [mergedEntry, hunion, hset, csInf_singleton]
 
 
-/-! ## The slot map (M4.1–M4.3: the position shift under merge) -/
+/-! ## The slot map (position shift under merge) -/
 
-/-- **The slot map (M4.1):** each pruned-slice position lands in its group's
+/-- **The slot map:** each pruned-slice position lands in its group's
     merged slot — the position shift of det:1482–1490. -/
 noncomputable def mergeSlotOf {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
     (j : Fin ps.length) : Fin (mergeSlice ps σ).length :=
@@ -451,7 +451,7 @@ lemma mergeSlotOf_lt_grpMax {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
   have hb := (mergeSlotOf σ j).isLt
   omega
 
-/-- **M4.2 (`< k` invariance):** a `< k` position's merged slot IS the
+/-- **`< k` slot invariance:** a `< k` position's merged slot IS the
     position itself — C1 forces its group to be the singleton `{l}`. -/
 lemma mergeSlice_get_of_lt_k {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
     (hle : k ≤ K) (l : Fin ps.length) (hlt : (ps[l]'l.isLt).r < k) :
@@ -461,7 +461,7 @@ lemma mergeSlice_get_of_lt_k {ps : PreSlice Q} {k K : ℕ} (σ : MergeSpec ps K)
   have hget := mergeSlice_getElem σ ⟨σ.grp l, mergeSlotOf_lt_grpMax σ l⟩ hbound
   exact hget.trans (mergedEntry_of_lt_k σ hle l hlt)
 
-/-- **M4.2 (injectivity on `< k`):** distinct `< k` positions land in distinct
+/-- **Injectivity on `< k`:** distinct `< k` positions land in distinct
     slots (their merged entries are the positions themselves, whose sets are
     pairwise disjoint and nonempty). -/
 lemma mergeSlotOf_inj_of_lt_k {ps : PreSlice Q} {k : ℕ} (σ : MergeSpec ps k)
@@ -565,7 +565,7 @@ lemma mergedEntry_rank_eq_of_member {ps : PreSlice Q} {K : ℕ} (σ : MergeSpec 
     exact hl
   omega
 
-/-! ### the identity spec (M1.4) -/
+/-! ### The identity merge spec -/
 
 /-- The identity (Muller–Schupp) merge spec: every position is its own group
     (the finest admissible grouping — det:1260–1262). -/
@@ -628,7 +628,7 @@ lemma MergeSpec.grpMax_eq_of_injective {ps : PreSlice Q} {k : ℕ} (σ : MergeSp
   rw [Fintype.card_fin, Fintype.card_fin] at hcard
   omega
 
-/-- The identity spec's merged slice IS the original slice (M1.4 — the
+/-- The identity spec's merged slice IS the original slice (the
     regression gate for the seam integration). -/
 lemma mergeSlice_identity {ps : PreSlice Q} {k : ℕ} (hne : 0 < ps.length) :
     mergeSlice ps (identityMergeSpec ps k hne) = ps := by

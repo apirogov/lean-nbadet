@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.TailEngine
+public import LeanNbadet.Determinize.Modular.DirectProof
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RunDag

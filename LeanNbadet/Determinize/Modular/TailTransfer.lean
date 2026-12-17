@@ -8,7 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.BufferDag
-public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 
 /-! # `TailComplete → accepting NBA run` (modular, via checkpoint König) -/
 

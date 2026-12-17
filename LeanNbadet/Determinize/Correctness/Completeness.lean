@@ -6,18 +6,19 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Correctness.Completeness.E0
-public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.EventualLowerBound
+public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
 # completeness (aggregator)
 
-This module is an aggregator: the content lives in `Completeness/E0`,
-`Completeness/E2` (the shared regime layer) and `Completeness/Main` (the
-capstones and the finite-state size bound).  The module name is kept stable for `LeanNbadet`.
+This module is an aggregator: the content lives in
+`Completeness/EventualLowerBound`, `Completeness/SliceSources` (shared
+rank/prune source and run-segment facts), and `Completeness/Main` (the capstones and the
+finite-state size bound).  The module name is kept stable for `LeanNbadet`.
 
-Thesis: completeness, `lem:dpa_to_nba` (det:1916); E0–E2 cover det:1536–1953.
+Thesis: completeness, `lem:dpa_to_nba` (det:1916); det:1536–1953.
 -/
 
 @[expose] public section

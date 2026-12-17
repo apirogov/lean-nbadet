@@ -6,16 +6,16 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.TailEngine.Analysis
+public import LeanNbadet.Determinize.Modular.DirectProof.Analysis
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 
 /-!
 # Direct modular profile monotonicity at the global rank scale
 
-Global-dense `hmono_step` facts for the direct modular proof: the
-`mhpsiF`-group suite and profile non-worsening across a transition.  The
-generalized left-child child-slot machinery continues in
-`TailEngine/ChildSlot.lean`.
+Global-dense rank-profile monotonicity facts for the direct modular proof:
+the weakened right-child group suite (`mhpsiF`, `mhpsiFOr`) and profile
+non-worsening across a transition.  The generalized left-child group
+machinery continues in `DirectProof/ChildSlot.lean`.
 -/
 
 @[expose] public section
@@ -281,7 +281,7 @@ lemma finalComp_rank_eq_merged_of_lt_k (nba : NA.Buchi Q Symbol)
   exact rankShift_allRanks_eq_of_density nba s x dec σs
     (fun v hv => hdense v (lt_trans hv hg))
 
-/-- **ψ preserves rank identity below `k`:** for a `< k` position `p`, the
+/-- **Right-child group map preserves rank identity below `k`:** for a `< k` position `p`, the
     `finalComp` global rank of `mhpsiF p` is *exactly* `(s.comps i).rank p`
     (given global density below `k`).  This is the "surviving set keeps its rank
     across the step" identity used to link global rank pools. -/

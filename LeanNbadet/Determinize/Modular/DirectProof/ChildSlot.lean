@@ -6,14 +6,15 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.TailEngine.ProfileMono
+public import LeanNbadet.Determinize.Modular.DirectProof.ProfileMono
 
 /-!
 # Direct modular left-child profile machinery
 
-The generalized child-slot `mlpsiF` machinery for the left child: survivor and
-rank/group facts, profile monotonicity across the left seam and parent cases,
-and the left-visit strict profile decrease used by the regime analysis.
+The generalized left-child group machinery (`mlpsiF`, `mlpsiR`): survivor and
+rank/group facts, rank-profile monotonicity across the left seam and parent
+cases, and the left-visit strict profile decrease used by the direct modular
+analysis.
 -/
 
 @[expose] public section
@@ -32,12 +33,13 @@ section
 
 variable [Fintype Q]
 
-/-! ### Generalized child-slot ψ machinery (left child)
+/-! ### Generalized left-child group machinery
 
-The `mhpsiR`/`mhpsiF` right-child ψ-group machinery is built from a *survivor
-witness* in the right-child slot `1 + 2p`.  The left-child `≥k` seam needs the
-analogous group over the **left** slot `2p` (which may be nonempty even when the
-right child is empty).  We port the witness/rank/subset facts to the left slot. -/
+The right-child group map (`mhpsiR`/`mhpsiF`) is built from a *survivor witness*
+in the right-child slot `1 + 2p`.  The left-child `≥k` seam needs the analogous
+merge group over the **left** slot `2p` (which may be nonempty even when the
+right child is empty).  This section ports the witness/rank/subset facts to the
+left slot (`mlpsiR`/`mlpsiF`). -/
 
 /-- The merge-spec group value of `mlpsiR`. -/
 lemma mlpsiR_val (nba : NA.Buchi Q Symbol)

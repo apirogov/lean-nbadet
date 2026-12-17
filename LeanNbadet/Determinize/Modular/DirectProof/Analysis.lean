@@ -13,19 +13,19 @@ public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
-public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Prelim.Konig
 public import LeanNbadet.Automata.Acceptance
 
 /-!
-# Direct modular tail analysis: run facts and tail transfer
+# Direct modular run analysis: events, profiles, and transfer
 
 Shared modular run and event facts, rank-profile density, soundness and
-completeness tail transfer, and the checkpoint-König transfer for the direct
-modular correctness proof.  The global-dense profile monotonicity and
-child-slot machinery continue in `TailEngine/ProfileMono.lean` and
-`TailEngine/ChildSlot.lean`.  This direct chain does not go through the generic
-heuristic engine.
+completeness transfer conditions, and the checkpoint-König transfer for the
+direct modular correctness proof.  The global-dense rank-profile monotonicity
+and left-child group machinery continue in `DirectProof/ProfileMono.lean` and
+`DirectProof/ChildSlot.lean`.  This direct chain does not go through the
+generic heuristic family analysis.
 -/
 
 @[expose] public section
@@ -81,7 +81,7 @@ lemma le_mK_of_mPrio_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
 
 end MacroState
 
-/-! ## The `MacroState.single` bridge (M3c(3))
+/-! ## The `MacroState.single` bridge
 
 For the one-tuple setup (`MacroState.single`, `prt 0 = univ`, empty buffer) the
 modular transition reproduces the basic pipeline
@@ -924,7 +924,7 @@ theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : Modul
       tailComplete_of_green_pos nba σ σs dec w hne htotal hrpos hgreen_io' hno
     exact ⟨i, j, r, hT⟩
 
-/-- **The capstone** (M5, thesis theorem p.273): the modular DPA accepts
+/-- **The capstone** (thesis modular correctness theorem, opt:273–276): the modular DPA accepts
     exactly the NBA's words, *given* the four Layer-3 obligations
     (`hSoundAnalysis`, `hSoundTransfer`, `hCompleteAnalysis`,
     `hCompleteTransfer`). -/

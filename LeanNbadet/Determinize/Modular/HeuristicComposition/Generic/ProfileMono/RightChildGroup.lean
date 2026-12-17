@@ -9,10 +9,15 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
 
 /-!
-# Generic profile monotonicity: mhpsi
+# Generic profile monotonicity: weakened right-child group
 
-Structural and rank facts for `mhpsiF`/`mhpsiFOr`, the single-step profile
-domination, and the slot-map comparison.
+Structural and rank facts for the merged slot of a surviving weakened right
+child (`heuristicMhpsiF`, `heuristicMhpsiFOr`), the single-step rank-profile
+domination, and the merge-slot-map comparison.  For a source position `p`,
+`heuristicMhpsiR p` is the merge-spec group of the canonical surviving entry
+of `p`'s weakened right child, and `heuristicMhpsiF p` is the same group
+re-typed at the final component's arity; `heuristicMhpsiFOr` is the total form
+with a fallback default when that weakened right child is empty.
 -/
 
 @[expose] public section
@@ -22,9 +27,10 @@ open Set Cslib Automata
 open LeanNbadet.Determinize.Soundness
 variable {Q Symbol : Type*}
 
-/-- **Family single-step ψ profile monotonicity:** the successor profile at the
-    `mhpsiFOr`-image of a `< k` source position is `profileLEk`-dominated by the
-    source position's profile. -/
+/-- **Family single-step rank-profile monotonicity:** the successor rank
+    profile at the weakened right-child group slot `heuristicMhpsiFOr p` of a
+    `< k` source position is `profileLEk`-dominated by the source position's
+    rank profile. -/
 lemma heuristicStepProfileMonoMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)

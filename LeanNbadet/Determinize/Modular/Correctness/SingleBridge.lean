@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.Correctness.PriorityFacts
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.MergeTransport
 public import LeanNbadet.Determinize.Modular.Scc
-public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
 public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Prelim.Konig

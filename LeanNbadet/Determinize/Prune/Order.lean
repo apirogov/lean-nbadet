@@ -403,7 +403,7 @@ lemma prune_slice_rank_ge_between_slots (ps : PreSlice Q)
   exact prune_slice_rank_ge_between ps hdisj_ps B a b ha hb hab hne_b hB_win j
     hj_gt hj_lt hj hjne m hm (by rw [hjs])
 
-/-! ### M4.4c G-phase helpers (extracted once; consumed by both step proofs) -/
+/-! ### Shared step-proof helpers -/
 
 /-- **The last nonempty entry before a target (the absorber idiom, deduped):**
     with a nonempty entry at `base`, there is a LAST nonempty entry at some
@@ -484,7 +484,7 @@ lemma consolidated_green_floor (ps : PreSlice Q)
     (green_iff_in_slice_and_ranksAtEmpty ps e₁.r).mpr ⟨h_r_in_slice, h_in_empty⟩
   exact domRank_le_of_green ps e₁.r h_green
 
-/-- **Entry uniqueness by set (M4.4c G8):** in a set-pairwise-disjoint slice,
+/-- **Entry uniqueness by set:** in a set-pairwise-disjoint slice,
     two nonempty-set entries with the same set are the same entry (else their
     sets would be disjoint yet equal and nonempty).  The `step_profile_mono`
     sites used three inline copies of this dance. -/

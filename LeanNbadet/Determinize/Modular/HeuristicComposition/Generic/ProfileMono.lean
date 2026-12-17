@@ -7,13 +7,13 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Mhpsi
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.RightChildGroup
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Regime
 
 /-!
 # Generic profile monotonicity
 
-Public aggregator: `Core` (profile/rank setup), `Mhpsi` (the ψ-map
-correspondence and single-step domination), and `Regime` (regime seams and the
-final monotonicity theorem).
+Public aggregator: `Core` (profile/rank setup), `RightChildGroup` (the
+weakened right-child group map correspondence and single-step domination), and
+`Regime` (regime seams and the final monotonicity theorem).
 -/

@@ -10,16 +10,12 @@ public import LeanNbadet.Determinize.Correctness.ExecCorr
 public import LeanNbadet.Prelim.Konig
 
 /-!
-# completeness E0 — witness extraction (def:dpanbadefs, det:1691–1707)
+# Completeness: eventual lower bound
 
-The rank-`k` witness and its regime: from an accepting NBA run, extract the
-stage `i₀` and rank bound `k` at which the deterministic pipeline becomes
-non-trivial.
-
-## Contents
-- The canonical pipeline sequence (`pipeSeq`, `pipePrune`) built from the
-  σ-general macro-state sequence.
-- `exists_rank_witness` / the E0 regime (def:dpanbadefs, det:1691–1707).
+A pigeonhole fact about sequences of natural numbers: if no value below `e`
+occurs infinitely often, then eventually every value is at least `e`.  The
+completeness analysis uses this for the smallest dominating rank `k` that
+occurs infinitely often (`det:1428–1536`).
 -/
 
 @[expose] public section

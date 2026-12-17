@@ -21,7 +21,7 @@ namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
 
-/-! ## Pruning a trailing empty set (single-bridge, M3c(3))
+/-! ## Pruning a trailing empty set (single bridge)
 
 `relocate` appends one empty set with a rank above all others (brick 2).  This
 section computes `prune` on such a list: the sliced sets and the green signal
@@ -221,7 +221,7 @@ lemma mem_pruneR_snoc_empty (ps : PreSlice Q) (r : ℕ) [Fintype Q]
       have hxr := hlt x hc
       omega
 
-/-! ## The `MacroState.single` bridge (M3c(3))
+/-! ## The `MacroState.single` bridge
 
 For the one-tuple setup (`MacroState.single`, `prt 0 = univ`, empty buffer) the
 modular transition reproduces the basic pipeline

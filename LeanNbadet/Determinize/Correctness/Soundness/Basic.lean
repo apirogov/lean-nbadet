@@ -14,7 +14,7 @@ public import LeanNbadet.Determinize.Normalize
 public import LeanNbadet.Determinize.PruneFacts
 public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.ProfileTheory
-public import LeanNbadet.Determinize.Correctness.Hpsi
+public import LeanNbadet.Determinize.Correctness.MacroStateSequence
 
 /-!
 # Accepting-run extraction and the σ-general macro-state sequence

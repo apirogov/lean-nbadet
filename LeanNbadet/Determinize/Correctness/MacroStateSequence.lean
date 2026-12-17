@@ -14,10 +14,10 @@ public import LeanNbadet.Determinize.Correctness.ProfileTheory
 /-!
 # Macro-state sequence and tree-preserving transition (det:1428–1448)
 
-`MacroStateAt` packages a `Component` with its rank pool, and `macroTransition`
-wraps the merge/normalize transition into the next macro-state.  These two
-definitions are the surviving core of the former ψ-translation file; the
-per-position ψ lemmas were retired with the base soundness engine.
+The thesis takes the sequence of ranked slices along the DPA run and tracks
+states through it (`det:1428–1433`).  `MacroStateAt` packages a `Component`
+with its rank pool, and `macroTransition` wraps the merge/normalize transition
+into the next macro-state.
 -/
 
 @[expose] public section
@@ -29,7 +29,7 @@ variable {Q Symbol : Type*}
 
 attribute [local instance] Classical.propDecidable
 
-/-! ## Tree-preserving macro-state sequence (R4 foundation) -/
+/-! ## Tree-preserving macro-state sequence -/
 
 /-- The macro-state sequence: `c₀ = initialComponent`, `c_{i+1} = transition`.
 
@@ -44,7 +44,7 @@ structure MacroStateAt (Q : Type*) where
   /-- The successor component. -/
   comp : Component Q poolSize
 
-/-- Tree-preserving `macroTransition` (R4): wraps `msComponentTransition`
+/-- Tree-preserving `macroTransition`: wraps `msComponentTransition`
     (merge + normalize + preSliceToComponent), producing a `MacroStateAt`
     whose `comp.rank i = (transSliceM …).get i |>.r` (the slice's `.r` field,
     NOT `id`).  The rank tree is preserved, so `rankProfile` is a

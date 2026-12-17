@@ -4,11 +4,11 @@ public import LeanNbadet.Automata.Acceptance
 public import LeanNbadet.Automata.Dpa
 public import LeanNbadet.Determinize.ComponentOf
 public import LeanNbadet.Determinize.Correctness.Completeness
-public import LeanNbadet.Determinize.Correctness.Completeness.E0
-public import LeanNbadet.Determinize.Correctness.Completeness.E2
+public import LeanNbadet.Determinize.Correctness.Completeness.EventualLowerBound
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
+public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 public import LeanNbadet.Determinize.Correctness.ExecCorr
-public import LeanNbadet.Determinize.Correctness.Hpsi
+public import LeanNbadet.Determinize.Correctness.MacroStateSequence
 public import LeanNbadet.Determinize.Correctness.Packaging
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 public import LeanNbadet.Determinize.Correctness.Profile.Kcut
@@ -19,7 +19,7 @@ public import LeanNbadet.Determinize.Correctness.ProfileTheory
 public import LeanNbadet.Determinize.Correctness.RankTreeCore
 public import LeanNbadet.Determinize.Correctness.Soundness
 public import LeanNbadet.Determinize.Correctness.Soundness.Basic
-public import LeanNbadet.Determinize.Correctness.Soundness.RoomBound
+public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Determinize.Data
 public import LeanNbadet.Determinize.Data.Component
 public import LeanNbadet.Determinize.Data.MComponent
@@ -46,6 +46,10 @@ public import LeanNbadet.Determinize.Modular.Correctness.SingleBridge
 public import LeanNbadet.Determinize.Modular.Correctness.TailContracts
 public import LeanNbadet.Determinize.Modular.DeterministicCorrectness
 public import LeanNbadet.Determinize.Modular.DeterministicSCC
+public import LeanNbadet.Determinize.Modular.DirectProof
+public import LeanNbadet.Determinize.Modular.DirectProof.Analysis
+public import LeanNbadet.Determinize.Modular.DirectProof.ChildSlot
+public import LeanNbadet.Determinize.Modular.DirectProof.ProfileMono
 public import LeanNbadet.Determinize.Modular.Dpa
 public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
@@ -76,8 +80,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Soundness
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Mhpsi
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Regime
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.RightChildGroup
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Stabilization
@@ -112,10 +116,6 @@ public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.Setup
 public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.State
-public import LeanNbadet.Determinize.Modular.TailEngine
-public import LeanNbadet.Determinize.Modular.TailEngine.Analysis
-public import LeanNbadet.Determinize.Modular.TailEngine.ChildSlot
-public import LeanNbadet.Determinize.Modular.TailEngine.ProfileMono
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart

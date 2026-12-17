@@ -11,9 +11,9 @@ public import LeanNbadet.Determinize.Modular.RightNoEntry
 /-!
 # Relocate-aware right-child profile monotonicity
 
-Survivor positions, the right-child ψ-group `mhpsiF`/`mhpsiFOr`, and the
-parent/root profile-monotonicity seams for the modular construction at the
-global rank scale (`rankShift (allRanks)`).
+Survivor positions, the merged-slot map of a weakened right child
+(`mhpsiF`/`mhpsiFOr`), and the parent/root rank-profile monotonicity seams for
+the modular construction at the global rank scale (`rankShift (allRanks)`).
 -/
 
 @[expose] public section
@@ -141,9 +141,11 @@ lemma rightChild_survivor_pos (nba : NA.Buchi Q Symbol)
     rw [he0s]
   · exact le_trans hsr (le_of_eq hrankR)
 
-/-- **Modular ψ over an explicit survivor position.**  The `finalComp` group of
-    position `p`'s weakened right child, as the merge spec's group of the
-    canonical survivor position. -/
+/-- **Merged slot of a weakened right child.**  For a source position `p`
+    whose `Wᵢ`-weakened right child is nonempty, `mhpsiR p` is the merge-spec
+    group index of the canonical surviving entry of that child, re-typed at the
+    merged-group arity.  The abbreviation `mhpsi` is historical; the object is
+    simply the merge group containing the surviving weakened right-child entry. -/
 noncomputable def mhpsiR (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
@@ -258,7 +260,7 @@ lemma relocated_preSlice_sets_rightChild (nba : NA.Buchi Q Symbol)
   exact relocated_sets_rightChild nba s x i j hj
 
 /-- **Slot-map monotonicity (`mhpsi_pos_lt`):** for `< k` positions `j₁ < j₂`,
-    the modular ψ-group of `j₁`'s weakened right child is to the left of `j₂`'s. -/
+    the merge group of `j₁`'s weakened right child is to the left of `j₂`'s. -/
 lemma mpsi_pos_lt (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
@@ -595,7 +597,9 @@ lemma finalComp_arity_eq_grpMax (nba : NA.Buchi Q Symbol)
   change (mergedSlices nba s x dec σs i).length = _
   rw [mergedSlices_pos nba s x dec σs i hm, mergeSlice_length]
 
-/-- **`mhpsiR` re-typed into `finalComp` arity** (via `finalComp_arity_eq_grpMax`). -/
+/-- **`mhpsiR` re-typed into `finalComp` arity** (via `finalComp_arity_eq_grpMax`):
+    the final-component slot index of the merge group containing the surviving
+    weakened right-child entry of `p`. -/
 noncomputable def mhpsiF (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
@@ -714,8 +718,9 @@ lemma mergedSlices_get_inj (nba : NA.Buchi Q Symbol)
     that the weakened right child is nonempty), this is defined for *every*
     position by falling back to `dflt` when the weakened right child is empty.
     On nonempty positions it agrees with `mhpsiF` (`mhpsiFOr_of_nonempty`), so
-    it can serve as a total `ψ` for `cross_component_profileLEk_chain` while the
-    rank-`<k` nonemptiness is discharged via `nonempty_of_rank_lt_domRank`. -/
+    it can serve as a total slot map for `cross_component_profileLEk_chain`
+    while the rank-`<k` nonemptiness is discharged via
+    `nonempty_of_rank_lt_domRank`. -/
 noncomputable def mhpsiFOr (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (dflt : Fin (finalComp nba s x dec σs i).arity)
