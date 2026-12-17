@@ -987,9 +987,9 @@ theorem ruleAnalysisOfCases (nba : NA.Buchi Q Symbol)
         dec σs w i N (Or.inr hstd) hstart hrun hprt
       exact ⟨N + 1, heuristicSoundAnalysisOfStandard (heuristicData := hdata) nba
         dec σs w i (N + 1) hstart hrun hinf (fun n hn => hprt n (by omega)) hstd htrack⟩
-    · exact ⟨N + 1, heuristicDetTailSoundFamOfSettles (heuristicData := hdata) nba
+    · exact ⟨N + 1, heuristicDetSoundnessConditionFamOfSettles (heuristicData := hdata) nba
         dec σs w i N hdet hstart hrun hinf hprt⟩
-    · exact heuristicBreakpointTailSoundFamOfSettlesAcc (heuristicData := hdata) nba
+    · exact heuristicBreakpointSoundnessConditionFamOfSettlesAcc (heuristicData := hdata) nba
         dec σs w i N hbrk hacc hstart hrun hinf hprt
   · intro _ dec σs w j r hne htotal hT
     rcases hrules.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, hacc⟩

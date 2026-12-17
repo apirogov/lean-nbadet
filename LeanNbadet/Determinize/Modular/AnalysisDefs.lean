@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Modular.PluginFamily
 /-!
 # Generic analysis contracts
 
-The family-level `TailSoundFam`/`TailCompleteFam` interfaces consumed by the
+The family-level `SoundnessConditionFam`/`TailCompleteFam` interfaces consumed by the
 generic soundness/completeness assembly. Kept below the composition proof so
 analysis layers share one contract.
 -/
@@ -26,7 +26,7 @@ variable {Q Symbol : Type*}
 
 /-- Family-level soundness condition for tuple `i` from time `N`: an accepting
     run is tracked from `N`, and eventually the minimal event rank is green. -/
-def TailSoundFam [Fintype Q] (p : PluginFamily Q Symbol σ)
+def SoundnessConditionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ) : Prop :=
   (∃ u : ℕ → Q,

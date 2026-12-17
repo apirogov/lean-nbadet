@@ -453,7 +453,7 @@ lemma heuristicEventuallyPoolSizeGe [Fintype Q] (nba : NA.Buchi Q Symbol)
   omega
 
 /-- **Standard-tuple sound analysis (family):** an accepting run tracked in a
-    standard-rule tuple from `N` yields `TailSoundFam`. -/
+    standard-rule tuple from `N` yields `SoundnessConditionFam`. -/
 lemma heuristicSoundAnalysisOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -464,7 +464,7 @@ lemma heuristicSoundAnalysisOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt i)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) :
-    TailSoundFam (heuristicFamily nba) nba dec σs w i N := by
+    SoundnessConditionFam (heuristicFamily nba) nba dec σs w i N := by
   obtain ⟨k, _hkbound, hdom_all, hhits⟩ := heuristicExistsMKFamEvent nba dec σs w
   obtain ⟨M₀, hM₀⟩ := Filter.eventually_atTop.mp hdom_all
   let M := max 1 M₀
@@ -527,11 +527,11 @@ lemma heuristicSoundAnalysisOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
     · have hnr := hM₁ m hm1 hmk
       rw [hmk] at hnr
       exact absurd hr hnr
-  exact heuristicTailSoundFamOfEventGreen nba dec σs w i N hstart hrun hinf htrack k
+  exact heuristicSoundnessConditionFamOfEventGreen nba dec σs w i N hstart hrun hinf htrack k
     hdom_all hhits hgreen
 
 /-- **Full sound analysis (family):** every accepting NBA run yields a
-    `TailSoundFam` in the tuple containing its terminal SCC, dispatched by the
+    `SoundnessConditionFam` in the tuple containing its terminal SCC, dispatched by the
     SCC heuristic. -/
 lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -542,10 +542,10 @@ lemma heuristicSoundAnalysisAll [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept) :
     ∃ (i : Fin (extSetup nba).m) (N : ℕ),
-      TailSoundFam (heuristicFamily nba) nba dec σs w i N := by
+      SoundnessConditionFam (heuristicFamily nba) nba dec σs w i N := by
   obtain ⟨N, i, hprt⟩ :=
     family_eventually_mem_prt nba (extSetup nba) (hSCC nba) hrun
-  obtain ⟨M, hM⟩ := (analysis i).tailSound dec σs w N hstart hrun hinf hprt
+  obtain ⟨M, hM⟩ := (analysis i).soundnessCondition dec σs w N hstart hrun hinf hprt
   exact ⟨i, M, hM⟩
 
 /-- **Priority floor gives the event-rank bound (family).** -/

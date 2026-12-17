@@ -774,8 +774,8 @@ lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact detEventGreenFromOfStable nba dec σs w j hrule N hr hrun hinf hprt hM hconst hdom
 
 /-- **Deterministic terminal-transfer reduction:** an accepting run tracked from
-    `N` in a deterministic tuple yields `TailSoundFam` for the heuristic family. -/
-lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    `N` in a deterministic tuple yields `SoundnessConditionFam` for the heuristic family. -/
+lemma detSoundnessConditionFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
@@ -785,9 +785,10 @@ lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
-    TailSoundFam (heuristicFamily nba) nba dec σs w j N := by
+    SoundnessConditionFam (heuristicFamily nba) nba dec σs w j N := by
   obtain ⟨k, _hkbound, hdom, hhits⟩ := heuristicExistsMKFamEvent nba dec σs w
-  exact heuristicTailSoundFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom hhits
+  exact heuristicSoundnessConditionFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom
+      hhits
     (detEventGreenFromOfTracked nba dec σs w j hrule N htrack hrun hinf hprt hdom)
 
 
@@ -1046,8 +1047,8 @@ lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbo
     hprt hr hM hconst hdom
 
 /-- **Breakpoint terminal-transfer reduction:** an accepting run tracked from `N`
-    in an accepting-SCC breakpoint tuple yields `TailSoundFam`. -/
-lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
+    in an accepting-SCC breakpoint tuple yields `SoundnessConditionFam`. -/
+lemma heuristicBreakpointSoundnessConditionFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (j : Fin (extSetup nba).m) (N : ℕ)
@@ -1059,9 +1060,10 @@ lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Sym
     (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps j).Qt)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
-    TailSoundFam (heuristicFamily nba) nba dec σs w j N := by
+    SoundnessConditionFam (heuristicFamily nba) nba dec σs w j N := by
   obtain ⟨k, _hkbound, hdom, hhits⟩ := heuristicExistsMKFamEvent nba dec σs w
-  exact heuristicTailSoundFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom hhits
+  exact heuristicSoundnessConditionFamOfEventGreen nba dec σs w j N hstart hrun hinf htrack k hdom
+      hhits
     (heuristicBreakpointEventGreenOfTracked nba dec σs w j N hbrk hprt_acc htrack hrun hinf
       hprt hdom)
 
@@ -1154,9 +1156,9 @@ lemma heuristicRunTrackedFromOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (fun n hn => hprt n (by omega)) hrun
 
 /-- **Deterministic SCC sound analysis:** an accepting run that settles in a
-    deterministic tuple's responsibility set yields `TailSoundFam` from the next
+    deterministic tuple's responsibility set yields `SoundnessConditionFam` from the next
     step on. -/
-lemma heuristicDetTailSoundFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicDetSoundnessConditionFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (j : Fin (extSetup nba).m) (N : ℕ)
@@ -1165,10 +1167,10 @@ lemma heuristicDetTailSoundFamOfSettles [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
-    TailSoundFam (heuristicFamily nba) nba dec σs w j (N + 1) := by
+    SoundnessConditionFam (heuristicFamily nba) nba dec σs w j (N + 1) := by
   have htrack := heuristicRunTrackedFromOfMemPrt nba dec σs w j N (Or.inl hrule)
     hstart hrun hprt
-  exact detTailSoundFamOfTracked nba dec σs w j (N + 1) hrule hstart hrun hinf htrack
+  exact detSoundnessConditionFamOfTracked nba dec σs w j (N + 1) hrule hstart hrun hinf htrack
     (fun n hn => hprt n (by omega))
 
 open Set Cslib Automata
@@ -1601,10 +1603,10 @@ lemma heuristicBreakpointTrackedRunOfNoBreakpoints [Fintype Q] (nba : NA.Buchi Q
     exact hprt_acc (heuristicRunCompsQtSubsetPrt nba dec σs w j n hmem)
 
 /-- **Breakpoint sound analysis from settling:** an accepting run settling in an
-    all-accepting breakpoint tuple yields `TailSoundFam`, either because the
+    all-accepting breakpoint tuple yields `SoundnessConditionFam`, either because the
     first breakpoint releases it into the tuple, or because a never-breaking
     tuple contains an infinite tracked accepting run by König extraction. -/
-lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicBreakpointSoundnessConditionFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (j : Fin (extSetup nba).m) (N : ℕ)
@@ -1615,13 +1617,13 @@ lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q 
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j) :
-    ∃ M, TailSoundFam (heuristicFamily nba) nba dec σs w j M := by
+    ∃ M, SoundnessConditionFam (heuristicFamily nba) nba dec σs w j M := by
   by_cases hbrkEv : ∃ n ≥ N,
       ((heuristicRun nba dec σs w n).stepCompFam (heuristicFamily nba) nba (w n) j).Qt = ∅
   · obtain ⟨n, hn, hQt⟩ := hbrkEv
     have htrack := heuristicBreakpointTrackedFromBreakpoint nba dec σs w j N n hbrk hn hQt
       hstart hrun hprt
-    exact ⟨n + 1, heuristicBreakpointTailSoundFamOfTracked nba dec σs w j (n + 1) hbrk
+    exact ⟨n + 1, heuristicBreakpointSoundnessConditionFamOfTracked nba dec σs w j (n + 1) hbrk
       hprt_acc hstart hrun hinf htrack (fun m hm => hprt m (by omega))⟩
   · push Not at hbrkEv
     have hstepne : ∀ n ≥ N,
@@ -1632,14 +1634,14 @@ lemma heuristicBreakpointTailSoundFamOfSettlesAcc [Fintype Q] (nba : NA.Buchi Q 
       heuristicBreakpointTrackedRunOfNoBreakpoints nba dec σs w j N hbrk hne hstepne hprt_acc
     have hvinf : ∃ᶠ n in Filter.atTop, v n ∈ nba.accept :=
       (Filter.eventually_atTop.2 ⟨N, hvacc⟩).frequently
-    exact ⟨N, heuristicBreakpointTailSoundFamOfTracked nba dec σs w j N hbrk hprt_acc
+    exact ⟨N, heuristicBreakpointSoundnessConditionFamOfTracked nba dec σs w j N hbrk hprt_acc
       hv0 hvrun hvinf hvtrack
       (fun n hn => heuristicRunCompsQtSubsetPrt nba dec σs w j n (hvtrack n hn))⟩
 
 /-- Reduced heuristic-family language interface: sound analysis (NBA accepts →
-    `TailSoundFam`), complete analysis (DPA accepts → `TailCompleteFam`), and
+    `SoundnessConditionFam`), complete analysis (DPA accepts → `TailCompleteFam`), and
     the completeness transfer.  The sound transfer is discharged by
-    `pluginDPAFam_accepts_of_tailSoundFam`.  The final instantiated theorem is
+    `pluginDPAFam_accepts_of_soundnessConditionFam`.  The final instantiated theorem is
     `heuristicDPAFam_language` in
     `Modular/HeuristicComposition/Generic/DetTransfer.lean`. -/
 theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1648,7 +1650,7 @@ theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbo
     (w : ωSequence Symbol)
     (hSoundAnalysis : ωAcceptor.Accepts nba w →
       ∃ (i : Fin (extSetup nba).m) (N : ℕ),
-        TailSoundFam (heuristicFamily nba) nba dec σs w i N)
+        SoundnessConditionFam (heuristicFamily nba) nba dec σs w i N)
     (hCompleteAnalysis : ωAcceptor.Accepts
         (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w →
       ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
@@ -1659,7 +1661,8 @@ theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbo
     ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w :=
   pluginDPAFam_complete (heuristicFamily nba) nba dec σs w hSoundAnalysis
-    (fun i N hS => pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS)
+    (fun i N hS => pluginDPAFam_accepts_of_soundnessConditionFam (heuristicFamily nba) nba dec σs w
+        i N hS)
     hCompleteAnalysis hCompleteTransfer
 
 /-- **Family prune-slice ingredient:** a tracked successor inside the

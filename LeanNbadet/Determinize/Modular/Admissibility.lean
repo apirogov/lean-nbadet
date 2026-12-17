@@ -141,20 +141,20 @@ structure RuleObligations (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 /-- Per-rule tail-soundness and completeness-transfer obligations.
 
-The `tailSound` field is exactly the conclusion of a rule-specific soundness
+The `soundnessCondition` field is exactly the conclusion of a rule-specific soundness
 analysis: an accepting NBA run settling in the tuple's responsibility set
-yields a `TailSoundFam` witness.  The `tailComplete` field is the matching
+yields a `SoundnessConditionFam` witness.  The `tailComplete` field is the matching
 completeness transfer.  A new rule supplies its own proofs of these fields, so
 the language theorem is closed once and for all. -/
 structure RuleAnalysis (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) (i : Fin σ.m) : Prop where
   /-- Settling in the tuple's responsibility set yields a tail-sound witness. -/
-  tailSound : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+  soundnessCondition : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q} (N : ℕ),
     u 0 ∈ nba.start → (∀ n, nba.Tr (u n) (w n) (u (n + 1))) →
     (∃ᶠ n in atTop, u n ∈ nba.accept) →
     (∀ n ≥ N, u n ∈ σ.prt i) →
-    ∃ M, TailSoundFam p nba dec σs w i M
+    ∃ M, SoundnessConditionFam p nba dec σs w i M
   /-- A tail-complete witness for the tuple yields an accepting NBA run. -/
   tailComplete : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j r : ℕ),
@@ -276,8 +276,8 @@ lemma existsMKFamEventOfObligations [Fintype Q] (nba : NA.Buchi Q Symbol)
   runFam_exists_mKFam_event p nba dec σs w (signalsBoundedOfObligations nba h)
 
 /-- Generic terminal-transfer constructor: a tracked accepting run plus an
-eventually minimal green rank yields `TailSoundFam`. -/
-lemma tailSoundFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol σ)
+eventually minimal green rank yields `SoundnessConditionFam`. -/
+lemma soundnessConditionFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q}
     (i : Fin σ.m) (N : ℕ)
@@ -298,7 +298,7 @@ lemma tailSoundFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol σ)
         (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
       k ∈ (RawState.runFam p nba dec σs
         (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec) :
-    TailSoundFam p nba dec σs w i N :=
+    SoundnessConditionFam p nba dec σs w i N :=
   ⟨⟨u, hstart, hrun, hinf, htrack⟩, k, hdom, hhits, hgreen⟩
 
 /-- A family with the thesis background store starts tracking exactly the NBA

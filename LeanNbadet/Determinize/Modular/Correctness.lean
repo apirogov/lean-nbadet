@@ -19,7 +19,7 @@ Public aggregator for the shared modular correctness layer, split by ownership:
 - `Correctness/PriorityFacts`: priority/parity facts and the base dominating
   rank sentinel bound;
 - `Correctness/PoolBounds`: pool cardinality and dominating-rank run bounds;
-- `Correctness/TailContracts`: the `TailSound`/`TailComplete` contracts and
+- `Correctness/TailContracts`: the `SoundnessCondition`/`TailComplete` contracts and
   their uniform rank bound;
 - `Correctness/SingleBridge`: the one-tuple run/priority correspondence with
   the executable base construction.

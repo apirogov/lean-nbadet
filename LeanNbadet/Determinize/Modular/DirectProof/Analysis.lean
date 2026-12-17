@@ -267,9 +267,9 @@ lemma mK_mem_mEvents (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
   rw [dite_eq_left h]
   exact Nat.sInf_mem h
 
-/-- **Green step of `TailSound`:** if the minimum event `mK` equals `k` and `k`
+/-- **Green step of `SoundnessCondition`:** if the minimum event `mK` equals `k` and `k`
     is not red, then `k` is green (the event set is nonempty).  Generalizes the
-    `hgen` step of `tailSound_single`. -/
+    `hgen` step of `soundnessCondition_single`. -/
 lemma mem_mGreen_of_mK_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     {k : ℕ} (hmk : mK nba s x dec = k) (hred : k ∉ mRed nba s x dec)
@@ -546,11 +546,11 @@ theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     rw [MacroState.mRun_succ]
     exact mTransition_Qs_nonempty nba _ (w n) dec σs ih htotal
 
-/-- **Soundness-analysis reduction:** under SCC preservation, `TailSound` reduces
+/-- **Soundness-analysis reduction:** under SCC preservation, `SoundnessCondition` reduces
     to the event conjunct (the accepting run supplies tracking via
-    `mRun_final_tuple`).  This isolates `Accepts nba w → ∃ i N, TailSound` to
+    `mRun_final_tuple`).  This isolates `Accepts nba w → ∃ i N, SoundnessCondition` to
     producing the `mK`/`mGreen` event facts. -/
-lemma tailSound_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma soundnessCondition_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ)
     (haccept : ωAcceptor.Accepts nba w)
@@ -559,7 +559,7 @@ lemma tailSound_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
       (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
       (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
         k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)) :
-    ∃ i : Fin σ.m, ∃ N : ℕ, TailSound nba σ dec σs w i N := by
+    ∃ i : Fin σ.m, ∃ N : ℕ, SoundnessCondition nba σ dec σs w i N := by
   obtain ⟨N, i, htrack⟩ := mRun_final_tuple nba σ σs dec hSCC
     (Soundness.acceptingRun_start nba w haccept)
     (fun n => Soundness.acceptingRun_trans nba w haccept n)
@@ -682,10 +682,10 @@ lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup
 
 /-- **Soundness transfer** (one of the four Layer-2 obligations): eventual
     eventual-always-green dominating rank ⟹ the min-i.o. priority is even. -/
-theorem accepts_of_tailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+theorem accepts_of_soundnessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) {i : Fin σ.m} {N : ℕ}
-    (h : TailSound nba σ dec σs w i N) :
+    (h : SoundnessCondition nba σ dec σs w i N) :
     ωAcceptor.Accepts (mDPA nba σ dec σs) w := by
   obtain ⟨⟨u, _hstart, _hrun, _hacc, _htrack⟩, k, hk_lt, hdom, hhits, hgen⟩ := h
   refine ⟨2 * k + 2, ⟨k + 1, by omega⟩, ?_, ?_⟩
@@ -932,8 +932,8 @@ theorem modular_complete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol)
     (hSoundAnalysis : ωAcceptor.Accepts nba w → ∃ i : Fin σ.m, ∃ N : ℕ,
-      TailSound nba σ dec σs w i N)
-    (hSoundTransfer : ∀ (i : Fin σ.m) (N : ℕ), TailSound nba σ dec σs w i N →
+      SoundnessCondition nba σ dec σs w i N)
+    (hSoundTransfer : ∀ (i : Fin σ.m) (N : ℕ), SoundnessCondition nba σ dec σs w i N →
       ωAcceptor.Accepts (mDPA nba σ dec σs) w)
     (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ dec σs) w →
       ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r)

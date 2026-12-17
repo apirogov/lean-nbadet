@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Modular.Dpa
 /-!
 # Modular tail contracts
 
-The soundness and completeness tail contracts `TailSound` and `TailComplete`
+The soundness and completeness tail contracts `SoundnessCondition` and `TailComplete`
 together with the uniform rank bound used to state them.
 -/
 
@@ -30,11 +30,11 @@ open MacroState
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
   2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1
 
-/-- **Soundness tail condition**: the accepting run stays in
+/-- **Soundness condition**: the accepting run stays in
     tuple `i` from `N` on, and there is an extracted rank `k` (below the
     uniform bound) with: the global dominating rank is eventually `≥ k`, equals
     `k` infinitely often, and whenever it equals `k` the rank `k` is green. -/
-def TailSound (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+def SoundnessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ) : Prop :=
   (∃ u : ℕ → Q,

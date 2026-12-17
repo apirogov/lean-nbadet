@@ -672,10 +672,10 @@ theorem modular_language_of_nonempty_total [Fintype Q] (nba : NA.Buchi Q Symbol)
   refine modular_complete nba σ (ambientDec Q) σs w ?_ ?_ ?_ ?_
   · intro hacc
     obtain ⟨k, hklt, hdom, hhits⟩ := exists_mK_event nba σ σs (ambientDec Q) w
-    exact tailSound_of_event nba σ σs (ambientDec Q) w hSCC hacc
+    exact soundnessCondition_of_event nba σ σs (ambientDec Q) w hSCC hacc
       (mRun_hEvent_of_mK nba σ σs w hSCC hacc k hklt hdom hhits)
   · intro i N hT
-    exact accepts_of_tailSound nba σ σs (ambientDec Q) w hT
+    exact accepts_of_soundnessCondition nba σ σs (ambientDec Q) w hT
   · intro hacc
     exact tailComplete_of_accepts_of_settled nba σ σs (ambientDec Q) w hne htotal hacc
       (mRun_hzero_red_auto nba σ σs w hne htotal hSCC)

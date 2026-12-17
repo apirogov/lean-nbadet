@@ -94,7 +94,7 @@ lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
   existsMKFamEventOfObligations nba (hobl nba) dec σs w
 
 /-- **Terminal-transfer reduction for the heuristic family.** -/
-lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicSoundnessConditionFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -119,8 +119,8 @@ lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
       k ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
         (RawState.initFam (heuristicFamily nba).store nba
           (extSetup nba)) w n).greenFam (heuristicFamily nba) nba (w n) dec) :
-    TailSoundFam (heuristicFamily nba) nba dec σs w i N :=
-  tailSoundFamOfEventGreen (heuristicFamily nba) nba dec σs w i N hstart hrun hinf
+    SoundnessConditionFam (heuristicFamily nba) nba dec σs w i N :=
+  soundnessConditionFamOfEventGreen (heuristicFamily nba) nba dec σs w i N hstart hrun hinf
     htrack k hdom hhits hgreen
 
 lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol)

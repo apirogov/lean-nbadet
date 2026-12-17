@@ -14,7 +14,7 @@ public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 /-!
 # Family-level terminal-transfer interface
 
-This file lifts the modular terminal-transfer predicates (`TailSound`,
+This file lifts the modular terminal-transfer predicates (`SoundnessCondition`,
 `TailComplete`) from the base macro-state construction to arbitrary
 `PluginFamily` instances.  The generic completion theorem takes the per-tuple
 soundness/completeness analysis and transfer obligations as hypotheses; the
@@ -37,9 +37,9 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (hSoundAnalysis : ωAcceptor.Accepts nba w →
-      ∃ i : Fin σ.m, ∃ N : ℕ, TailSoundFam p nba dec σs w i N)
+      ∃ i : Fin σ.m, ∃ N : ℕ, SoundnessConditionFam p nba dec σs w i N)
     (hSoundTransfer : ∀ (i : Fin σ.m) (N : ℕ),
-      TailSoundFam p nba dec σs w i N →
+      SoundnessConditionFam p nba dec σs w i N →
         ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w)
     (hCompleteAnalysis : ωAcceptor.Accepts
         (pluginDPAFamFaithfulWithDec p nba dec σs) w →
@@ -56,11 +56,11 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
     obtain ⟨i, N, hS⟩ := hSoundAnalysis hacc
     exact hSoundTransfer i N hS
 
-lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
+lemma pluginDPAFam_accepts_of_soundnessConditionFam [Fintype Q]
     (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ)
-    (h : TailSoundFam p nba dec σs w i N) :
+    (h : SoundnessConditionFam p nba dec σs w i N) :
     ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w := by
   obtain ⟨_hRun, k, hdom, hhits, hgreen⟩ := h
   have hfreq : ∃ᶠ n in atTop,
