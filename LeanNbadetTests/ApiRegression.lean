@@ -187,4 +187,134 @@ theorem api_nbaToDpaWithOptions_language_eq_maxCollapse :
     { useBreakpointOptimization := false,
       useDeterministicSCCOptimization := false }
 
+/-- Canonical object entry point with the predefined identity choice. -/
+theorem api_nbaToDpaWithMerge_identity (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithMerge apiOneStateNBA MergeChoice.identity) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithMerge_language apiOneStateNBA MergeChoice.identity w
+
+/-- Canonical object entry point with the predefined Safra choice. -/
+theorem api_nbaToDpaWithMerge_safra (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithMerge apiOneStateNBA MergeChoice.safra) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithMerge_language apiOneStateNBA MergeChoice.safra w
+
+/-- Canonical object entry point with the predefined max-collapse choice. -/
+theorem api_nbaToDpaWithMerge_maxCollapse (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithMerge apiOneStateNBA MergeChoice.maxCollapse) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithMerge_language apiOneStateNBA MergeChoice.maxCollapse w
+
+/-- Set-level canonical object entry point, identity choice. -/
+theorem api_nbaToDpaWithMerge_language_eq_identity :
+    ωAcceptor.language
+        (nbaToDpaWithMerge apiOneStateNBA MergeChoice.identity) =
+      ωAcceptor.language apiOneStateNBA :=
+  nbaToDpaWithMerge_language_eq apiOneStateNBA MergeChoice.identity
+
+/-- Set-level canonical object entry point, Safra choice. -/
+theorem api_nbaToDpaWithMerge_language_eq_safra :
+    ωAcceptor.language (nbaToDpaWithMerge apiOneStateNBA .safra) =
+      ωAcceptor.language apiOneStateNBA :=
+  nbaToDpaWithMerge_language_eq apiOneStateNBA .safra
+
+/-- Set-level canonical object entry point, max-collapse choice. -/
+theorem api_nbaToDpaWithMerge_language_eq_maxCollapse :
+    ωAcceptor.language (nbaToDpaWithMerge apiOneStateNBA .maxCollapse) =
+      ωAcceptor.language apiOneStateNBA :=
+  nbaToDpaWithMerge_language_eq apiOneStateNBA .maxCollapse
+
+/-- Canonical object options entry point, identity choice. -/
+theorem api_nbaToDpaWithOptionsAndMerge_identity (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithOptionsAndMerge apiOneStateNBA
+          { useBreakpointOptimization := true,
+            useDeterministicSCCOptimization := true }
+          .identity) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithOptionsAndMerge_language apiOneStateNBA
+    { useBreakpointOptimization := true,
+      useDeterministicSCCOptimization := true } .identity w
+
+/-- Canonical object options entry point, Safra choice. -/
+theorem api_nbaToDpaWithOptionsAndMerge_safra (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithOptionsAndMerge apiOneStateNBA
+          { useBreakpointOptimization := true,
+            useDeterministicSCCOptimization := false }
+          .safra) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithOptionsAndMerge_language apiOneStateNBA
+    { useBreakpointOptimization := true,
+      useDeterministicSCCOptimization := false } .safra w
+
+/-- Canonical object options entry point, max-collapse choice. -/
+theorem api_nbaToDpaWithOptionsAndMerge_maxCollapse (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithOptionsAndMerge apiOneStateNBA
+          { useBreakpointOptimization := false,
+            useDeterministicSCCOptimization := true }
+          .maxCollapse) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithOptionsAndMerge_language apiOneStateNBA
+    { useBreakpointOptimization := false,
+      useDeterministicSCCOptimization := true } .maxCollapse w
+
+/-- Set-level canonical object options entry point, identity choice. -/
+theorem api_nbaToDpaWithOptionsAndMerge_language_eq_identity :
+    ωAcceptor.language
+        (nbaToDpaWithOptionsAndMerge apiOneStateNBA
+          { useBreakpointOptimization := false,
+            useDeterministicSCCOptimization := false }
+          .identity) =
+      ωAcceptor.language apiOneStateNBA :=
+  nbaToDpaWithOptionsAndMerge_language_eq apiOneStateNBA
+    { useBreakpointOptimization := false,
+      useDeterministicSCCOptimization := false } .identity
+
+/-- Set-level canonical object options entry point, Safra choice. -/
+theorem api_nbaToDpaWithOptionsAndMerge_language_eq_safra :
+    ωAcceptor.language
+        (nbaToDpaWithOptionsAndMerge apiOneStateNBA
+          { useBreakpointOptimization := false,
+            useDeterministicSCCOptimization := true }
+          .safra) =
+      ωAcceptor.language apiOneStateNBA :=
+  nbaToDpaWithOptionsAndMerge_language_eq apiOneStateNBA
+    { useBreakpointOptimization := false,
+      useDeterministicSCCOptimization := true } .safra
+
+/-- Set-level canonical object options entry point, max-collapse choice. -/
+theorem api_nbaToDpaWithOptionsAndMerge_language_eq_maxCollapse :
+    ωAcceptor.language
+        (nbaToDpaWithOptionsAndMerge apiOneStateNBA
+          { useBreakpointOptimization := true,
+            useDeterministicSCCOptimization := true }
+          .maxCollapse) =
+      ωAcceptor.language apiOneStateNBA :=
+  nbaToDpaWithOptionsAndMerge_language_eq apiOneStateNBA
+    { useBreakpointOptimization := true,
+      useDeterministicSCCOptimization := true } .maxCollapse
+
+/-- The generic custom-strategy route remains available for arbitrary
+    executable/abstract strategy pairs with a `StrategyCorr` proof. -/
+theorem api_nbaToDpa_genericCustomStrategy
+    (σsE : EMergeStrategy (Option Unit)) (σsAbs : MergeStrategy (Option Unit))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Unit) :
+    ωAcceptor.Accepts (nbaToDpa apiOneStateNBA σsE) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpa_language apiOneStateNBA σsE σsAbs hσ w
+
+/-- The generic custom-strategy options route remains available. -/
+theorem api_nbaToDpaWithOptions_genericCustomStrategy
+    (opts : HeuristicOptions)
+    (σsE : EMergeStrategy (Option Unit)) (σsAbs : MergeStrategy (Option Unit))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Unit) :
+    ωAcceptor.Accepts (nbaToDpaWithOptions apiOneStateNBA opts σsE) w ↔
+      ωAcceptor.Accepts apiOneStateNBA w :=
+  nbaToDpaWithOptions_language apiOneStateNBA opts σsE σsAbs hσ w
+
 end LeanNbadet.Determinize

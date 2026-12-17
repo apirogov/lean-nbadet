@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadetExec.Concrete.Input
+public import LeanNbadetExec.MergeChoice
 public import LeanNbadetExec.HeuristicComposition.Executable
 
 /-!
@@ -15,11 +16,13 @@ public import LeanNbadetExec.HeuristicComposition.Executable
 This module separates certification-only material from the computable concrete
 input and build definitions in `LeanNbadetExec/Concrete/Input.lean`:
 
-* the abstract counter-strategy and `StrategyCorr` proof for `MergeChoice`;
 * exact-SCC-map certification and its induced `SCCPreserving` setup;
 * the concrete language theorems `ConstructionParams.build_language*`.
 
-Computation (`Concrete/Input.lean`) depends on none of these proof layers.
+The shared `MergeChoice` object, including its abstract strategy selection and
+`StrategyCorr` proof, lives in `LeanNbadetExec/MergeChoice.lean`.  Computation
+(`Concrete/Input.lean`) depends on none of these concrete certification proof
+layers.
 -/
 
 @[expose] public section
@@ -28,24 +31,6 @@ namespace LeanNbadet.Determinize
 
 open Set Cslib Automata
 open LeanNbadet.Determinize.Exec
-
-namespace MergeChoice
-
-/-- The abstract merge strategy selected by a `MergeChoice`. -/
-noncomputable def toAbstract (Q : Type*) : MergeChoice → MergeStrategy Q
-  | .identity => identityMergeStrategy Q
-  | .safra => safraStrategy Q
-  | .maxCollapse => maxCollapseStrategy Q
-
-/-- The selected executable strategy corresponds to the selected abstract one. -/
-theorem strategyCorr (Q : Type*) [DecidableEq Q] (m : MergeChoice) :
-    Packaging.StrategyCorr (m.toStrategy Q) (m.toAbstract Q) := by
-  cases m
-  · exact Packaging.strategyCorr_identity
-  · exact Packaging.strategyCorr_safra
-  · exact Packaging.strategyCorr_maxCollapse
-
-end MergeChoice
 
 namespace ConstructionParams
 

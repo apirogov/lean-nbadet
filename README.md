@@ -15,12 +15,33 @@ For consumers, these are the intended entry points.  The other declarations are
 proof internals or advanced refinement interfaces, not the supported consumer
 API.
 
+### Choosing a merge strategy
+
+For the canonical executable entry points, select a merge strategy by passing a
+`MergeChoice` object:
+
+- `.identity` (`MergeChoice.identity`) — identity (Muller–Schupp) merge;
+- `.safra` (`MergeChoice.safra`) — Safra-emulation merge;
+- `.maxCollapse` (`MergeChoice.maxCollapse`) — coarsest max-collapse merge.
+
+These are predefined certified strategy objects, not theorem-name families.
+Each `MergeChoice` supplies an executable strategy (`toStrategy`), an abstract
+strategy (`toAbstract`), and the compatibility proof (`strategyCorr`), so one
+object-parameterized theorem covers all three choices.  The older named
+`*_identity`, `*_safra`, and `*_maxCollapse` corollaries remain available for
+compatibility, but new code should pass the strategy object.
+
+Custom strategies remain supported through the generic `EMergeStrategy`/
+`MergeStrategy` pair with a `StrategyCorr` proof: use `nbaToDpa` with
+`nbaToDpa_language`, or `nbaToDpaWithOptions` with
+`nbaToDpaWithOptions_language`.
+
 ### Abstract theorems for ω-automata
 
 | Result | What it gives you | Main requirements |
 |---|---|---|
 | `DPA` and `dpa_accepts_congr_prioSeq` | A transition-priority DPA model with min-even acceptance, plus acceptance invariance under equal priority sequences | No NBA hypotheses |
-| `determinizeG_language` | The base NBA→DPA construction recognizes exactly the NBA language | Finite total NBA, nonempty start; named identity/Safra/max-collapse variants avoid `StrategyCorr` plumbing |
+| `determinizeG_language` | The base NBA→DPA construction recognizes exactly the NBA language | Finite total NBA, nonempty start; explicit `StrategyCorr` compatibility (named variants remain for compatibility) |
 | `modular_language_of_nonempty_total` | Language preservation for the modular construction with ranked responsibilities and any merge strategy | Finite total NBA, nonempty start, `SCCPreserving` setup |
 | `modular_language_scc` | The canonical `sccSetup` specialization of modular correctness | Same modular hypotheses, with the canonical setup supplied |
 | `heuristicDPAFam_language_of_admissible` | Language preservation for a custom per-tuple heuristic family | `SCCPreserving`, `AdmissibleFamily`, finite total NBA, nonempty start |
@@ -28,20 +49,27 @@ API.
 | `exists_finite_dpa_all` | An equivalent DPA over a genuinely finite state type for every NBA | No totality or nonempty-start requirement |
 | `exists_finite_dpa_card` | The explicit `(\|Q\|²+1)^{\|Q\|}` finite-state bound | Finite total NBA, nonempty start |
 
-Named `*_identity`, `*_safra`, and `*_maxCollapse` corollaries are the normal
-way to select a merge strategy.  Public wrappers use `ambientDec`; callers do
-not need to provide a set-nonemptiness decision procedure.
+Public wrappers use `ambientDec`; callers do not need to provide a
+set-nonemptiness decision procedure.
 
 ### Executable entry points
 
 | Entry point | What it computes | Computability and certification |
 |---|---|---|
-| `nbaToDpa_identity`, `nbaToDpa_safra`, `nbaToDpa_maxCollapse` | The canonical modular DPA for any finite NBA, with language preservation | **Noncomputable** canonical SCC setup; use for proof-level DPA values and theorems, not `#eval` |
-| `nbaToDpaWithOptions_identity`, `nbaToDpaWithOptions_safra`, `nbaToDpaWithOptions_maxCollapse` | The same construction with optional deterministic-SCC and accepting-breakpoint heuristics | Noncomputable; `HeuristicOptions` controls each heuristic |
+| `nbaToDpaWithMerge nba merge` | The canonical modular DPA for any finite NBA, selected by a `MergeChoice` object | **Noncomputable** canonical SCC setup; use for proof-level DPA values and theorems, not `#eval`; `nbaToDpaWithMerge_language` and `nbaToDpaWithMerge_language_eq` certify correctness |
+| `nbaToDpaWithOptionsAndMerge nba opts merge` | The same construction with optional deterministic-SCC and accepting-breakpoint heuristics, selected by a `MergeChoice` object | Noncomputable; `HeuristicOptions` controls each heuristic; `nbaToDpaWithOptionsAndMerge_language` and `nbaToDpaWithOptionsAndMerge_language_eq` certify correctness |
 | `ConstructionParams.build` | An executable DPA from `ConcreteNBA`, an SCC map, responsibility assignment, rule kinds, and a merge choice | Computable; certification is available through `build_language`, `build_language_of_exact`, or `build_toNBA_language` |
 | `materialize` | The complete reachable transition/priority table of a computable DPA, or `fuelExhausted` | Computable and structurally fueled; requires `DecidableEq S` and `FiniteAlphabet X` |
 | `DpaTable.toDPA` | A finite DPA indexed by `Fin table.states.length` | Requires a valid table and `DecidableEq X`; `materialize_language` certifies it |
 | `ConstructionParams.materialize_build_language` | End-to-end proof that the returned finite table recognizes the input NBA language | Requires successful materialization plus the construction's SCC/admissibility and table-correspondence hypotheses |
+
+The generic `nbaToDpa`/`nbaToDpa_language` and
+`nbaToDpaWithOptions`/`nbaToDpaWithOptions_language` interfaces remain available
+for custom executable/abstract strategy pairs with a `StrategyCorr` proof.  The
+compatibility corollaries `nbaToDpa_identity`, `nbaToDpa_safra`,
+`nbaToDpa_maxCollapse`, `nbaToDpaWithOptions_identity`,
+`nbaToDpaWithOptions_safra`, and `nbaToDpaWithOptions_maxCollapse` are retained
+alongside the object-based entry points.
 
 The concrete driver requires a nonempty start and total transitions for its
 language-certification wrappers.  It does not discover SCCs or check SCC
@@ -50,9 +78,10 @@ exactness and rule admissibility; those are proof-side obligations.
 ### Advanced and refinement APIs
 
 `*_withDec`, `StrategyCorr`, `SetupE`, `MacroStateE`, `FamStateE`,
-`familyDPAEFaithfulStrategy`, `MergeStrategy`, and the proof-analysis modules
-are available for building new constructions and refinements.  They are not
-necessary for the ordinary workflows above.
+`familyDPAEFaithfulStrategy`, `MergeStrategy`, `EMergeStrategy`,
+`MergeChoice`, and the proof-analysis modules are available for building new
+constructions and refinements.  They are not necessary for the ordinary
+workflows above.
 
 The exact theorem statements and their thesis references are indexed in
 [`THESIS_MAP.md`](./THESIS_MAP.md).
@@ -151,11 +180,13 @@ For a successful materialization:
   concrete NBA correctness theorem.
 
 `ConstructionParams.build` does not check SCC exactness or rule admissibility.
-The computable input/build definitions in `LeanNbadetExec/Concrete/Input.lean`
-depend only on the computable executable-family layer; strategy
-correspondence, SCC-map certification, and concrete language theorems live in
-`LeanNbadetExec/Concrete/Language.lean` and are re-exported by
-`LeanNbadetExec/Concrete/Certified.lean`.  Certification requires
+The shared `MergeChoice` object lives in `LeanNbadetExec/MergeChoice.lean`.
+The computable input/build definitions in
+`LeanNbadetExec/Concrete/Input.lean` depend only on the computable
+executable-family layer and that shared object; SCC-map certification and
+concrete language theorems live in `LeanNbadetExec/Concrete/Language.lean` and
+are re-exported by `LeanNbadetExec/Concrete/Certified.lean`.  Certification
+requires
 `SCCPreserving` (or `ExactSCCMap` for `build_language_of_exact`),
 `AdmissibleKinds`, a nonempty start set, and total NBA transitions.
 `build_language` also takes table-correspondence proofs;
@@ -174,8 +205,9 @@ sufficient-fuel bound or unconditional termination theorem is provided.
   one-tuple specialization.
 - **`LeanNbadet/Determinize/Exec/`** — the computable base pipeline and its
   correspondence to the abstract pipeline.
-- **`LeanNbadetExec/`** — executable modular/family constructions, canonical
-  consumer theorems, and the concrete construction/materialization driver.
+- **`LeanNbadetExec/`** — executable modular/family constructions, the shared
+  `MergeChoice` object, canonical consumer theorems, and the concrete
+  construction/materialization driver.
 - **`LeanNbadetTests/`** — worked examples, executable demonstrations, and
   regression checks.
 
@@ -194,8 +226,10 @@ family-level analysis described in `THESIS_MAP.md`.
 - `LeanNbadetTests/DispatchCoverage.lean`: explicit proof that canonical
   dispatch selects breakpoint, deterministic, and standard rules on suitable
   multi-state SCCs, plus optimization-disabled controls.
-- `LeanNbadetTests/ApiRegression.lean`: dec-free wrapper and named-strategy API
-  checks across abstract, executable, and canonical entry points.
+- `LeanNbadetTests/ApiRegression.lean`: dec-free wrappers, all three canonical
+  `MergeChoice` objects through the object-argument entry points, the generic
+  custom-strategy route, and legacy named-strategy API checks across abstract,
+  executable, and canonical entry points.
 - `LeanNbadetTests/ExecGateRegression.lean`: concrete multi-SCC gate checks
   across the three merge strategies.
 - `LeanNbadetTests/ExecDemo.lean` and `ModularDemo.lean`: small executable

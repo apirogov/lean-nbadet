@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadetExec.ExecutableFamily.Correspondence
+public import LeanNbadetExec.MergeChoice
 
 /-!
 # Concrete computable input for the executable heuristic construction
@@ -16,18 +17,18 @@ explicit-setup driver:
 
 * `ConcreteNBA` stores finite start/accept/successor tables and supplies the
   abstract `NA.Buchi` view used for correctness certification;
-* `MergeChoice` selects one of the three executable merge strategies;
+* the shared `MergeChoice` object selects one of the three executable merge
+  strategies;
 * `ConstructionParams` stores a user-supplied SCC map, a map from SCCs to
   responsibility tuples, one `RuleKind` per tuple, and a merge choice.  Exactness
   of that map is a separate certification hypothesis, not a computation check.
 
 The construction `ConstructionParams.build` computes the induced `SetupE` and
-uses `familyDPAEFaithfulStrategy` for every configuration.  This module imports
-only the computable executable-family definitions needed for computation;
-abstract strategy correspondence, SCC-map certification, and concrete language
-theorems live in `LeanNbadetExec/Concrete/Language.lean` and are re-exported by
-the certified interface.  Computation never depends on the SCC or admissibility
-proofs.
+uses `familyDPAEFaithfulStrategy` for every configuration.  This module uses the
+shared `MergeChoice` object from `LeanNbadetExec/MergeChoice.lean`; SCC-map
+certification and concrete language theorems live in
+`LeanNbadetExec/Concrete/Language.lean` and are re-exported by the certified
+interface.  Computation never depends on the SCC or admissibility proofs.
 
 The explicit construction assumes a nonempty start set and a total transition
 relation; `totalizeStart`/sink totalization is intentionally not folded into the
@@ -70,26 +71,6 @@ def toNBA (nba : ConcreteNBA Q Symbol) : NA.Buchi Q Symbol where
     nba.toNBA.accept = (↑nba.accept : Set Q) := rfl
 
 end ConcreteNBA
-
-/-- The three supported merge-strategy choices. -/
-inductive MergeChoice where
-  /-- Identity (Muller–Schupp) merge. -/
-  | identity
-  /-- Safra-emulation merge. -/
-  | safra
-  /-- Coarsest max-collapse merge. -/
-  | maxCollapse
-deriving DecidableEq, Repr
-
-namespace MergeChoice
-
-/-- The executable merge strategy selected by a `MergeChoice`. -/
-def toStrategy (Q : Type*) : MergeChoice → EMergeStrategy Q
-  | .identity => identityEMergeStrategy (Q := Q)
-  | .safra => safraEMergeStrategy Q
-  | .maxCollapse => maxCollapseEMergeStrategy (Q := Q)
-
-end MergeChoice
 
 /-- User-supplied construction parameters: an SCC label map with exact SCC
     fibers, a map from SCC labels to tuple indices, one rule kind per tuple,

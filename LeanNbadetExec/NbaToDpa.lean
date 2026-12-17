@@ -7,26 +7,34 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadetExec.HeuristicComposition.Executable
+public import LeanNbadetExec.MergeChoice
 
 /-!
 # Consumer-facing NBA → DPA entry point
 
-`nbaToDpa` is the canonical, totalized executable modular determinization.  It
-uses `totalizeStart`, the extended SCC setup, and the executable modular DPA
-`MacroStateE.mDPAE`, so consumers do not need to provide SCC preservation,
-start-nonempty, or totality hypotheses.
+`nbaToDpaWithMerge` and `nbaToDpaWithOptionsAndMerge` are the canonical
+object-argument entry points: consumers pass a `MergeChoice` value
+(`.identity`, `.safra`, or `.maxCollapse`) and the construction supplies the
+executable strategy plus its abstract correspondence internally.
 
-The language theorem `nbaToDpa_language` is a direct specialization of the
-refined executable modular theorem `mDPAE_language`, which in turn is derived
-from the abstract modular theorem `modular_language_of_nonempty_total` by
+`nbaToDpa` is the underlying generic totalized executable modular
+determinization.  It uses `totalizeStart`, the extended SCC setup, and the
+executable modular DPA `MacroStateE.mDPAE`, so consumers do not need to provide
+SCC preservation, start-nonempty, or totality hypotheses.  Its theorem
+`nbaToDpa_language` remains the custom-strategy route for any executable/abstract
+strategy pair with a `StrategyCorr` proof.
+
+The generic language theorems are direct specializations of the refined
+executable modular theorem `mDPAE_language`, which in turn is derived from the
+abstract modular theorem `modular_language_of_nonempty_total` by
 priority-sequence congruence.  Thus the executable entry point reuses the
 abstract correctness engine rather than a separate one.
 
 Custom setups and rule dispatches remain available through
 `executableHeuristic_language_generic`; they still require explicit
-SCC-preservation and admissibility proofs.  `nbaToDpaWithOptions` keeps the
-per-tuple heuristic dispatch for users who want the breakpoint and
-deterministic-SCC optimizations.
+SCC-preservation and admissibility proofs.  `nbaToDpaWithOptions` and
+`nbaToDpaWithOptionsAndMerge` keep the per-tuple heuristic dispatch for users
+who want the breakpoint and deterministic-SCC optimizations.
 -/
 
 @[expose] public section
@@ -62,6 +70,32 @@ theorem nbaToDpa_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (totalizeStart_start_nonempty nba) (totalizeStart_total nba)
     (by rw [extSetupE_toSetup]; exact extSetup_sccPreserving (totalizeStart nba)) w
   exact hmod.trans (totalizeStart_accepts_iff nba w)
+
+/-- Canonical executable NBA → DPA construction selected by a predefined
+    certified `MergeChoice` object. -/
+noncomputable def nbaToDpaWithMerge [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (merge : MergeChoice) :
+    DPA (MacroStateE (Option Q) (extSetupE (totalizeStart nba))) Symbol :=
+  nbaToDpa nba (merge.toStrategy (Option Q))
+
+/-- **Object-selected NBA → DPA language equivalence.**  For every finite NBA
+and predefined certified `MergeChoice` object, `nbaToDpaWithMerge` accepts
+exactly the NBA's words. -/
+theorem nbaToDpaWithMerge_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (merge : MergeChoice) (w : ωSequence Symbol) :
+    ωAcceptor.Accepts (nbaToDpaWithMerge nba merge) w ↔
+      ωAcceptor.Accepts nba w :=
+  nbaToDpa_language nba (merge.toStrategy (Option Q))
+    (merge.toAbstract (Option Q)) (merge.strategyCorr (Option Q)) w
+
+/-- Set-level CSLib `ωAcceptor.language` form of
+    `nbaToDpaWithMerge_language`. -/
+theorem nbaToDpaWithMerge_language_eq [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (merge : MergeChoice) :
+    ωAcceptor.language (nbaToDpaWithMerge nba merge) =
+      ωAcceptor.language nba := by
+  ext w
+  exact nbaToDpaWithMerge_language nba merge w
 
 /-- Identity merge specialization of `nbaToDpa_language`. -/
 theorem nbaToDpa_identity [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
@@ -206,6 +240,31 @@ theorem nbaToDpaWithOptions_language_eq [Fintype Q] [DecidableEq Q]
       ωAcceptor.language nba := by
   ext w
   exact nbaToDpaWithOptions_language nba opts σsE σsAbs hσ w
+
+/-- Canonical executable construction with optional heuristic dispatch,
+    selected by a predefined certified `MergeChoice` object. -/
+noncomputable def nbaToDpaWithOptionsAndMerge [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) (merge : MergeChoice) :=
+  nbaToDpaWithOptions nba opts (merge.toStrategy (Option Q))
+
+/-- **Object-selected language equivalence for every heuristic toggle
+    combination.** -/
+theorem nbaToDpaWithOptionsAndMerge_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) (merge : MergeChoice)
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts (nbaToDpaWithOptionsAndMerge nba opts merge) w ↔
+      ωAcceptor.Accepts nba w :=
+  nbaToDpaWithOptions_language nba opts (merge.toStrategy (Option Q))
+    (merge.toAbstract (Option Q)) (merge.strategyCorr (Option Q)) w
+
+/-- Set-level CSLib `ωAcceptor.language` form of
+    `nbaToDpaWithOptionsAndMerge_language`. -/
+theorem nbaToDpaWithOptionsAndMerge_language_eq [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) (merge : MergeChoice) :
+    ωAcceptor.language (nbaToDpaWithOptionsAndMerge nba opts merge) =
+      ωAcceptor.language nba :=
+  nbaToDpaWithOptions_language_eq nba opts _ _
+    (merge.strategyCorr (Option Q))
 
 /-- Identity-merge specialization of `nbaToDpaWithOptions_language`. -/
 theorem nbaToDpaWithOptions_identity [Fintype Q] [DecidableEq Q]

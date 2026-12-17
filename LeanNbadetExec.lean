@@ -12,5 +12,6 @@ public import LeanNbadetExec.ExecutableFamily
 public import LeanNbadetExec.ExecutableFamily.Core
 public import LeanNbadetExec.ExecutableFamily.Correspondence
 public import LeanNbadetExec.HeuristicComposition.Executable
+public import LeanNbadetExec.MergeChoice
 public import LeanNbadetExec.NbaToDpa
 public import LeanNbadetExec.Rule
