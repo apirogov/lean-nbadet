@@ -103,11 +103,11 @@ not permission to add similar exceptions to the shipped libraries.
 - Do not add a parallel base, modular, or executable language-correctness proof.
   Base correctness uses the one-tuple modular specialization; executable
   correctness uses refinement and priority-sequence correspondence.
-- Keep deterministic-SCC and accepting-breakpoint tail analyses separate when
-  their obligations genuinely differ.
-- Do not reintroduce the refuted unranked rejecting buffer or a legacy
-  breakpoint machine.  See `THESIS_MAP.md` §6 and
-  `LeanNbadetExec/ZeroRedBuffer.lean`.
+- The deterministic-SCC and accepting-breakpoint rules have different
+  correctness obligations.  Do not force them into a single proof interface.
+- Use the ranked `sccSetup`/`extSetup`.  The literal unranked rejecting buffer
+  is unsound in this model; `LeanNbadetTests/ZeroRedBufferRegression.lean`
+  contains the counterexample.  Do not substitute it for the ranked setup.
 - A semantic change needs an appropriate proof obligation and regression check.
   Preserve the public capstones indexed in `THESIS_MAP.md` unless a deliberate
   API migration is explicitly requested.

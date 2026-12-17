@@ -105,17 +105,18 @@ Execution rules for this backlog:
   correspondence.  Do not add a second base, modular, or executable language
   proof.
 - `HeuristicComposition/Generic` serves the per-tuple heuristic family.  The
-  deterministic and accepting-breakpoint rules have genuinely different tail
-  obligations; do not force them into a uniform `RuleTailSpec` abstraction.
+  deterministic and accepting-breakpoint rules have different correctness
+  obligations; do not force them into a single proof interface.
 - Standard-rule tuples in the canonical heuristic family still require the
   family-level profile/rank-stabilization/composition analysis.  The background
   store's behavior is not interchangeable with the direct modular buffer run.
 
 ### Construction variants
 
-- Keep `sccSetup` and `extSetup` ranked.  The literal unranked rejecting buffer
-  is refuted by the checked counterexample and must not be reintroduced
-  as the canonical construction.
+- Use the ranked `sccSetup` and `extSetup`.  The literal unranked rejecting
+  buffer is unsound in this model, as checked by
+  `LeanNbadetTests/ZeroRedBufferRegression.lean`; do not substitute it for the
+  ranked setup.
 - New component rules should use the obligations-based admissibility interface
   rather than changing the language theorem for each rule.
 - Preserve the three merge strategies behind `MergeStrategy`/`EMergeStrategy`;
