@@ -65,7 +65,12 @@ for the move into a CSLib fork:
 - **Production/regression boundary.**  Reusable production definitions and
   canonical SCC setup stay in the shipped libraries; concrete fixture checks
   and counterexample regression material live under `LeanNbadetTests`.  The
-  refuted unranked rejecting-buffer counterexample remains checked.
+  refuted unranked rejecting-buffer counterexample remains checked in
+  `LeanNbadetTests/ZeroRedBufferRegression.lean`, while the reusable rank-`0`
+  red analysis stays in `LeanNbadetExec/ZeroRedBuffer.lean`.  The concrete
+  multi-SCC executable-gate fixtures live in
+  `LeanNbadetTests/ExecGateRegression.lean`, with the canonical SCC setup and
+  comparison theorems staying production code in `LeanNbadetExec/ExecGate.lean`.
 - **No wholesale engine unification as preparation.**  This preparation
   package does not attempt direct-modular/full-heuristic engine unification,
   DPA/Muller/Rabin unification, `FiniteAlphabet`/`Fintype` unification,

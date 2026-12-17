@@ -12,12 +12,13 @@ public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
-# Executable modular gate: SCC setup and concrete regressions
+# Executable modular gate: canonical SCC setup and comparison theorems
 
-This module supplies the canonical executable SCC partition `sccSetupE` and
-instantiates the executable modular language theorem for the three concrete
-merge strategies.  It also contains a concrete finite NBA with two non-trivial
-SCCs used as the regression gate for the executable modular construction.
+This module supplies the reusable canonical executable SCC partition
+`sccSetupE`, instantiates the executable modular language theorem for the
+generic and named merge strategies, and proves the base-vs-modular language
+comparison.  Concrete multi-SCC regression fixtures live in
+`LeanNbadetTests/ExecGateRegression.lean`.
 -/
 
 @[expose] public section
@@ -176,23 +177,5 @@ theorem mDPAE_language_eq_determinizeG [DecidableEq Q] [Fintype Q]
     simpa only [ωAcceptor.mem_language] using Iff.of_eq h
   exact (mDPAE_language_sccE hstart δ hδ F hF σs σsAbs hσ hne htotal w).trans
     hbase.symm
-
-end LeanNbadet.Determinize
-
-namespace LeanNbadet.Determinize
-
-open Set Cslib Automata
-open LeanNbadet.Determinize.Exec
-
-variable {Q Symbol : Type*}
-
-end LeanNbadet.Determinize
-
-namespace LeanNbadet.Determinize
-
-open Set Cslib Automata
-open LeanNbadet.Determinize.Exec
-
-variable {Q Symbol : Type*}
 
 end LeanNbadet.Determinize

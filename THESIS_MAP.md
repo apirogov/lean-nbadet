@@ -215,8 +215,10 @@ The main capstones are:
 - `heuristicDPAFam_language_total_any` after `totalizeStart`.
 
 The literal unranked rejecting buffer discussed at `opt:431–446` is not the
-canonical Lean construction.  `LeanNbadetExec/ZeroRedBuffer.lean` gives a
-counterexample in the 0-based model; `sccSetup` and `extSetup` are ranked.
+canonical Lean construction.  `LeanNbadetExec/ZeroRedBuffer.lean` provides the
+rank-`0` red analysis, and `LeanNbadetTests/ZeroRedBufferRegression.lean`
+machine-checks the counterexample in the 0-based model; `sccSetup` and
+`extSetup` are ranked.
 
 ## 4. Executable construction and refinement
 
@@ -228,7 +230,7 @@ use finite tables and prove correspondence with the abstract construction.
 | Base executable pipeline | `Exec/Core.lean`, `Exec/Strategies.lean` | `ESlice`, `determinizeE`, `determinizeG`, executable strategies |
 | Base correspondence | `Correctness/ExecCorr.lean` | transition/run/priority bridges and `StrategyCorr` |
 | Modular executable DPA | `LeanNbadetExec/Exec.lean` | `SetupE`, `MacroStateE`, `mDPAE`, `mDPAE_language` |
-| Executable SCC gate | `LeanNbadetExec/ExecGate.lean` | `sccSetupE`, `mDPAE_language_sccE`, base/modular comparison |
+| Executable SCC gate | `LeanNbadetExec/ExecGate.lean` | `sccSetupE`, named/generic `mDPAE_language_sccE`, base/modular comparison |
 | Executable family | `LeanNbadetExec/Rule.lean`, `LeanNbadetExec/ExecState.lean`, `LeanNbadetExec/ExecutableFamily/*` | `RuleKind`, `FamStateE`, rule dispatch, run correspondence |
 | Executable heuristic theorem | `LeanNbadetExec/HeuristicComposition/Executable.lean` | `executableHeuristic_language_generic[_total_any]` |
 | Totalization | `Modular/TotalizeStart.lean` | `totalizeStart`, rejecting sink, arbitrary-start packaging |
@@ -392,12 +394,14 @@ line in `preliminaries.tex`.
 
 - **Ranked rejecting buffer.**  The literal unranked buffer of `opt:431–446` is
   unsound in the 0-based model: rank-`0` green/red alternation can manufacture
-  acceptance.  `LeanNbadetExec/ZeroRedBuffer.lean` contains a three-state
-  counterexample.  `extSetup` instead assigns all rejecting SCCs to one final
-  ranked tuple.  The direct modular construction treats it as a ranked buffer;
-  the heuristic family uses the standard rule there and the background store
-  for breakpoint relocation.  `sccSetup` is the one-ranked-tuple-per-SCC variant
-  referenced by `modular_language_scc`.
+  acceptance.  `LeanNbadetTests/ZeroRedBufferRegression.lean` contains the
+  three-state counterexample regression, while the reusable rank-`0` red
+  analysis stays in `LeanNbadetExec/ZeroRedBuffer.lean`.  `extSetup` instead
+  assigns all rejecting SCCs to one final ranked tuple.  The direct modular
+  construction treats it as a ranked buffer; the heuristic family uses the
+  standard rule there and the background store for breakpoint relocation.
+  `sccSetup` is the one-ranked-tuple-per-SCC variant referenced by
+  `modular_language_scc`.
 
 - **Obligations-based admissibility.**  `RuleObligations` records structural
   facts such as step image, store relocation, rank origin, and prune signals.
@@ -453,4 +457,4 @@ overrides in `LeanNbadet`, `LeanNbadetExec`, or `LeanNbadetTests`.
 | Plugin and heuristic layer | `Modular/Plugin*`, `Modular/RuleDefs`, `Modular/Admissibility`, `Modular/AdmissibleLanguage`, `Modular/Deterministic*`, `Modular/BreakpointCorrectness*`, `Modular/HeuristicComposition/*` | rules, stores, admissibility, heuristic analysis |
 | Executable companion | `LeanNbadetExec/*` | executable modular/family mirrors and canonical consumer theorems |
 | Concrete driver | `LeanNbadetExec/Concrete/*` | computable input, construction, exploration, certified finite output |
-| Regressions and demos | `LeanNbadetTests/*` | worked examples, fixture checks, canonical dispatch and materialization regressions |
+| Regressions and demos | `LeanNbadetTests/*` | worked examples, fixture checks, API/strategy regressions, canonical dispatch and materialization regressions, unranked-buffer counterexample |

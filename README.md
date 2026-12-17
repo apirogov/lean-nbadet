@@ -191,6 +191,12 @@ family-level analysis described in `THESIS_MAP.md`.
 - `LeanNbadetTests/DispatchCoverage.lean`: explicit proof that canonical
   dispatch selects breakpoint, deterministic, and standard rules on suitable
   multi-state SCCs, plus optimization-disabled controls.
+- `LeanNbadetTests/ApiRegression.lean`: dec-free wrapper and named-strategy API
+  checks across abstract, executable, and canonical entry points.
+- `LeanNbadetTests/ZeroRedBufferRegression.lean`: machine-checked refutation of
+  the unranked rejecting-buffer obligation.
+- `LeanNbadetTests/ExecGateRegression.lean`: concrete multi-SCC gate checks
+  across the three merge strategies.
 - `LeanNbadetTests/ExecDemo.lean` and `ModularDemo.lean`: small executable
   demonstrations.
 
