@@ -148,9 +148,14 @@ For a successful materialization:
   concrete NBA correctness theorem.
 
 `ConstructionParams.build` does not check SCC exactness or rule admissibility.
-Certification requires `SCCPreserving` (or `ExactSCCMap` for
-`build_language_of_exact`), `AdmissibleKinds`, a nonempty start set, and total
-NBA transitions.  `build_language` also takes table-correspondence proofs;
+The computable input/build definitions in `LeanNbadetExec/Concrete/Input.lean`
+depend only on the computable executable-family layer; strategy
+correspondence, SCC-map certification, and concrete language theorems live in
+`LeanNbadetExec/Concrete/Language.lean` and are re-exported by
+`LeanNbadetExec/Concrete/Certified.lean`.  Certification requires
+`SCCPreserving` (or `ExactSCCMap` for `build_language_of_exact`),
+`AdmissibleKinds`, a nonempty start set, and total NBA transitions.
+`build_language` also takes table-correspondence proofs;
 `build_toNBA_language` certifies directly against the table's own `toNBA` view.
 Computation itself does not depend on these proofs.
 

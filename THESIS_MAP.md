@@ -234,6 +234,7 @@ use finite tables and prove correspondence with the abstract construction.
 | Totalization | `Modular/TotalizeStart.lean` | `totalizeStart`, rejecting sink, arbitrary-start packaging |
 | Canonical consumer API | `LeanNbadetExec/NbaToDpa.lean` | `nbaToDpa`, `nbaToDpaWithOptions`, language theorems |
 | Concrete input/configuration | `LeanNbadetExec/Concrete/Input.lean` | `ConcreteNBA`, `ConstructionParams`, computable `build` |
+| Concrete certification | `LeanNbadetExec/Concrete/Language.lean` | abstract strategy correspondence, exact-SCC certification, concrete language theorems |
 | Reachable-table generation | `LeanNbadetExec/Concrete/Materialize.lean`, `LeanNbadetExec/Concrete/View.lean` | fueled `materialize`, readable family-state views |
 | Certified finite output | `LeanNbadetExec/Concrete/Certified.lean` | table validity, indexed DPA, output-language theorems |
 
@@ -259,8 +260,11 @@ designed for computation.
 - one `RuleKind` per responsibility;
 - a `MergeChoice` (`identity`, `safra`, or `maxCollapse`).
 
-The map stored in `ConstructionParams` is not checked by `build`.  Certification
-uses the following distinct hypotheses and wrappers:
+The map stored in `ConstructionParams` is not checked by `build`.
+`Concrete/Input.lean` depends only on the computable executable-family
+definitions; the abstract strategy correspondence and concrete language
+certification live in `Concrete/Language.lean`.  Certification uses the
+following distinct hypotheses and wrappers:
 
 - `build_language` takes table correspondence proofs (`hstart`, `hδ`, `hF`),
   `SCCPreserving`, `AdmissibleKinds`, a nonempty start, and total transitions;
@@ -318,7 +322,7 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `executableHeuristic_language_generic_total_any` | same | Totalized executable heuristic correctness |
 | `nbaToDpa_language` | `LeanNbadetExec/NbaToDpa.lean` | Canonical consumer correctness for every finite NBA |
 | `nbaToDpaWithOptions_language` | same | Correctness for every heuristic-toggle combination |
-| `ConstructionParams.build_language` | `LeanNbadetExec/Concrete/Input.lean` | Certified explicit-setup concrete construction |
+| `ConstructionParams.build_language` | `LeanNbadetExec/Concrete/Language.lean` | Certified explicit-setup concrete construction |
 | `ConstructionParams.build_language_of_exact` | same | Concrete correctness from an exact SCC map |
 | `ConstructionParams.build_toNBA_language` | same | Concrete correctness against `ConcreteNBA.toNBA` |
 | `materialize_ok_valid` | `LeanNbadetExec/Concrete/Certified.lean` | Successful exploration yields a complete, sound, closed table |

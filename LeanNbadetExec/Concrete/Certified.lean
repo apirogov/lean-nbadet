@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadetExec.Concrete.Input
+public import LeanNbadetExec.Concrete.Language
 public import LeanNbadetExec.Concrete.Materialize
 
 /-!

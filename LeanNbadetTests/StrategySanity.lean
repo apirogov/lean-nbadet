@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadetExec.NbaToDpa
-public import LeanNbadetExec.Concrete.Input
+public import LeanNbadetExec.Concrete.Language
 public import LeanNbadet.Determinize.Correctness.Completeness.Main
 
 /-!
