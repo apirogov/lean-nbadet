@@ -9,56 +9,53 @@ optimizations.
 The central guarantee is **language preservation**: the constructed DPA accepts
 exactly the ω-language of the input NBA.
 
-## What is included
+## Supported public API
 
-| Area | Result |
-|---|---|
-| Base construction | Ranked-slice pipeline `step → prune → merge → normalize`, with base language correctness derived from the one-tuple modular construction |
-| Modular construction | Language correctness for finite total NBAs with nonempty starts, any SCC-preserving setup, and any merge strategy |
-| Merge strategies | Identity/Muller–Schupp, Safra emulation, and maximal collapse, each with an executable counterpart |
-| Heuristics | Deterministic-SCC and accepting-breakpoint rules under an explicit admissibility interface |
-| Arbitrary NBAs | Canonical totalized constructions and an unconditional equivalent finite-DPA existence theorem |
-| State bound | An explicit `(\|Q\|²+1)^{\|Q\|}` bound, hence `2^{O(n log n)}` states |
-| Concrete execution | A computable explicit-setup driver that can enumerate the complete reachable DPA transition/priority table |
+For consumers, these are the intended entry points.  The other declarations are
+proof internals or advanced refinement interfaces, not the supported consumer
+API.
+
+### Abstract theorems for ω-automata
+
+| Result | What it gives you | Main requirements |
+|---|---|---|
+| `DPA` and `dpa_accepts_congr_prioSeq` | A transition-priority DPA model with min-even acceptance, plus acceptance invariance under equal priority sequences | No NBA hypotheses |
+| `determinizeG_language` | The base NBA→DPA construction recognizes exactly the NBA language | Finite total NBA, nonempty start; named identity/Safra/max-collapse variants avoid `StrategyCorr` plumbing |
+| `modular_language_of_nonempty_total` | Language preservation for the modular construction with ranked responsibilities and any merge strategy | Finite total NBA, nonempty start, `SCCPreserving` setup |
+| `modular_language_scc` | The canonical `sccSetup` specialization of modular correctness | Same modular hypotheses, with the canonical setup supplied |
+| `heuristicDPAFam_language_of_admissible` | Language preservation for a custom per-tuple heuristic family | `SCCPreserving`, `AdmissibleFamily`, finite total NBA, nonempty start |
+| `heuristicDPAFam_language_total_any` | The canonical heuristic construction for arbitrary finite NBAs, including partial transitions and empty starts | None beyond a finite NBA; totalization is built in |
+| `exists_finite_dpa_all` | An equivalent DPA over a genuinely finite state type for every NBA | No totality or nonempty-start requirement |
+| `exists_finite_dpa_card` | The explicit `(\|Q\|²+1)^{\|Q\|}` finite-state bound | Finite total NBA, nonempty start |
+
+Named `*_identity`, `*_safra`, and `*_maxCollapse` corollaries are the normal
+way to select a merge strategy.  Public wrappers use `ambientDec`; callers do
+not need to provide a set-nonemptiness decision procedure.
+
+### Executable entry points
+
+| Entry point | What it computes | Computability and certification |
+|---|---|---|
+| `nbaToDpa_identity`, `nbaToDpa_safra`, `nbaToDpa_maxCollapse` | The canonical modular DPA for any finite NBA, with language preservation | **Noncomputable** canonical SCC setup; use for proof-level DPA values and theorems, not `#eval` |
+| `nbaToDpaWithOptions_identity`, `nbaToDpaWithOptions_safra`, `nbaToDpaWithOptions_maxCollapse` | The same construction with optional deterministic-SCC and accepting-breakpoint heuristics | Noncomputable; `HeuristicOptions` controls each heuristic |
+| `ConstructionParams.build` | An executable DPA from `ConcreteNBA`, an SCC map, responsibility assignment, rule kinds, and a merge choice | Computable; certification is available through `build_language`, `build_language_of_exact`, or `build_toNBA_language` |
+| `materialize` | The complete reachable transition/priority table of a computable DPA, or `fuelExhausted` | Computable and structurally fueled; requires `DecidableEq S` and `FiniteAlphabet X` |
+| `DpaTable.toDPA` | A finite DPA indexed by `Fin table.states.length` | Requires a valid table and `DecidableEq X`; `materialize_language` certifies it |
+| `ConstructionParams.materialize_build_language` | End-to-end proof that the returned finite table recognizes the input NBA language | Requires successful materialization plus the construction's SCC/admissibility and table-correspondence hypotheses |
+
+The concrete driver requires a nonempty start and total transitions for its
+language-certification wrappers.  It does not discover SCCs or check SCC
+exactness and rule admissibility; those are proof-side obligations.
+
+### Advanced and refinement APIs
+
+`*_withDec`, `StrategyCorr`, `SetupE`, `MacroStateE`, `FamStateE`,
+`familyDPAEFaithfulStrategy`, `MergeStrategy`, and the proof-analysis modules
+are available for building new constructions and refinements.  They are not
+necessary for the ordinary workflows above.
 
 The exact theorem statements and their thesis references are indexed in
 [`THESIS_MAP.md`](./THESIS_MAP.md).
-
-## Choosing an interface
-
-There are three layers, intended for different uses:
-
-| Interface | Purpose | Computability |
-|---|---|---|
-| `LeanNbadet` | Abstract mathematical constructions and correctness theorems | Uses `Set` and classical choice; not intended for evaluation |
-| `nbaToDpa`, `nbaToDpaWithOptions` | Canonical construction with automatic SCC setup and language theorems for arbitrary finite NBAs | Proof-oriented: the canonical SCC setup is noncomputable |
-| `LeanNbadetExec/Concrete` | Running a concrete NBA with a supplied SCC mapping and construction parameters | Computable; produces an explicit finite table when exploration reaches closure |
-
-The concrete driver is the right choice when the goal is to **run the
-construction and inspect the resulting DPA**.  The canonical wrappers remain
-useful when the goal is a theorem about an arbitrary NBA without supplying SCC
-data.
-
-### Merge strategies and public wrappers
-
-Identity, Safra, and max-collapse are the primary named strategy choices.
-Use the specialized corollaries when one of those three strategies is needed:
-`nbaToDpa_identity`, `nbaToDpa_safra`, and `nbaToDpa_maxCollapse` (plus the
-`*_language_eq_*` set-level forms) for the canonical construction;
-`nbaToDpaWithOptions_identity`, `nbaToDpaWithOptions_safra`, and
-`nbaToDpaWithOptions_maxCollapse` for the optional-heuristic wrapper; and the
-corresponding `*_identity`, `*_safra`, and `*_maxCollapse` corollaries for the
-abstract heuristic family, modular, and executable heuristic theorems.  These
-wrappers select the paired executable/abstract strategy and its
-`StrategyCorr` proof internally.  The generic `*_language` theorems taking a
-strategy pair and `StrategyCorr` remain available for custom refinement proofs.
-
-Public abstract and executable theorem entry points use `ambientDec` and do
-not expose the set-nonemptiness decision argument.  For example,
-`heuristicDPAFam_language nba σs w hne htotal` and
-`pluginDPAFamFaithful p nba σs` require no `dec` parameter.  The explicit
-`*_withDec` theorem variants and `pluginDPAFamFaithfulWithDec` remain available
-for refinement-level proofs.
 
 ## Build and test
 
