@@ -96,4 +96,8 @@ public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart
 public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.Transition
+public import LeanNbadet.Determinize.Modular.Transition.Core
+public import LeanNbadet.Determinize.Modular.Transition.GlobalRankFacts
+public import LeanNbadet.Determinize.Modular.Transition.PreSlice
+public import LeanNbadet.Determinize.Modular.Transition.SingleBridge
 public import LeanNbadet.Determinize.Modular.UnmarkedBound

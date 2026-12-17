@@ -119,7 +119,7 @@ successors belonging to responsibilities, `Wᵢ` collects states leaving tuple
 | Tuple step and buffer image | `Modular/State.lean` | `mStep`, dense rank offsets |
 | Relocation sets | `Modular/Relocate.lean` | `U`, `W0`, `Wi`, `Wall`, `Bcircle`, `Snew`, `StepState` |
 | Relocation | `Modular/State.lean` | `MacroState.relocate` |
-| Prune, merge, global events | `Modular/Transition.lean` | `mTransition`, `mPrio`, global `G`/`R`/`k` |
+| Prune, merge, global events | `Modular/Transition/*` | `mTransition`, `mPrio`, global `G`/`R`/`k` |
 | DPA packaging | `Modular/Dpa.lean` | `mInit`, `mRun`, `mDPA` |
 | SCC frame | `Modular/Scc.lean` | `NbaSCC`, `SCCPreserving` |
 | Canonical ranked setups | `Modular/SccSetup.lean` | `sccSetup`, `extSetup`, active/rejecting SCC data |
