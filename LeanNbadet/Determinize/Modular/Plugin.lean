@@ -334,50 +334,6 @@ def deterministicComponentRule : ComponentRule Q Symbol where
   simp only [MComponent.Qt, deterministicComponentRule,
     MComponent.reducedSucc_union_eq_image]
 
-/-- Cast an executable component to a larger shared rank pool. -/
-def MComponent.castLE {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
-    (c : MComponent Q poolSize) : MComponent Q poolSize' where
-  arity := c.arity
-  sets := c.sets
-  rank := fun i => Fin.castLE h (c.rank i)
-  rank_injective := by
-    intro i j hij
-    apply c.rank_injective
-    apply Fin.ext
-    have hv := congrArg Fin.val hij
-    simpa using hv
-  disjoint := c.disjoint
-
-@[simp] lemma MComponent.castLE_arity {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
-    (c : MComponent Q poolSize) : (MComponent.castLE h c).arity = c.arity := rfl
-
-@[simp] lemma MComponent.castLE_sets {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
-    (c : MComponent Q poolSize) (i : Fin c.arity) :
-    (MComponent.castLE h c).sets i = c.sets i := rfl
-
-@[simp] lemma MComponent.castLE_stepSplit {poolSize poolSize' : ℕ}
-    (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
-    (j : Fin (c.arity * 2)) :
-    (MComponent.castLE h c).stepSplit j = c.stepSplit j := rfl
-
-@[simp] lemma MComponent.castLE_reducedSucc {poolSize poolSize' : ℕ}
-    (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
-    (nba : NA.Buchi Q Symbol) (i : Fin c.arity) (x : Symbol) :
-    MComponent.reducedSucc nba (MComponent.castLE h c) i x
-      = MComponent.reducedSucc nba c i x := rfl
-
-@[simp] lemma MComponent.castLE_leftChild {poolSize poolSize' : ℕ}
-    (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
-    (nba : NA.Buchi Q Symbol) (i : Fin c.arity) (x : Symbol) :
-    (MComponent.castLE h c).leftChild nba i x = c.leftChild nba i x := by
-  simp [MComponent.leftChild, MComponent.castLE_reducedSucc]
-
-@[simp] lemma MComponent.castLE_rightChild {poolSize poolSize' : ℕ}
-    (h : poolSize ≤ poolSize') (c : MComponent Q poolSize)
-    (nba : NA.Buchi Q Symbol) (i : Fin c.arity) (x : Symbol) :
-    (MComponent.castLE h c).rightChild nba i x = c.rightChild nba i x := by
-  simp [MComponent.rightChild, MComponent.castLE_reducedSucc]
-
 /-- Remove a set of wrong states while keeping the tuple shape. -/
 def MComponent.removeWrong {poolSize poolSize' : ℕ} (h : poolSize ≤ poolSize')
     (c : MComponent Q poolSize) (wrong : Set Q) : MComponent Q poolSize' where

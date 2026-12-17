@@ -10,13 +10,12 @@ public import LeanNbadet.Determinize.Prune.Invariants
 public import LeanNbadet.Determinize.Prune.Preservation
 public import LeanNbadet.Determinize.Prune.Survivors
 public import LeanNbadet.Determinize.Prune.Order
-public import LeanNbadet.Determinize.Prune.Absorption
 
 /-!
 # Prune facts (aggregator)
 
 This module is an aggregator: the content lives in `Prune/Invariants`,
-`Prune/Preservation`, `Prune/Survivors`, `Prune/Order` and `Prune/Absorption`.
+`Prune/Preservation`, `Prune/Survivors`, and `Prune/Order`.
 The module name is kept stable for the importers (`ComponentOf`, `Exec`,
 `MacroStateSequence`, ...).
 

@@ -369,23 +369,6 @@ def Tracked (s : RawState Q σ) : Set Q :=
 
 end RawState
 
-/-- A raw component used at the generic-core boundary: the rank values are
-    known to be in the pool, but the structural invariants are left to the
-    plugin instantiation. -/
-@[ext] structure RawComp (Q : Type*) where
-  /-- The raw component as a pre-slice. -/
-  entries : PreSlice Q
-
-/-- Final raw state after the generic transition. -/
-@[ext] structure FinalState (Q : Type*) (σ : ModularSetup Q) where
-  /-- Shared rank pool. -/
-  poolSize : ℕ
-  /-- Raw final components. -/
-  comps : Fin σ.m → RawComp Q
-  /-- Unmanaged store. -/
-  store : Set Q
-
-
 namespace RawState
 
 variable {σ : ModularSetup Q} (s : RawState Q σ)

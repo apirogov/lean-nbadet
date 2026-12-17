@@ -131,7 +131,6 @@ public import LeanNbadet.Determinize.Normalize.Defs
 public import LeanNbadet.Determinize.Normalize.Ranks
 public import LeanNbadet.Determinize.Normalize.TreeInvariants
 public import LeanNbadet.Determinize.Pipeline
-public import LeanNbadet.Determinize.Prune.Absorption
 public import LeanNbadet.Determinize.Prune.Invariants
 public import LeanNbadet.Determinize.Prune.Order
 public import LeanNbadet.Determinize.Prune.Preservation
