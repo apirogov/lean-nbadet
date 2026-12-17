@@ -61,7 +61,7 @@ lemma heuristicRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicRankIdx_spec nba dec σs w t i k hk2).symm
 
 /-- Candidate bad-left neighbours below the rank-`k` set. -/
-noncomputable def heuristicGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicGoodLeftBoundaryCandidates [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
@@ -74,27 +74,27 @@ noncomputable def heuristicGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol)
       else false)
 
 /-- The maximal bad-path starting position below the rank-`k` set. -/
-noncomputable def heuristicGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicGoodLeftBoundary [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) : Option ℕ :=
-  if h : (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty then
-    some ((heuristicGoodLeftCand nba dec σs w t i k hk).max' h)
+  if h : (heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk).Nonempty then
+    some ((heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk).max' h)
   else none
 
-lemma heuristicGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeftBoundary_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) {l : ℕ}
-    (hl : heuristicGoodLeft nba dec σs w t i k hk = some l) :
-    (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty
-    ∧ l ∈ heuristicGoodLeftCand nba dec σs w t i k hk
-    ∧ ∀ j ∈ heuristicGoodLeftCand nba dec σs w t i k hk, j ≤ l := by
-  unfold heuristicGoodLeft at hl
+    (hl : heuristicGoodLeftBoundary nba dec σs w t i k hk = some l) :
+    (heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk).Nonempty
+    ∧ l ∈ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk
+    ∧ ∀ j ∈ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk, j ≤ l := by
+  unfold heuristicGoodLeftBoundary at hl
   split at hl
   · rename_i h
     rw [Option.some.injEq] at hl
@@ -102,16 +102,16 @@ lemma heuristicGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol)
     exact ⟨h, Finset.max'_mem _ h, fun j hj => Finset.le_max' _ j hj⟩
   · exact absurd hl (by simp)
 
-lemma heuristicGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeftBoundary_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) {l : ℕ}
-    (hl : heuristicGoodLeft nba dec σs w t i k hk = some l) :
+    (hl : heuristicGoodLeftBoundary nba dec σs w t i k hk = some l) :
     l < (heuristicRankIdx nba dec σs w t i k hk : Fin _) := by
-  have hmem := (heuristicGoodLeft_spec nba dec σs w t i k hk hl).2.1
-  rw [heuristicGoodLeftCand, Finset.mem_filter] at hmem
+  have hmem := (heuristicGoodLeftBoundary_spec nba dec σs w t i k hk hl).2.1
+  rw [heuristicGoodLeftBoundaryCandidates, Finset.mem_filter] at hmem
   by_cases hl' : l < ((heuristicRankIdx nba dec σs w t i k hk : Fin _) : ℕ)
   · exact hl'
   · simp only [hl', Bool.false_eq_true] at hmem
@@ -125,7 +125,7 @@ def heuristicGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) : Set Q :=
   {q | ∃ j : Fin ((heuristicRun nba dec σs w t).comps i).arity,
-      (∀ l, heuristicGoodLeft nba dec σs w t i k hk = some l → l < (j : ℕ))
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk = some l → l < (j : ℕ))
       ∧ (j : ℕ) ≤ (heuristicRankIdx nba dec σs w t i k hk : Fin _)
       ∧ q ∈ ((heuristicRun nba dec σs w t).comps i).sets j}
 
@@ -152,7 +152,7 @@ lemma heuristicGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicGoodSet nba dec σs w t i k hk).Nonempty := by
   obtain ⟨q, hq⟩ := hne (heuristicRankIdx nba dec σs w t i k hk)
   exact ⟨q, heuristicRankIdx nba dec σs w t i k hk,
-    fun l hl => heuristicGoodLeft_lt nba dec σs w t i k hk hl, le_rfl, hq⟩
+    fun l hl => heuristicGoodLeftBoundary_lt nba dec σs w t i k hk hl, le_rfl, hq⟩
 
 
 
@@ -234,17 +234,17 @@ variable {Q Symbol : Type*}
 
 attribute [local instance] Classical.propDecidable
 
-/-- `heuristicGoodLeft` is a bad-path start. -/
-lemma heuristicGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- `heuristicGoodLeftBoundary` is a bad-path start. -/
+lemma heuristicGoodLeftBoundary_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) {l : ℕ}
-    (hl : heuristicGoodLeft nba dec σs w t i k hk = some l) :
+    (hl : heuristicGoodLeftBoundary nba dec σs w t i k hk = some l) :
     heuristicBadFromSameN nba dec σs w t i l := by
-  have hmem := (heuristicGoodLeft_spec nba dec σs w t i k hk hl).2.1
-  rw [heuristicGoodLeftCand, Finset.mem_filter] at hmem
+  have hmem := (heuristicGoodLeftBoundary_spec nba dec σs w t i k hk hl).2.1
+  rw [heuristicGoodLeftBoundaryCandidates, Finset.mem_filter] at hmem
   by_cases hlt : l < ((heuristicRankIdx nba dec σs w t i k hk : Fin _) : ℕ)
   · have := hmem.2
     simp only [hlt] at this
@@ -252,15 +252,15 @@ lemma heuristicGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol)
   · simp only [hlt, Bool.false_eq_true] at hmem
     exact absurd hmem.2 (by simp)
 
-lemma heuristicGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicGoodLeftBoundary_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) {l j : ℕ}
-    (hl : heuristicGoodLeft nba dec σs w t i k hk = some l)
-    (hj : j ∈ heuristicGoodLeftCand nba dec σs w t i k hk) : j ≤ l :=
-  (heuristicGoodLeft_spec nba dec σs w t i k hk hl).2.2 j hj
+    (hl : heuristicGoodLeftBoundary nba dec σs w t i k hk = some l)
+    (hj : j ∈ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk) : j ≤ l :=
+  (heuristicGoodLeftBoundary_spec nba dec σs w t i k hk hl).2.2 j hj
 
 end LeanNbadet.Determinize.GenericHeuristic
 

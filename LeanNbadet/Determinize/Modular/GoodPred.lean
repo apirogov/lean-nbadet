@@ -118,7 +118,7 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (((runMacroState nba σ σs w t).comps i).rank p).val = k)
     (hS : ∀ (p : ℕ → ℕ),
       p 0 ≤ (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : ℕ) →
-      (∀ l, mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l → l < p 0) →
+      (∀ l, goodLeftBoundary nba σ σs (ambientDec Q) w t i k hk_t = some l → l < p 0) →
       ¬ mUnmarkedRun nba σ σs (ambientDec Q) w t S i p)
     {q : Q}
     (hq : q ∈ mGoodSet nba σ σs (ambientDec Q) w (t + S) i k
@@ -156,7 +156,7 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
     ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
   have hspec : ∀ r, r ≤ S → ∃ j : Fin ((runMacroState nba σ σs w (t + r)).comps i).arity,
-      (∀ l, mGoodLeft nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
+      (∀ l, goodLeftBoundary nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
       ∧ (j : ℕ) ≤ (mRankIdx nba σ σs (ambientDec Q) w (t + r) i k (hkAt r) : ℕ)
       ∧ pf r ∈ ((runMacroState nba σ σs w (t + r)).comps i).sets j := by
     intro r hr

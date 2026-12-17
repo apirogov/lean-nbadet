@@ -179,7 +179,7 @@ lemma mGoodSet_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     (mGoodSet nba σ σs dec w t i k hk).Nonempty := by
   obtain ⟨q, hq⟩ := hne (mRankIdx nba σ σs dec w t i k hk)
   exact ⟨q, mRankIdx nba σ σs dec w t i k hk,
-    fun l hl => mGoodLeft_lt nba σ σs dec w t i k hk hl, le_rfl, hq⟩
+    fun l hl => goodLeftBoundary_lt nba σ σs dec w t i k hk hl, le_rfl, hq⟩
 
 /-- **The successor ranks are globally dense:** `finalComp`'s ranks, over all
     tuples, are exactly `0..poolSize-1` (since `finalComp.rank = rankShift

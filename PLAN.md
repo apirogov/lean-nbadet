@@ -59,7 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 3 | `mGoodLeft` | `goodLeftBoundary` | 22 references in 4 files; **S–M** |
 | 3 | `mSlot` | `rankSlot` | 6 references in 5 files; **S** |
 | 3 | `macroStateSeqσ` | `macroStateSequence` | 32 references in 4 files; **M** |
 | 3 | `PoolFrom` | `ModularCorrectness` | 4 references in 3 files; **S** |

@@ -445,7 +445,7 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
     (hS : ∀ (p : ℕ → ℕ),
       p 0 ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) →
-      (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < p 0) →
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l → l < p 0) →
       ¬ heuristicUnmarkedRun nba dec σs w t S i p)
     {q : Q}
     (hq : q ∈ heuristicGoodSet nba dec σs w (t + S) i k
@@ -485,7 +485,7 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
     ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
   have hspec : ∀ r, r ≤ S → ∃ j : Fin ((heuristicRun nba dec σs w (t + r)).comps i).arity,
-      (∀ l, heuristicGoodLeft nba dec σs w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
       ∧ (j : ℕ) ≤ (heuristicRankIdx nba dec σs w (t + r) i k (hkAt r) : ℕ)
       ∧ pf r ∈ ((heuristicRun nba dec σs w (t + r)).comps i).sets j := by
     intro r hr
@@ -616,17 +616,17 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-/-- `heuristicGoodLeft = none` iff there is no bad-left candidate. -/
-lemma heuristicGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- `heuristicGoodLeftBoundary = none` iff there is no bad-left candidate. -/
+lemma heuristicGoodLeftBoundary_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
-    heuristicGoodLeft nba dec σs w t i k hk = none
-      ↔ heuristicGoodLeftCand nba dec σs w t i k hk = ∅ := by
-  unfold heuristicGoodLeft
-  by_cases h : (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty
+    heuristicGoodLeftBoundary nba dec σs w t i k hk = none
+      ↔ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk = ∅ := by
+  unfold heuristicGoodLeftBoundary
+  by_cases h : (heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk).Nonempty
   · rw [dite_eq_left h]
     exact ⟨fun hc => absurd hc (by simp), fun hc => absurd h (by simp [hc])⟩
   · rw [dite_eq_right h]
@@ -644,7 +644,7 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
     ∃ S, ∀ (p : ℕ → ℕ),
       p 0 ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) →
-      (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < p 0) →
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l → l < p 0) →
       ¬ heuristicUnmarkedRun nba dec σs w t S i p := by
   classical
   let : ∀ (s : Set Q), Decidable s.Nonempty := dec
@@ -652,7 +652,7 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
   push Not at hcon
   set S : ℕ → Set ℕ := fun s => {j | ∃ j₀ : ℕ,
     j₀ ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) ∧
-    (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < j₀) ∧
+    (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l → l < j₀) ∧
     heuristicUReach nba dec σs w t j₀ i s j} with hSdef
   have hS : ∀ s, (S s).Nonempty := by
     intro s
@@ -698,18 +698,18 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact (hfR r).choose_spec.choose_spec.2
   rcases lt_trichotomy (f 0) ((heuristicRankIdx nba dec σs w t i k hk_t : Fin _) : ℕ) with
     hlt | heq | hgt
-  · have hmem : f 0 ∈ heuristicGoodLeftCand nba dec σs w t i k hk_t := by
-      rw [heuristicGoodLeftCand, Finset.mem_filter, Finset.mem_range]
+  · have hmem : f 0 ∈ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk_t := by
+      rw [heuristicGoodLeftBoundaryCandidates, Finset.mem_filter, Finset.mem_range]
       refine ⟨lt_trans hlt (heuristicRankIdx nba dec σs w t i k hk_t).isLt, ?_⟩
       rw [ite_eq_left hlt]
       exact hbad
-    obtain ⟨l, hl⟩ : ∃ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l := by
-      cases hgl : heuristicGoodLeft nba dec σs w t i k hk_t with
+    obtain ⟨l, hl⟩ : ∃ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l := by
+      cases hgl : heuristicGoodLeftBoundary nba dec σs w t i k hk_t with
       | none =>
-        rw [heuristicGoodLeft_none_iff nba dec σs w t i k hk_t] at hgl
+        rw [heuristicGoodLeftBoundary_none_iff nba dec σs w t i k hk_t] at hgl
         exact absurd hmem (by rw [hgl]; simp)
       | some l => exact ⟨l, rfl⟩
-    have hle := heuristicGoodLeft_mem_bounds nba dec σs w t i k hk_t hl hmem
+    have hle := heuristicGoodLeftBoundary_mem_bounds nba dec σs w t i k hk_t hl hmem
     rw [hf0] at hle
     exact absurd hle (not_le.mpr (hj₀l l hl))
   · rw [heq] at hbad
@@ -762,7 +762,7 @@ theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hzero : S = 0 := by omega
     subst hzero
     refine hS (fun _ => ((heuristicRankIdx nba dec σs w t i k hk_t : Fin _) : ℕ))
-      le_rfl (fun l hl => heuristicGoodLeft_lt nba dec σs w t i k hk_t hl) ?_
+      le_rfl (fun l hl => heuristicGoodLeftBoundary_lt nba dec σs w t i k hk_t hl) ?_
     refine ⟨fun r hr => ?_, ?_, ?_⟩
     · have : r = 0 := by omega
       subst this

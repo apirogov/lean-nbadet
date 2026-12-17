@@ -21,36 +21,36 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- `mGoodLeft = none` iff there is no bad-left candidate. -/
-lemma mGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+/-- `goodLeftBoundary = none` iff there is no bad-left candidate. -/
+lemma goodLeftBoundary_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) :
-    mGoodLeft nba σ σs dec w t i k hk = none
-      ↔ mGoodLeftCand nba σ σs dec w t i k hk = ∅ := by
-  unfold mGoodLeft
-  by_cases h : (mGoodLeftCand nba σ σs dec w t i k hk).Nonempty
+    goodLeftBoundary nba σ σs dec w t i k hk = none
+      ↔ goodLeftBoundaryCandidates nba σ σs dec w t i k hk = ∅ := by
+  unfold goodLeftBoundary
+  by_cases h : (goodLeftBoundaryCandidates nba σ σs dec w t i k hk).Nonempty
   · rw [dite_eq_left h]
     exact ⟨fun hc => absurd hc (by simp), fun hc => absurd h (by simp [hc])⟩
   · rw [dite_eq_right h]
     exact ⟨fun _ => Finset.not_nonempty_iff_eq_empty.mp h, fun _ => rfl⟩
 
 /-- A bad-left candidate yields a `some` good-left neighbour at least as large. -/
-lemma mGoodLeft_some_of_mem_cand [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma goodLeftBoundary_some_of_mem_candidate [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (w : ωSequence Symbol)
     (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k)
-    {j : ℕ} (hj : j ∈ mGoodLeftCand nba σ σs dec w t i k hk) :
-    ∃ l', mGoodLeft nba σ σs dec w t i k hk = some l' ∧ j ≤ l' := by
-  have hne : (mGoodLeftCand nba σ σs dec w t i k hk).Nonempty := ⟨j, hj⟩
-  set l' := (mGoodLeftCand nba σ σs dec w t i k hk).max' hne with hl'
-  have hl : mGoodLeft nba σ σs dec w t i k hk = some l' := by
-    unfold mGoodLeft
+    {j : ℕ} (hj : j ∈ goodLeftBoundaryCandidates nba σ σs dec w t i k hk) :
+    ∃ l', goodLeftBoundary nba σ σs dec w t i k hk = some l' ∧ j ≤ l' := by
+  have hne : (goodLeftBoundaryCandidates nba σ σs dec w t i k hk).Nonempty := ⟨j, hj⟩
+  set l' := (goodLeftBoundaryCandidates nba σ σs dec w t i k hk).max' hne with hl'
+  have hl : goodLeftBoundary nba σ σs dec w t i k hk = some l' := by
+    unfold goodLeftBoundary
     rw [dite_eq_left hne]
-  exact ⟨l', hl, mGoodLeft_mem_bounds nba σ σs dec w t i k hk hl hj⟩
+  exact ⟨l', hl, goodLeftBoundary_mem_bounds nba σ σs dec w t i k hk hl hj⟩
 
 /-- **A successor set index is a merge-group index.**  If `q` lies in the
     pruned-slice slot `u` and in the `finalComp` set at `j'`, then `j'` is the
@@ -155,7 +155,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (((runMacroState nba σ σs w t).comps i).rank p).val = k)
     (hk_t1 : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
-    {l : ℕ} (hl : mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l)
+    {l : ℕ} (hl : goodLeftBoundary nba σ σs (ambientDec Q) w t i k hk_t = some l)
     (j : Fin ((runMacroState nba σ σs w t).comps i).arity) (hjle : (j : ℕ) ≤ l)
     {q : Q} (hq : q ∈ ((runMacroState nba σ σs w t).comps i).reducedSucc nba j (w t))
     (j' : Fin (finalComp nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
@@ -167,7 +167,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ∧ rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen1 : ∃ᶠ n in atTop,
       k ∈ (pruneTuple nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) i).green) :
-    ∃ l', mGoodLeft nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
+    ∃ l', goodLeftBoundary nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
       ∧ (j' : ℕ) ≤ l' := by
   classical
   let : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
@@ -213,7 +213,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     rw [hj'_eq]
   -- destruct the bad path from l and canonicalise
   have hl_bad : mBadFromSameN nba σ σs (ambientDec Q) w t i l :=
-    mGoodLeft_bad nba σ σs (ambientDec Q) w t i k hk_t hl
+    goodLeftBoundary_bad nba σ σs (ambientDec Q) w t i k hk_t hl
   obtain ⟨v, xx, hv, h0, hx, jj, hj, hj0, hedge, hnm⟩ := hl_bad
   have hv_eq : v = fun r => runMacroState nba σ σs w (t + r) :=
     funext (fun r => by simpa [runMacroState] using h0 r)
@@ -223,7 +223,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   have hj0' : jj 0 = l := hj0
   have hjle' : (j : ℕ) ≤ jj 0 := hj0'.symm ▸ hjle
   have hl_lt : jj 0 < (s.comps i).arity := by
-    have h3 := mGoodLeft_lt nba σ σs (ambientDec Q) w t i k hk_t hl
+    have h3 := goodLeftBoundary_lt nba σ σs (ambientDec Q) w t i k hk_t hl
     have h4 : l < ((runMacroState nba σ σs w t).comps i).arity :=
       lt_trans h3 (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t).isLt
     have h5 : jj 0 < ((runMacroState nba σ σs w t).comps i).arity := by rw [hj0']; exact h4
@@ -287,7 +287,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     have hlt : pE_l < p_k := by
       rw [hpE_l_right, hp_k_num]
       have hle : (jj 0) < (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : Fin _) :=
-        hj0'.symm ▸ mGoodLeft_lt nba σ σs (ambientDec Q) w t i k hk_t hl
+        hj0'.symm ▸ goodLeftBoundary_lt nba σ σs (ambientDec Q) w t i k hk_t hl
       omega
     have hle_slot := Completeness.count_le_kSlot_of_nonempty_lt ps hdisj p_k hp_k_lt hrank_k huniq
       (kSlot : ℕ) hkSl_lt' hslot' (g := pE_l) hpE_l_lt hne_l hlt
@@ -309,13 +309,13 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     · intro r; exact hedge (r + 1)
     · intro r; exact hnm (r + 1)
   by_cases hj1lt : (jj 1 : ℕ) < (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ)
-  · have hcand : jj 1 ∈ mGoodLeftCand nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 := by
-      rw [mGoodLeftCand, Finset.mem_filter, Finset.mem_range]
+  · have hcand : jj 1 ∈ goodLeftBoundaryCandidates nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 := by
+      rw [goodLeftBoundaryCandidates, Finset.mem_filter, Finset.mem_range]
       refine ⟨?_, ?_⟩
       · have := (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1).isLt; omega
       · rw [ite_eq_left hj1lt]; exact htail
     obtain ⟨l', hl', hle⟩ :=
-      mGoodLeft_some_of_mem_cand nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 hcand
+      goodLeftBoundary_some_of_mem_candidate nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 hcand
     exact ⟨l', hl', le_trans hj'_le_j1 hle⟩
   · exfalso
     have hj1eq : (jj 1 : ℕ) = (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 : ℕ) := by omega

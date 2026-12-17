@@ -50,7 +50,7 @@ theorem mGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     have hzero : S = 0 := by omega
     subst hzero
     refine hS (fun _ => ((mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : Fin _) : ℕ))
-      le_rfl (fun l hl => mGoodLeft_lt nba σ σs (ambientDec Q) w t i k hk_t hl) ?_
+      le_rfl (fun l hl => goodLeftBoundary_lt nba σ σs (ambientDec Q) w t i k hk_t hl) ?_
     refine ⟨fun r hr => ?_, ?_, ?_⟩
     · have : r = 0 := by omega
       subst this
