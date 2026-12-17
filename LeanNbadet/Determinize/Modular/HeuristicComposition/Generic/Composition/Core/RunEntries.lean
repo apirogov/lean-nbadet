@@ -73,7 +73,7 @@ lemma heuristicNotBadFromSameNOfRankEqK [Fintype Q] (nba : NA.Buchi Q Symbol)
         rw [show t0 + (s + 1) = (t0 + s) + 1 from by omega] at h
         rw [heuristicRun_succ] at h
         exact h⟩
-    have hres := heuristicKLineageStepOfRightChild nba dec σs w (t0 + s) (by omega)
+    have hres := heuristicKRunTrackingStepOfRightChild nba dec σs w (t0 + s) (by omega)
       hreg1 hfrozen hreg2 hreg3 i hstd ⟨j s, hj s⟩ ih q hqr j1 hqfc
     refine ⟨?_, hres.2⟩
     have hnext := hres.1

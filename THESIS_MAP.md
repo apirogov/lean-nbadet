@@ -133,7 +133,7 @@ merge strategy (`opt:273–276`).
 | Proof layer | Modules |
 |---|---|
 | Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc/*` |
-| Run and buffer analysis | `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
+| Run and buffer analysis | `RunTracking*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
 | Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
 | Direct proof analysis and stabilization | `DirectProof/*`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
 | Language/event transfer | `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer` |

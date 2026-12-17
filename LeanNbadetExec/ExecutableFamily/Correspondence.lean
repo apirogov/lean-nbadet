@@ -834,7 +834,7 @@ state misses one letter before it is released.
 No counterexample to `deterministicComponentRule` on deterministic SCCs was
 found by search (exhaustive for two-state NBAs, random for up to four-state
 NBAs; two letters; periodic words of period at most four; rejecting states in
-one ranked standard buffer tuple).  The abstract rank-lineage obligation is
+one ranked standard buffer tuple).  The abstract rank-tracking obligation is
 resolved by the fixed-tracked-set/König transfer in
 `Modular/HeuristicComposition/Generic/DetTransfer.lean`.
 

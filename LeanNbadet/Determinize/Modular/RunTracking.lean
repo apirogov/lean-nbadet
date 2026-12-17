@@ -10,11 +10,11 @@ public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
-# The lineage framework
+# The run-tracking framework
 
 The general-`m` completeness analysis needs to know how a tuple's tracked set
-`Qt_i` evolves along the modular run, and that in the terminal tuple the
-rank-`0` set's lineage is carried.  This module develops that infrastructure:
+`Qt_i` evolves along the modular run, and that the terminal tuple carries the
+run tracking of the rank-`0` set.  This module develops that infrastructure:
 
 * `finalComp_Qt_eq` — the exact advance identity
   `Qt_i(n+1) = (setImage(Qt_i(n)) ∪ Wall) ∩ prt i`.

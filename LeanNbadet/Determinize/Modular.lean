@@ -63,8 +63,8 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Soundn
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
 public import LeanNbadet.Determinize.Modular.Language
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
-public import LeanNbadet.Determinize.Modular.Lineage
-public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.RunTracking
+public import LeanNbadet.Determinize.Modular.RunTrackingStep
 public import LeanNbadet.Determinize.Modular.ModularLanguage
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore

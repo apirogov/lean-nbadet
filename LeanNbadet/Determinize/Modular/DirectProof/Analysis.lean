@@ -157,7 +157,7 @@ theorem mRun_final_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finite Q
 /-- **Not-red means carried:** if a rank `r` of tuple `i`'s relocated component
     is not red at step `n`, then the rank-`r` set is a non-empty survivor in the
     pruned slice.  So `r ∉ red_i` eventually (the `TailComplete` conjunct) says
-    the rank-`r` lineage is carried. -/
+    the rank-`r` entry stays tracked. -/
 lemma not_red_mem_slice_of_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) {r : ℕ} (hr : r ∈ (((mReloc nba s x).comps i).toPreSlice.map (·.r)))

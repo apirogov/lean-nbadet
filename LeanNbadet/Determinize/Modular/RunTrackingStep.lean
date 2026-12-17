@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 public import LeanNbadet.Determinize.Modular.Correctness
 
-/-! # The modular rank-`k` lineage step (upper half) -/
+/-! # The modular rank-`k` run-tracking step (upper half) -/
 
 @[expose] public section
 
@@ -155,11 +155,11 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       ((finalComp nba s x (ambientDec Q) σs i).disjoint j' jj hne) hqj') hq_fc
   rw [hj'_eq]; exact hrank_fc
 
-/-- **The modular rank-`k` lineage step** (same-tuple, in-`prt i`): an unmarked
-edge out of the rank-`k` set lands on the rank-`k` set at the next level and
-keeps `k` from being green.  Together the two halves are the thesis
-`k_lineage_step` under the run-lineage restriction for `S_new`. -/
-lemma mK_lineage_step_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **The modular rank-`k` run-tracking step** (same-tuple, in-`prt i`): an
+unmarked edge out of the rank-`k` set lands on the rank-`k` set at the next
+level and keeps `k` from being green.  Together the two halves are the thesis
+`k_lineage_step` under the run-tracking restriction for `S_new`. -/
+lemma mK_runTrackingStep_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
     (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
@@ -220,7 +220,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
           ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
         ⟨hqred, hqna⟩
       obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
-      exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
+      exact (mK_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
         hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
   have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
@@ -233,7 +233,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
         ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
       ⟨hqred, hqna⟩
     obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
-    exact (mK_lineage_step_of_rightChild nba σ σs w (t0 + s) (by omega)
+    exact (mK_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
       hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) (hrank s) q hqr
       (⟨j (s + 1), hj (s + 1)⟩) hqfc).2
   obtain ⟨n, hgn, hnge⟩ :=

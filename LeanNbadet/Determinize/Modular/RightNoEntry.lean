@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.LineageStep
+public import LeanNbadet.Determinize.Modular.RunTrackingStep
 public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 
 /-! # Right-side no-entry on the fixed tuple -/

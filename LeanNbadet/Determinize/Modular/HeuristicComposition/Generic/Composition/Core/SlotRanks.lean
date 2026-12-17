@@ -12,7 +12,7 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Compos
 # Generic heuristic family: slot and merge-rank relations
 
 Relations between the last merge group, `Snew`, rank-`k` slots, right-child
-positions, completeness of accepted steps, and rank-`k` lineage steps.
+positions, completeness of accepted steps, and rank-`k` run-tracking steps.
 -/
 
 @[expose] public section
@@ -566,10 +566,10 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-/-- **The family rank-`k` lineage step** (standard rule): an unmarked edge out
+/-- **The family rank-`k` run-tracking step** (standard rule): an unmarked edge out
 of the rank-`k` set lands on the rank-`k` set at the next level and keeps `k`
 from being green. -/
-lemma heuristicKLineageStepOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicKRunTrackingStepOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}

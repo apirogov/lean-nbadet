@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RunDag
-public import LeanNbadet.Determinize.Modular.Lineage
+public import LeanNbadet.Determinize.Modular.RunTracking
 
 /-!
 # The modular good set on the `k`-cut (good-pieces, `det:1691–1710`)
