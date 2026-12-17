@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.DirectProof
 public import LeanNbadet.Determinize.Modular.RunAnalysisConstruction
 public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
-public import LeanNbadet.Determinize.Modular.TailTransfer
+public import LeanNbadet.Determinize.Modular.RunTransfer
 
 /-!
 # Language equivalence from a tracked accepting run

@@ -111,12 +111,12 @@ public import LeanNbadet.Determinize.Modular.RunStabilization
 public import LeanNbadet.Determinize.Modular.RunStabilizationDefs
 public import LeanNbadet.Determinize.Modular.RunTracking
 public import LeanNbadet.Determinize.Modular.RunTrackingStep
+public import LeanNbadet.Determinize.Modular.RunTransfer
 public import LeanNbadet.Determinize.Modular.Scc
 public import LeanNbadet.Determinize.Modular.SccSetup
 public import LeanNbadet.Determinize.Modular.Setup
 public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.State
-public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart
 public import LeanNbadet.Determinize.Modular.Transfer

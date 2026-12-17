@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 
-/-! # `CompletenessCondition → accepting NBA run` (modular, via checkpoint König) -/
+/-! # Run transfer: `CompletenessCondition` → accepting NBA run (modular, via checkpoint König) -/
 
 @[expose] public section
 

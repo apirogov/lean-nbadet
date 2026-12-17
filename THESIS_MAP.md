@@ -136,7 +136,7 @@ merge strategy (`opt:273–276`).
 | Run and buffer analysis | `RunTracking*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
 | Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
 | Direct proof analysis and stabilization | `DirectProof/*`, `ProfileConstruction`, `ProfileMonoKNeverRed`, `RunAnalysisConstruction` |
-| Language/event transfer | `Language`, `EventAnalysis`, `RunStabilization`, `Transfer`, `TailTransfer` |
+| Language/event transfer | `Language`, `EventAnalysis`, `RunStabilization`, `Transfer`, `RunTransfer` |
 | Capstones | `ModularCorrectness`, `ModularLanguage`, `SingleBridge` |
 
 `ModularCorrectness.lean` contains `modular_language_of_nonempty_total` and

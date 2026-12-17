@@ -97,7 +97,7 @@ public import LeanNbadet.Determinize.Modular.DirectProof
 public import LeanNbadet.Determinize.Modular.DirectProof.Analysis
 public import LeanNbadet.Determinize.Modular.DirectProof.ChildSlot
 public import LeanNbadet.Determinize.Modular.DirectProof.ProfileMono
-public import LeanNbadet.Determinize.Modular.TailTransfer
+public import LeanNbadet.Determinize.Modular.RunTransfer
 public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart
 public import LeanNbadet.Determinize.Modular.Transfer
