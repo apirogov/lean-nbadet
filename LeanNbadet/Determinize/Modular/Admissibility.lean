@@ -21,8 +21,8 @@ interface.  A `RuleObligations` bundle records the rule-generic structural facts
 that the tracking, reachability, rank-origin, and signal analyses need from one
 component rule; it does not enumerate rule kinds, so a refinement such as smart
 successor selection only has to discharge the same obligations.  A
-`RuleAnalysis` bundle records the per-rule tail-soundness and completeness
-transfer conclusions.  `AdmissibleFamily` combines these with the
+`RuleAnalysis` bundle records the per-rule soundness-condition and
+completeness-condition transfer conclusions.  `AdmissibleFamily` combines these with the
 store-parametric `FamilyFacts` hook.
 
 `AdmissibleRuleCases` is retained as the concrete dispatch witness for the
@@ -139,23 +139,23 @@ structure RuleObligations (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   det_region : ∀ (_x : Symbol), p.component.ruleOf i = deterministicComponentRule →
     DeterministicOnIn nba (σ.prt i)
 
-/-- Per-rule tail-soundness and completeness-transfer obligations.
+/-- Per-rule soundness-condition and completeness-condition transfer obligations.
 
-The `soundnessCondition` field is exactly the conclusion of a rule-specific soundness
-analysis: an accepting NBA run settling in the tuple's responsibility set
-yields a `SoundnessConditionFam` witness.  The `completenessCondition` field is the matching
-completeness transfer.  A new rule supplies its own proofs of these fields, so
-the language theorem is closed once and for all. -/
+The `soundnessCondition` field is exactly the conclusion of a rule-specific
+soundness analysis: an accepting NBA run settling in the tuple's responsibility
+set yields a `SoundnessConditionFam` witness.  The `completenessCondition` field
+is the matching completeness transfer.  A new rule supplies its own proofs of
+these fields, so the language theorem is closed once and for all. -/
 structure RuleAnalysis (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) (i : Fin σ.m) : Prop where
-  /-- Settling in the tuple's responsibility set yields a tail-sound witness. -/
+  /-- Settling in the tuple's responsibility set yields a soundness-condition witness. -/
   soundnessCondition : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {u : ℕ → Q} (N : ℕ),
     u 0 ∈ nba.start → (∀ n, nba.Tr (u n) (w n) (u (n + 1))) →
     (∃ᶠ n in atTop, u n ∈ nba.accept) →
     (∀ n ≥ N, u n ∈ σ.prt i) →
     ∃ M, SoundnessConditionFam p nba dec σs w i M
-  /-- A tail-complete witness for the tuple yields an accepting NBA run. -/
+  /-- A completeness-condition witness for the tuple yields an accepting NBA run. -/
   completenessCondition : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j r : ℕ),
     nba.start.Nonempty →
@@ -168,7 +168,7 @@ structure AdmissibleFamily (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) : Prop extends FamilyFacts nba σ p where
   /-- Per-rule structural obligations. -/
   rules : ∀ i : Fin σ.m, RuleObligations nba σ p i
-  /-- Per-rule tail-soundness and completeness transfers. -/
+  /-- Per-rule soundness-condition and completeness-condition transfers. -/
   analysis : ∀ i : Fin σ.m, RuleAnalysis nba σ p i
 
 /-- Rule-dispatch admissibility, independent of the store implementation.

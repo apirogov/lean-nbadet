@@ -510,7 +510,7 @@ theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 The following private lemmas discharge the structural obligations of
 `RuleObligations` from the closed three-rule dispatch.  They are the only place
-that mentions rule identities; the generic engine above never does. -/
+that mentions rule identities; the generic analysis above never does. -/
 
 private lemma ruleOb_step_Qt_of_cases (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) (h : AdmissibleRuleCases nba σ p) (i : Fin σ.m) :

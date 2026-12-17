@@ -45,38 +45,6 @@ These are useful extensions, not prerequisites for the current concrete driver:
 
 Each item should be a separate work package with its own regression capstones.
 
-## Terminology migration backlog
-
-The remaining naming work is mostly **mechanical**, not mathematical.  Reference
-counts below are approximate footprints in `LeanNbadet` and `LeanNbadetExec`;
-they are triage inputs, not reasons to defer cleanup.  Final target names should
-be checked against the thesis and the declaration's actual role before renaming
-an entire family.
-
-Effort labels: **S** = a few files/one small commit, **M** = several files/one
-focused commit, **L** = multiple mechanical commits split by module or name
-family.  No item requires a new correctness engine.
-
-| Priority | Current names | Proposed direction | Footprint / effort |
-|---|---|---|---|
-
-`GoodPieces` is intentionally retained because it is thesis-grounded
-(`lem:goodpieces` and `def:dpanbadefs`).  Already completed module renames are
-not part of this backlog.
-
-Execution rules for this backlog:
-
-- Work one name family or module directory at a time; use separate green commits
-  for independent families so the changes remain reviewable.
-- Update all references, generated aggregators, comments, `README.md`, and
-  `THESIS_MAP.md`.  Do not leave opaque aliases merely to avoid a rename.
-- Preserve theorem statements and behavior.  If a target name is not clearly
-  more accurate, document the declaration and choose a better one rather than
-  doing a cosmetic rename for its own sake.
-- Run the complete quality gate after every family.  Mechanical reference count
-  is not an excuse to skip a family; semantic inappropriateness is the only
-  reason to stop and reconsider it.
-
 ## Design constraints for future changes
 
 ### Correctness ownership
@@ -87,8 +55,8 @@ Execution rules for this backlog:
   correspondence.  Do not add a second base, modular, or executable language
   proof.
 - `HeuristicComposition/Generic` serves the per-tuple heuristic family.  The
-  deterministic and accepting-breakpoint rules have genuinely different tail
-  obligations; do not force them into a uniform `RuleTailSpec` abstraction.
+  deterministic and accepting-breakpoint rules have different correctness
+  obligations; do not force them into a single proof interface.
 - Standard-rule tuples in the canonical heuristic family still require the
   family-level profile/rank-stabilization/composition analysis.  The background
   store's behavior is not interchangeable with the direct modular buffer run.

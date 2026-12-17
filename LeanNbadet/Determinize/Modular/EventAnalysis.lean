@@ -13,9 +13,8 @@ public import LeanNbadet.Determinize.Modular.Language
 # Event analysis from hit-local activity
 
 This file shifts the global event analysis to the accepting run's terminal
-tuple, applies the arbitrary-start never-red analysis construction, and transfers
-the result
-back to the original modular run.
+tuple, applies the arbitrary-start never-red analysis construction, and
+transfers the result back to the original modular run.
 -/
 
 @[expose] public section

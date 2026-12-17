@@ -15,10 +15,9 @@ public import LeanNbadet.Determinize.Modular.RunTransfer
 /-!
 # Language equivalence from a tracked accepting run
 
-The arbitrary-start analysis construction in `RunAnalysisConstruction` discharges the soundness
-and zero-red
-analysis; this file instantiates it at `mInit` and isolates the remaining
-eventual activity and tracking premises.
+The arbitrary-start analysis construction in `RunAnalysisConstruction`
+discharges the soundness and zero-red analysis; this file instantiates it at
+`mInit` and isolates the remaining eventual activity and tracking premises.
 -/
 
 @[expose] public section

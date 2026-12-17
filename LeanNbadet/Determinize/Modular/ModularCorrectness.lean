@@ -23,10 +23,10 @@ checkpoint-König completeness transfer.
 The argument has three layers, all at the arbitrary-start scale of
 `Language.mRun`:
 
-1. `step_profile_mono_succ_from_dominantRank`: one-step `k`-cut monotonicity using only
-   the event bound `k ≤ dominantRank`.  If a position has rank `≥ k` the pool is already
-   `≥ k`, which supplies the rank density below `k` needed by the `≥ k` seam;
-   positions of rank `< k` use only the `domRank` bound.
+1. `step_profile_mono_succ_from_dominantRank`: one-step `k`-cut monotonicity
+   using only the event bound `k ≤ dominantRank`.  If a position has rank `≥ k`
+   the pool is already `≥ k`, which supplies the rank density below `k` needed
+   by the `≥ k` seam; positions of rank `< k` use only the `domRank` bound.
 2. `profileAtGlobalFrom_stabilizes_dominantRank` / `mRun_kcutLast_ge_k_eventually_from`:
    the thesis Steps 2 and 3/4.  A late step with `poolSize < k` is handled at
    the smaller profile level `poolSize`, so no global density below `k` is

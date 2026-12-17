@@ -160,7 +160,7 @@ the hypotheses required by their correctness arguments:
 | Deterministic successor geometry and shrinking tracked sets | `Modular/DeterministicSCC.lean` |
 | No-split component rule and acceptance signal | `Modular/Plugin.lean`, `Modular/DeterministicCorrectness.lean` |
 | Completeness-condition transfer | `Modular/HeuristicComposition/Generic/DetTransfer/*` |
-| Tail-soundness analysis | `Modular/HeuristicComposition/Generic/Soundness/Analysis.lean` |
+| Soundness-condition analysis | `Modular/HeuristicComposition/Generic/Soundness/Analysis.lean` |
 
 The proof uses the fixed-tracked-set/König argument.  Frozen-rank counting
 handles fresh green ranks, and red/green disjointness bounds rank-zero red
@@ -175,7 +175,7 @@ events.  The generic hooks are `heuristicDetSoundnessConditionFamOfSettles` and
 | Relocation wall, tracking, and infrastructure | `Modular/BreakpointCorrectness/Infrastructure.lean` |
 | Merge/rank monotonicity, prune, and priority plumbing | `Modular/BreakpointCorrectness/Assembly.lean` |
 | Completeness-condition transfer | `Modular/HeuristicComposition/Generic/BreakpointTransfer/*` |
-| Tail-soundness analysis | `Modular/HeuristicComposition/Generic/Soundness/Analysis.lean` |
+| Soundness-condition analysis | `Modular/HeuristicComposition/Generic/Soundness/Analysis.lean` |
 
 At a breakpoint, stored states in the responsibility are released while states
 outside it remain in the background.  The rule and its store relocation are
@@ -405,8 +405,8 @@ line in `preliminaries.tex`.
 
 - **Obligations-based admissibility.**  `RuleObligations` records structural
   facts such as step image, store relocation, rank origin, and prune signals.
-  `RuleAnalysis` records per-rule tail soundness and completeness transfer;
-  `AdmissibleFamily` bundles these with `FamilyFacts`.
+  `RuleAnalysis` records per-rule soundness-condition and completeness-condition
+  transfer; `AdmissibleFamily` bundles these with `FamilyFacts`.
   `AdmissibleRuleCases` constructs the concrete three-rule instance but is not
   the language theorem's hypothesis.  Canonical admissibility is proved by
   `heuristicFamily_admissible` in
@@ -417,8 +417,8 @@ line in `preliminaries.tex`.
   accepting rule uses acceptance-aware green signals, the stepped background
   store, and relocation wall `W₀` (`opt:447–547`).  The deterministic rule skips
   the left/right split, inherits ranks, and marks ranks green when their set
-  contains an accepting state (`opt:548–617`).  Their tail analyses remain
-  separate because their obligations differ.
+  contains an accepting state (`opt:548–617`).  Their soundness and
+  completeness analyses remain separate because their obligations differ.
 
 - **Universal `SCCPreserving`.**  The predicate quantifies over all SCCs,
   including unreachable ones.  This is stronger than the obligation for a single
@@ -449,9 +449,9 @@ line in `preliminaries.tex`.
   `mergedRightChildSlotOrDefault`, `mergedLeftChildSlot`, and
   `mergedLeftChildFinalCompSlot` (and their `heuristic*` versions) name the
   merge-spec groups containing the surviving weakened right- and left-child
-  entries.  `SoundnessCondition`/`CompletenessCondition` (and their family versions) name the
-  eventual soundness and completeness transfer conditions after a fixed start
-  time.
+  entries.  `SoundnessCondition`/`CompletenessCondition` (and their family
+  versions) name the eventual soundness and completeness transfer conditions
+  after a fixed start time.
 
 ## 7. Module ownership map
 
