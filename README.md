@@ -70,10 +70,16 @@ scripts/check-quality.sh
 
 The default build covers both `LeanNbadet` and `LeanNbadetExec`.  The quality
 script additionally checks the strict CSLib linters, text style, root
-aggregators, transitive `Cslib.Init` imports, and unused imports.
+aggregators, transitive `Cslib.Init` imports, and unused imports.  It also runs
+a comment/string-aware workaround audit (`scripts/check-workarounds.py`, with a
+synthetic self-test) that rejects actual `sorry`/`admit`, custom axioms,
+`native_decide`, heartbeat overrides, linter suppressions, and `partial`/
+`unsafe` shortcuts, plus an axiom audit (`scripts/check-axioms.py`) requiring
+the main capstones to use only `propext`, `Classical.choice`, and `Quot.sound`.
 
 The library builds with **0 errors, 0 warnings, and 0 sorries**, without
-`native_decide`, custom project axioms, or heartbeat overrides.
+`native_decide`, custom project axioms, heartbeat overrides, or linter
+suppressions.  Explanatory comments and docstrings may mention those terms.
 
 ## Concrete quick start
 

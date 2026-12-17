@@ -6,6 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 LOG=$(mktemp)
 trap 'rm -f "$LOG"' EXIT
+if ! python3 scripts/check-workarounds.py; then
+  echo "QUALITY FAIL: workaround audit findings" >&2
+  exit 1
+fi
 lake build --wfail --iofail > "$LOG" 2>&1 || { cat "$LOG"; echo "QUALITY FAIL: build errors" >&2; exit 1; }
 lake test >> "$LOG" 2>&1 || { cat "$LOG"; echo "QUALITY FAIL: test-driver build/run errors" >&2; exit 1; }
 errs=$(grep -c '^error:' "$LOG" || true)
@@ -40,4 +44,8 @@ if ! lake shake --keep-public --keep-implied --keep-prefix LeanNbadet LeanNbadet
   echo "QUALITY FAIL: unused imports" >&2
   exit 1
 fi
-echo "QUALITY OK: build, tests, runLinter, text style, root imports, init imports, minimized imports"
+if ! python3 scripts/check-axioms.py; then
+  echo "QUALITY FAIL: capstone axiom audit findings" >&2
+  exit 1
+fi
+echo "QUALITY OK: workaround audit, build, tests, runLinter, text style, root imports, init imports, minimized imports, axiom audit"

@@ -4,5 +4,8 @@ set -euo pipefail
 
 if git diff --cached --name-only --diff-filter=ACMR | grep -q '\.lean$'; then
   ROOT=$(git rev-parse --show-toplevel)
+  # Git exports its repository environment to hooks.  Lake runs git commands
+  # inside dependency checkouts, so clear these variables before invoking it.
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
   exec "$ROOT/scripts/check-quality.sh"
 fi

@@ -65,12 +65,19 @@ The required result is:
   `scripts/check-init-imports.py`;
 - no unused imports reported by
   `lake shake --keep-public --keep-implied --keep-prefix LeanNbadet LeanNbadetExec`;
+- no forbidden code bypasses reported by `scripts/check-workarounds.py`
+  (comment/string-aware scan with a synthetic self-test);
+- only `propext`, `Classical.choice`, and `Quot.sound` (or a subset) reported
+  by `scripts/check-axioms.py` for the main capstones;
 - successful `lake build` and `lake test`.
 
 `scripts/install-hooks.sh` installs the tracked pre-commit hook for Lean changes.
-Do not disable linters, add `allowNonModules`, or add `@[nolint]`/local options
-without a documented reason in the commit message and, when it is a standing
-exception, `THESIS_MAP.md` §6.2.
+Do not disable linters, add `allowNonModules`, or add `@[nolint]`/local options;
+the workaround audit enforces this mechanically.  Write explanations of banned
+constructs in comments or docstrings, where the scanner ignores prose.  The
+existing reviewed `attribute [local instance] Classical.propDecidable`
+declarations, ordinary `noncomputable` definitions, and legitimate `set_option`
+commands remain allowed.
 
 ## Lean style
 
@@ -89,7 +96,10 @@ not permission to add similar exceptions to the shipped libraries.
 ## Soundness and architecture guardrails
 
 - No `sorry`, custom project axioms, `native_decide`, `partial`/`unsafe` shortcuts
-  in certified code, or heartbeat overrides.
+  in certified code, heartbeat overrides, or linter suppressions.  The
+  quality-gate workaround audit rejects these mechanically; the axiom audit
+  separately verifies that the main capstones use only Lean's three standard
+  axioms.
 - Do not add a parallel base, modular, or executable language-correctness proof.
   Base correctness uses the one-tuple modular specialization; executable
   correctness uses refinement and priority-sequence correspondence.
