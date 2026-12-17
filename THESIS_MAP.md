@@ -135,7 +135,7 @@ merge strategy (`opt:273–276`).
 | Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc` |
 | Run and buffer analysis | `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
 | Shared priority, pool, and tail contracts | `Modular/Correctness/*` |
-| Tail contracts and stabilization | `TailEngine`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
+| Tail contracts and stabilization | `TailEngine/*`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
 | Language/event transfer | `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer` |
 | Capstones | `PoolFrom`, `ModularLanguage`, `SingleBridge` |
 
@@ -422,8 +422,8 @@ line in `preliminaries.tex`.
 
 ### 6.2 Local presentation exceptions
 
-The shipped libraries contain 20 file-scoped
-`attribute [local instance] Classical.propDecidable` declarations in 19 files,
+The shipped libraries contain 22 file-scoped
+`attribute [local instance] Classical.propDecidable` declarations in 21 files,
 used for definitions such as `if h : ∃ …` and local elaboration.  They are not
 global instances.  Eight `linter.style.haveILetI` suppressions cover local
 elaboration cases.  There are no `@[nolint]` annotations or `maxHeartbeats`

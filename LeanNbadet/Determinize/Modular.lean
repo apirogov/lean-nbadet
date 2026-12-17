@@ -81,6 +81,9 @@ public import LeanNbadet.Determinize.Modular.Setup
 public import LeanNbadet.Determinize.Modular.SingleBridge
 public import LeanNbadet.Determinize.Modular.State
 public import LeanNbadet.Determinize.Modular.TailEngine
+public import LeanNbadet.Determinize.Modular.TailEngine.Analysis
+public import LeanNbadet.Determinize.Modular.TailEngine.ChildSlot
+public import LeanNbadet.Determinize.Modular.TailEngine.ProfileMono
 public import LeanNbadet.Determinize.Modular.TailTransfer
 public import LeanNbadet.Determinize.Modular.TimeShift
 public import LeanNbadet.Determinize.Modular.TotalizeStart
