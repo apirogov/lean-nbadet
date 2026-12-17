@@ -20,7 +20,7 @@ public import LeanNbadet.Determinize.Correctness.MacroStateSequence
 # Accepting-run extraction and the σ-general macro-state sequence
 
 Surviving core of the base soundness infrastructure: `acceptingRun` extracts
-an accepting NBA run from `ωAcceptor.Accepts`, and `macroStateSeqσ` is the
+an accepting NBA run from `ωAcceptor.Accepts`, and `macroStateSequence` is the
 σ-general macro-state sequence with its pool-size facts.  The base soundness
 theorem itself is derived from the direct modular construction.
 -/
@@ -91,9 +91,9 @@ lemma acceptingRun_inf_accept (nba : NA.Buchi Q Symbol)
 /-- **The σ-general macro-state sequence (det:1429–1430):** the construction
     parametrized by a merge strategy — at each step the pipeline
     `step → prune → merge (σ) → normalize` produces the next macro-state.
-    The identity strategy recovers the Muller–Schupp sequence
-    `macroStateSeq` (the σ-general engine). -/
-noncomputable def macroStateSeqσ (nba : NA.Buchi Q Symbol)
+    The identity strategy recovers the Muller–Schupp macro-state sequence;
+    this definition is its σ-general form. -/
+noncomputable def macroStateSequence (nba : NA.Buchi Q Symbol)
     [Fintype Q] (σ : MergeStrategy Q)
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
@@ -101,46 +101,46 @@ noncomputable def macroStateSeqσ (nba : NA.Buchi Q Symbol)
     ℕ → MacroStateAt Q
   | 0 => ms0
   | n + 1 =>
-    let prev := macroStateSeqσ nba σ ms0 w htrans n
+    let prev := macroStateSequence nba σ ms0 w htrans n
     macroTransition nba prev (w n) σ (htrans n prev)
 
-/-- `macroStateSeqσ (n + 1)` is obtained from `macroStateSeqσ n` via the
+/-- `macroStateSequence (n + 1)` is obtained from `macroStateSequence n` via the
     σ-general `macroTransition`. -/
-lemma macroStateSeqσ_succ (nba : NA.Buchi Q Symbol)
+lemma macroStateSequence_succ (nba : NA.Buchi Q Symbol)
     [Fintype Q] (σ : MergeStrategy Q)
     (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (n : ℕ) :
-    macroStateSeqσ nba σ ms0 w htrans (n + 1) =
-    macroTransition nba (macroStateSeqσ nba σ ms0 w htrans n) (w n) σ
-      (htrans n (macroStateSeqσ nba σ ms0 w htrans n)) := by
-  simp only [macroStateSeqσ]
+    macroStateSequence nba σ ms0 w htrans (n + 1) =
+    macroTransition nba (macroStateSequence nba σ ms0 w htrans n) (w n) σ
+      (htrans n (macroStateSequence nba σ ms0 w htrans n)) := by
+  simp only [macroStateSequence]
 
 
 /-- **The rank pool equals the arity from step 1 on (σ-general):** for
     `i ≥ 1` the state is a `macroTransition` output whose pool is the
     transition slice's length. -/
-lemma macroStateSeqσ_poolSize_eq_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
+lemma macroStateSequence_poolSize_eq_arity (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σ : MergeStrategy Q) (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (i : ℕ) (hi : 1 ≤ i) :
-    (macroStateSeqσ nba σ ms0 w htrans i).comp.arity
-      = (macroStateSeqσ nba σ ms0 w htrans i).poolSize := by
+    (macroStateSequence nba σ ms0 w htrans i).comp.arity
+      = (macroStateSequence nba σ ms0 w htrans i).poolSize := by
   obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-  rw [macroStateSeqσ_succ nba σ ms0 w htrans i']
+  rw [macroStateSequence_succ nba σ ms0 w htrans i']
   rfl
 
 /-- **The rank pool is bounded by `|Q|` from step 1 on (σ-general):** the
     merge cannot grow the state space beyond the component bound. -/
-lemma macroStateSeqσ_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
+lemma macroStateSequence_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σ : MergeStrategy Q) (ms0 : MacroStateAt Q) (w : Cslib.ωSequence Symbol)
     (htrans : ∀ (i : ℕ) (ms : MacroStateAt Q),
       0 < (normalize (prune (step nba ms.comp (w i))).slice).length)
     (i : ℕ) (hi : 1 ≤ i) :
-    (macroStateSeqσ nba σ ms0 w htrans i).poolSize ≤ Fintype.card Q := by
-  have harity := macroStateSeqσ_poolSize_eq_arity nba σ ms0 w htrans i hi
+    (macroStateSequence nba σ ms0 w htrans i).poolSize ≤ Fintype.card Q := by
+  have harity := macroStateSequence_poolSize_eq_arity nba σ ms0 w htrans i hi
   rw [← harity]
   exact Component.arity_le_card _
 

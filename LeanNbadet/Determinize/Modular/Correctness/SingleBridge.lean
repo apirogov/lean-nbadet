@@ -174,7 +174,7 @@ noncomputable def singleBaseAny (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ℕ → Soundness.MacroStateAt Q :=
-  fun n => Soundness.macroStateSeqσ nba σs (Packaging.initialMacroState nba hne) w
+  fun n => Soundness.macroStateSequence nba σs (Packaging.initialMacroState nba hne) w
     (Packaging.htrans_of_total nba htotal w) n
 
 /-- The pool size of any strategy's base run is bounded by the state count. -/
@@ -188,7 +188,7 @@ lemma singleBaseAny_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [Packaging.initialMacroState_poolSize]
     obtain ⟨q, -⟩ := hne
     exact Fintype.card_pos_iff.mpr ⟨q⟩
-  · exact Soundness.macroStateSeqσ_poolSize_le_card nba σs
+  · exact Soundness.macroStateSequence_poolSize_le_card nba σs
       (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n hn
 
 theorem mRun_single_corr_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : MergeStrategy Q)
@@ -199,27 +199,27 @@ theorem mRun_single_corr_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : Mer
           (fun s => Classical.propDecidable s.Nonempty)
           (mInit nba (ModularSetup.single (Q := Q))) w n
         = MacroState.single p c
-      ∧ p = ((Soundness.macroStateSeqσ nba σsAbs
+      ∧ p = ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).poolSize)
-      ∧ c.arity = ((Soundness.macroStateSeqσ nba σsAbs
+      ∧ c.arity = ((Soundness.macroStateSequence nba σsAbs
           (Packaging.initialMacroState nba hne) w
           (Packaging.htrans_of_total nba htotal w) n).comp).arity
       ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
-          (h₂ : j < ((Soundness.macroStateSeqσ nba σsAbs
+          (h₂ : j < ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).arity),
-          c.sets ⟨j, h₁⟩ = ((Soundness.macroStateSeqσ nba σsAbs
+          c.sets ⟨j, h₁⟩ = ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).sets ⟨j, h₂⟩)
       ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
-          (h₂ : j < ((Soundness.macroStateSeqσ nba σsAbs
+          (h₂ : j < ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).arity),
-          (c.rank ⟨j, h₁⟩ : ℕ) = (((Soundness.macroStateSeqσ nba σsAbs
+          (c.rank ⟨j, h₁⟩ : ℕ) = (((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).rank ⟨j, h₂⟩ : ℕ)) := by
-  set base := Soundness.macroStateSeqσ nba σsAbs
+  set base := Soundness.macroStateSequence nba σsAbs
     (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) with hbase
   intro n
   induction n with
@@ -244,7 +244,7 @@ theorem mRun_single_corr_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : Mer
         = Soundness.macroTransition nba (base n) (w n) σsAbs
           (Packaging.htrans_of_total nba htotal w n (base n)) := by
       rw [hbase]
-      exact Soundness.macroStateSeqσ_succ nba σsAbs
+      exact Soundness.macroStateSequence_succ nba σsAbs
         (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n
     have hpcard : (base n).poolSize ≤ Fintype.card Q := by
       dsimp only [base]
@@ -328,7 +328,7 @@ lemma single_mPrio_base_all_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : 
           (dec := singleDec Q)).priority := by
   classical
   let base : Soundness.MacroStateAt Q :=
-    Soundness.macroStateSeqσ nba σsAbs
+    Soundness.macroStateSequence nba σsAbs
       (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n
   change mPrio nba (singleRunAny nba σsAbs w n) (w n) (singleDec Q)
     = (prune (step nba base.comp (w n)) (dec := singleDec Q)).priority
