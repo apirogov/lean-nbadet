@@ -82,19 +82,19 @@ there is a length `S` such that no unmarked run-DAG path of length `S` starts
 in `mGoodSet(t)`. -/
 theorem mUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t0 t k : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
-    (i : Fin σ.m) (hreg : mRegime nba σ σs w k t0 i)
-    (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-      (((mState nba σ σs w t).comps i).rank p).val = k) :
+    (i : Fin σ.m) (hreg : mRunStabilization nba σ σs w k t0 i)
+    (hk_t : ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+      (((runMacroState nba σ σs w t).comps i).rank p).val = k) :
     ∃ S, ∀ (p : ℕ → ℕ),
       p 0 ≤ (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : ℕ) →
-      (∀ l, mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l → l < p 0) →
+      (∀ l, goodLeftBoundary nba σ σs (ambientDec Q) w t i k hk_t = some l → l < p 0) →
       ¬ mUnmarkedRun nba σ σs (ambientDec Q) w t S i p := by
   classical
   by_contra hcon
   push Not at hcon
   set S : ℕ → Set ℕ := fun s => {j | ∃ j₀ : ℕ,
     j₀ ≤ (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : ℕ) ∧
-    (∀ l, mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l → l < j₀) ∧
+    (∀ l, goodLeftBoundary nba σ σs (ambientDec Q) w t i k hk_t = some l → l < j₀) ∧
     mUReach nba σ σs (ambientDec Q) w t j₀ i s j} with hSdef
   have hS : ∀ s, (S s).Nonempty := by
     intro s
@@ -140,25 +140,25 @@ theorem mUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
       exact (hfR r).choose_spec.choose_spec.2
   rcases lt_trichotomy (f 0) ((mRankIdx nba σ σs (ambientDec Q) w t i k hk_t : Fin _) : ℕ) with
     hlt | heq | hgt
-  · have hmem : f 0 ∈ mGoodLeftCand nba σ σs (ambientDec Q) w t i k hk_t := by
-      rw [mGoodLeftCand, Finset.mem_filter, Finset.mem_range]
+  · have hmem : f 0 ∈ goodLeftBoundaryCandidates nba σ σs (ambientDec Q) w t i k hk_t := by
+      rw [goodLeftBoundaryCandidates, Finset.mem_filter, Finset.mem_range]
       refine ⟨lt_trans hlt (mRankIdx nba σ σs (ambientDec Q) w t i k hk_t).isLt, ?_⟩
       rw [ite_eq_left hlt]
       exact hbad
-    obtain ⟨l, hl⟩ : ∃ l, mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t = some l := by
-      cases hgl : mGoodLeft nba σ σs (ambientDec Q) w t i k hk_t with
+    obtain ⟨l, hl⟩ : ∃ l, goodLeftBoundary nba σ σs (ambientDec Q) w t i k hk_t = some l := by
+      cases hgl : goodLeftBoundary nba σ σs (ambientDec Q) w t i k hk_t with
       | none =>
-        rw [mGoodLeft_none_iff nba σ σs (ambientDec Q) w t i k hk_t] at hgl
+        rw [goodLeftBoundary_none_iff nba σ σs (ambientDec Q) w t i k hk_t] at hgl
         exact absurd hmem (by rw [hgl]; simp)
       | some l => exact ⟨l, rfl⟩
-    have hle := mGoodLeft_mem_bounds nba σ σs (ambientDec Q) w t i k hk_t hl hmem
+    have hle := goodLeftBoundary_mem_bounds nba σ σs (ambientDec Q) w t i k hk_t hl hmem
     rw [hf0] at hle
     exact absurd hle (not_le.mpr (hj₀l l hl))
   · rw [heq] at hbad
-    have hregNot : ∀ n ≥ t, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
-        ∧ k ≤ (mState nba σ σs w n).poolSize
-        ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-        ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by
+    have hregNot : ∀ n ≥ t, k ≤ dominantRank nba (runMacroState nba σ σs w n) (w n) (ambientDec Q)
+        ∧ k ≤ (runMacroState nba σ σs w n).poolSize
+        ∧ (∀ v < k, v ∉ mEvents nba (runMacroState nba σ σs w n) (w n) (ambientDec Q))
+        ∧ rankShift (allRanks nba (runMacroState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by
       intro n hn
       obtain ⟨a, b, c, _, d, _, _⟩ := hreg.1 n (le_trans ht hn)
       exact ⟨a, b, c, d⟩

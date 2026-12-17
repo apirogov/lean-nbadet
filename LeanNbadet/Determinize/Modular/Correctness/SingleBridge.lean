@@ -49,7 +49,7 @@ lemma single_mPrio_base (nba : NA.Buchi Q Symbol) (c : Component Q ps)
     mPrio nba (MacroState.single ps c) x dec
       = (prune (LeanNbadet.Determinize.step nba c x)).priority := by
   unfold mPrio
-  rw [single_mK nba c x (dec := dec) hnd, single_mGreen nba c x (dec := dec),
+  rw [single_dominantRank nba c x (dec := dec) hnd, single_mGreen nba c x (dec := dec),
     prune_priority]
   have hnil : pruneA (LeanNbadet.Determinize.step nba c x) ≠ [] := by
     intro h
@@ -67,13 +67,13 @@ lemma single_mPrio_base (nba : NA.Buchi Q Symbol) (c : Component Q ps)
   · rw [ite_eq_left hg, ite_eq_left (hmem.mpr hg)]
   · rw [ite_eq_right hg, ite_eq_right (fun h => hg (hmem.mp h))]
 
-/-- **Single-setup `mK` in the `A = ∅` regime**: when the base transition has no
-    genuine event (`pruneA = []`), the modular global `mK` is the fresh rank
+/-- **Single-setup `dominantRank` in the `A = ∅` regime**: when the base transition has no
+    genuine event (`pruneA = []`), the modular global `dominantRank` is the fresh rank
     `ps + arity` left in red by `relocate`'s appended empty set. -/
-lemma single_mK_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
+lemma single_dominantRank_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
     (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hA : pruneA (LeanNbadet.Determinize.step nba c x) = []) :
-    mK nba (MacroState.single ps c) x dec = ps + c.arity := by
+    dominantRank nba (MacroState.single ps c) x dec = ps + c.arity := by
   classical
   have hg : (prune (LeanNbadet.Determinize.step nba c x)).green = ∅ := by
     rw [← not_nonempty_iff_eq_empty]
@@ -92,7 +92,7 @@ lemma single_mK_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
   have hset : mEvents nba (MacroState.single ps c) x dec = {ps + c.arity} := by
     rw [mEvents, hgreen, hred, hg, hr]
     simp
-  rw [mK]
+  rw [dominantRank]
   rw [dite_eq_left (show (mEvents nba (MacroState.single ps c) x dec).Nonempty from
       ⟨ps + c.arity, by rw [hset]; simp⟩)]
   rw [hset, csInf_singleton]
@@ -110,13 +110,13 @@ lemma single_mergedSlices_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q 
           (σs.choose (prune (LeanNbadet.Determinize.step nba c x)).slice
             (prune (LeanNbadet.Determinize.step nba c x)).domRank
             (prune (LeanNbadet.Determinize.step nba c x)).green hne) := by
-  have hslice := (single_mPruneOf_slice_green nba c x (dec := dec)).1
-  have hm : 0 < (mPruneOf nba (MacroState.single ps c) x dec 0).slice.length := by
+  have hslice := (single_pruneTuple_slice_green nba c x (dec := dec)).1
+  have hm : 0 < (pruneTuple nba (MacroState.single ps c) x dec 0).slice.length := by
     rw [hslice]
     exact hne
-  have hmk := single_mK_of_A_empty nba c x (dec := dec) hA
+  have hmk := single_dominantRank_of_A_empty nba c x (dec := dec) hA
   have hleft : mergedSlices nba (MacroState.single ps c) x dec σs 0
-      = (mPruneOf nba (MacroState.single ps c) x dec 0).slice := by
+      = (pruneTuple nba (MacroState.single ps c) x dec 0).slice := by
     rw [mergedSlices_pos nba (MacroState.single ps c) x dec σs 0 hm]
     apply mergeSlice_eq_self_of_forall_lt
     intro i
@@ -174,7 +174,7 @@ noncomputable def singleBaseAny (nba : NA.Buchi Q Symbol) [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (hne : nba.start.Nonempty) (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ℕ → Soundness.MacroStateAt Q :=
-  fun n => Soundness.macroStateSeqσ nba σs (Packaging.initialMacroState nba hne) w
+  fun n => Soundness.macroStateSequence nba σs (Packaging.initialMacroState nba hne) w
     (Packaging.htrans_of_total nba htotal w) n
 
 /-- The pool size of any strategy's base run is bounded by the state count. -/
@@ -188,7 +188,7 @@ lemma singleBaseAny_poolSize_le_card (nba : NA.Buchi Q Symbol) [Fintype Q]
     rw [Packaging.initialMacroState_poolSize]
     obtain ⟨q, -⟩ := hne
     exact Fintype.card_pos_iff.mpr ⟨q⟩
-  · exact Soundness.macroStateSeqσ_poolSize_le_card nba σs
+  · exact Soundness.macroStateSequence_poolSize_le_card nba σs
       (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n hn
 
 theorem mRun_single_corr_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : MergeStrategy Q)
@@ -199,27 +199,27 @@ theorem mRun_single_corr_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : Mer
           (fun s => Classical.propDecidable s.Nonempty)
           (mInit nba (ModularSetup.single (Q := Q))) w n
         = MacroState.single p c
-      ∧ p = ((Soundness.macroStateSeqσ nba σsAbs
+      ∧ p = ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).poolSize)
-      ∧ c.arity = ((Soundness.macroStateSeqσ nba σsAbs
+      ∧ c.arity = ((Soundness.macroStateSequence nba σsAbs
           (Packaging.initialMacroState nba hne) w
           (Packaging.htrans_of_total nba htotal w) n).comp).arity
       ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
-          (h₂ : j < ((Soundness.macroStateSeqσ nba σsAbs
+          (h₂ : j < ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).arity),
-          c.sets ⟨j, h₁⟩ = ((Soundness.macroStateSeqσ nba σsAbs
+          c.sets ⟨j, h₁⟩ = ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).sets ⟨j, h₂⟩)
       ∧ (∀ (j : ℕ) (h₁ : j < c.arity)
-          (h₂ : j < ((Soundness.macroStateSeqσ nba σsAbs
+          (h₂ : j < ((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).arity),
-          (c.rank ⟨j, h₁⟩ : ℕ) = (((Soundness.macroStateSeqσ nba σsAbs
+          (c.rank ⟨j, h₁⟩ : ℕ) = (((Soundness.macroStateSequence nba σsAbs
             (Packaging.initialMacroState nba hne) w
             (Packaging.htrans_of_total nba htotal w) n).comp).rank ⟨j, h₂⟩ : ℕ)) := by
-  set base := Soundness.macroStateSeqσ nba σsAbs
+  set base := Soundness.macroStateSequence nba σsAbs
     (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) with hbase
   intro n
   induction n with
@@ -244,7 +244,7 @@ theorem mRun_single_corr_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : Mer
         = Soundness.macroTransition nba (base n) (w n) σsAbs
           (Packaging.htrans_of_total nba htotal w n (base n)) := by
       rw [hbase]
-      exact Soundness.macroStateSeqσ_succ nba σsAbs
+      exact Soundness.macroStateSequence_succ nba σsAbs
         (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n
     have hpcard : (base n).poolSize ≤ Fintype.card Q := by
       dsimp only [base]
@@ -328,7 +328,7 @@ lemma single_mPrio_base_all_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : 
           (dec := singleDec Q)).priority := by
   classical
   let base : Soundness.MacroStateAt Q :=
-    Soundness.macroStateSeqσ nba σsAbs
+    Soundness.macroStateSequence nba σsAbs
       (Packaging.initialMacroState nba hne) w (Packaging.htrans_of_total nba htotal w) n
   change mPrio nba (singleRunAny nba σsAbs w n) (w n) (singleDec Q)
     = (prune (step nba base.comp (w n)) (dec := singleDec Q)).priority
@@ -356,7 +356,7 @@ lemma single_mPrio_base_all_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : 
     have hgreen : mGreen nba (MacroState.single base.poolSize c) (w n) (singleDec Q) = ∅ := by
       rw [hgreenEq, hstep]
       exact prune_green_eq_empty_of_A_empty nba _ _ hA'
-    have hmk := single_mK_of_A_empty nba c (w n) (dec := singleDec Q) hA
+    have hmk := single_dominantRank_of_A_empty nba c (w n) (dec := singleDec Q) hA
     unfold mPrio
     rw [hmk]
     have hnotgreen : base.poolSize + c.arity

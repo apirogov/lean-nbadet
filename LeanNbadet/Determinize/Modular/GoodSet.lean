@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.RunDag
-public import LeanNbadet.Determinize.Modular.Lineage
+public import LeanNbadet.Determinize.Modular.RunTracking
 
 /-!
 # The modular good set on the `k`-cut (good-pieces, `det:1691–1710`)
@@ -15,8 +15,8 @@ public import LeanNbadet.Determinize.Modular.Lineage
 The faithful completeness transfer applies `lem:dpa_to_nba` to the tuple
 `t_{i,k}` carrying the important rank `k`.  This module starts the modular
 good-pieces construction: the position of the rank-`k` set, the maximal
-bad-path starting position below it (`goodLeft`), and the good set — the union
-of the tuple's sets from just right of `goodLeft` up to the rank-`k` position.
+bad-path starting position below it (`goodLeftBoundary`), and the good set — the union
+of the tuple's sets from just right of `goodLeftBoundary` up to the rank-`k` position.
 
 Everything is stated for a fixed tuple `i` of the run at time `t`, i.e. on the
 same-tuple sub-DAG restricted to the `k`-cut; cross-tuple edges are only used
@@ -70,8 +70,9 @@ lemma mRankIdx_eq_of_heq [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetu
     (mRankIdx_spec nba σ σs dec w t i k hk2).symm
 
 /-- Candidate bad-left neighbours: positions below the rank-`k` set that start a
-    bad path (`goodLeftCand`, `det:1701`). -/
-noncomputable def mGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    bad path (`goodLeftBoundaryCandidates`, `det:1701`). -/
+noncomputable def goodLeftBoundaryCandidates [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
+    Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
@@ -81,27 +82,27 @@ noncomputable def mGoodLeftCand [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modu
         mBadFromSameN nba σ σs dec w t i j
       else false)
 
-/-- The maximal bad-path starting position below the rank-`k` set (`goodLeft`,
+/-- The maximal bad-path starting position below the rank-`k` set (`goodLeftBoundary`,
     `det:1701–1703`). -/
-noncomputable def mGoodLeft [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+noncomputable def goodLeftBoundary [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Option ℕ :=
-  if h : (mGoodLeftCand nba σ σs dec w t i k hk).Nonempty then
-    some ((mGoodLeftCand nba σ σs dec w t i k hk).max' h)
+  if h : (goodLeftBoundaryCandidates nba σ σs dec w t i k hk).Nonempty then
+    some ((goodLeftBoundaryCandidates nba σ σs dec w t i k hk).max' h)
   else none
 
-lemma mGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+lemma goodLeftBoundary_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
-    (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
-    (mGoodLeftCand nba σ σs dec w t i k hk).Nonempty
-    ∧ l ∈ mGoodLeftCand nba σ σs dec w t i k hk
-    ∧ ∀ j ∈ mGoodLeftCand nba σ σs dec w t i k hk, j ≤ l := by
-  unfold mGoodLeft at hl
+    (hl : goodLeftBoundary nba σ σs dec w t i k hk = some l) :
+    (goodLeftBoundaryCandidates nba σ σs dec w t i k hk).Nonempty
+    ∧ l ∈ goodLeftBoundaryCandidates nba σ σs dec w t i k hk
+    ∧ ∀ j ∈ goodLeftBoundaryCandidates nba σ σs dec w t i k hk, j ≤ l := by
+  unfold goodLeftBoundary at hl
   split at hl
   · rename_i h
     rw [Option.some.injEq] at hl
@@ -109,15 +110,15 @@ lemma mGoodLeft_spec [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exact ⟨h, Finset.max'_mem _ h, fun j hj => Finset.le_max' _ j hj⟩
   · exact absurd hl (by simp)
 
-lemma mGoodLeft_lt [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+lemma goodLeftBoundary_lt [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
-    (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
+    (hl : goodLeftBoundary nba σ σs dec w t i k hk = some l) :
     l < (mRankIdx nba σ σs dec w t i k hk : Fin _) := by
-  have hmem := (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.1
-  rw [mGoodLeftCand, Finset.mem_filter] at hmem
+  have hmem := (goodLeftBoundary_spec nba σ σs dec w t i k hk hl).2.1
+  rw [goodLeftBoundaryCandidates, Finset.mem_filter] at hmem
   by_cases hl' : l < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ)
   · exact hl'
   · simp only [hl', Bool.false_eq_true] at hmem
@@ -132,7 +133,7 @@ def mGoodSet [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) : Set Q :=
   {q | ∃ j : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
-      (∀ l, mGoodLeft nba σ σs dec w t i k hk = some l → l < (j : ℕ))
+      (∀ l, goodLeftBoundary nba σ σs dec w t i k hk = some l → l < (j : ℕ))
       ∧ (j : ℕ) ≤ (mRankIdx nba σ σs dec w t i k hk : Fin _)
       ∧ q ∈ ((mRun nba σs dec (mInit nba σ) w t).comps i).sets j}
 
@@ -146,17 +147,17 @@ lemma mGoodSet_congr_hk [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup
   unfold mGoodSet
   rw [mRankIdx_eq_of_heq nba σ σs dec w t i k hk1 hk2]
 
-/-- `mGoodLeft` is (the position of) a bad path: this is the modular
-    `goodLeft_bad`, feeding the `left_no_entry` interval argument. -/
-lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+/-- `goodLeftBoundary` is (the position of) a bad path: this is the modular
+    `goodLeftBoundary_bad`, feeding the `left_no_entry` interval argument. -/
+lemma goodLeftBoundary_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l : ℕ}
-    (hl : mGoodLeft nba σ σs dec w t i k hk = some l) :
+    (hl : goodLeftBoundary nba σ σs dec w t i k hk = some l) :
     mBadFromSameN nba σ σs dec w t i l := by
-  have hmem := (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.1
-  rw [mGoodLeftCand, Finset.mem_filter] at hmem
+  have hmem := (goodLeftBoundary_spec nba σ σs dec w t i k hk hl).2.1
+  rw [goodLeftBoundaryCandidates, Finset.mem_filter] at hmem
   by_cases hlt : l < ((mRankIdx nba σ σs dec w t i k hk : Fin _) : ℕ)
   · have := hmem.2
     simp only [hlt] at this
@@ -164,35 +165,35 @@ lemma mGoodLeft_bad [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   · simp only [hlt, Bool.false_eq_true] at hmem
     exact absurd hmem.2 (by simp)
 
-lemma mGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+lemma goodLeftBoundary_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin σ.m) (k : ℕ)
     (hk : ∃ p : Fin ((mRun nba σs dec (mInit nba σ) w t).comps i).arity,
       (((mRun nba σs dec (mInit nba σ) w t).comps i).rank p).val = k) {l j : ℕ}
-    (hl : mGoodLeft nba σ σs dec w t i k hk = some l)
-    (hj : j ∈ mGoodLeftCand nba σ σs dec w t i k hk) : j ≤ l :=
-  (mGoodLeft_spec nba σ σs dec w t i k hk hl).2.2 j hj
+    (hl : goodLeftBoundary nba σ σs dec w t i k hk = some l)
+    (hj : j ∈ goodLeftBoundaryCandidates nba σ σs dec w t i k hk) : j ≤ l :=
+  (goodLeftBoundary_spec nba σ σs dec w t i k hk hl).2.2 j hj
 
 /-- **Rank injectivity of a tuple's pruned slice:** two positions whose entries
     carry the same rank are equal.  This identifies the rank-`k` slot and is the
     base `prune_step_pos_eq_of_rank_eq` prerequisite, on the modular side. -/
 lemma mPrunedSlice_rank_inj [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) {a b : Fin (mPruneOf nba s x dec i).slice.length}
-    (h : ((mPruneOf nba s x dec i).slice.get a).r
-      = ((mPruneOf nba s x dec i).slice.get b).r) : a = b := by
+    (i : Fin σ.m) {a b : Fin (pruneTuple nba s x dec i).slice.length}
+    (h : ((pruneTuple nba s x dec i).slice.get a).r
+      = ((pruneTuple nba s x dec i).slice.get b).r) : a = b := by
   classical
-  have hnod : ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).Nodup := by
-    simpa only [mPruneOf, MComponent.mPrune] using
+  have hnod : ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).Nodup := by
+    simpa only [pruneTuple, MComponent.mPrune] using
       prune_ranks_nodup ((mReloc nba s x).comps i).toPreSlice
         (toPreSlice_ranks_nodup ((mReloc nba s x).comps i)) (dec := dec)
-  have ha : a.val < ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
+  have ha : a.val < ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
     rw [List.length_map]; exact a.isLt
-  have hb : b.val < ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
+  have hb : b.val < ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
     rw [List.length_map]; exact b.isLt
   by_contra hab
-  have h' : ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[a.val]'ha
-      = ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[b.val]'hb := by
+  have h' : ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[a.val]'ha
+      = ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[b.val]'hb := by
     rw [List.getElem_map, List.getElem_map]
     rw [List.get_eq_getElem, List.get_eq_getElem] at h
     exact h
@@ -309,7 +310,7 @@ lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp
 
 /-- **A rank below the merge threshold survives the merge with the same rank.**
-    (`MergeSpec`-level, small terms: avoids the `mState`/`mPruneOf` blow-up.) -/
+    (`MergeSpec`-level, small terms: avoids the `runMacroState`/`pruneTuple` blow-up.) -/
 lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
     (σ : MergeSpec ps k) {v : ℕ} {sl : Fin ps.length}
     (hsl : (ps[sl]'sl.isLt).r = v) (hvk : v < k) :

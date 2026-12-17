@@ -15,7 +15,7 @@ public import LeanNbadet.Determinize.Modular.BreakpointCorrectness.Assembly
 Public aggregator for breakpoint-specific infrastructure:
 `BreakpointCorrectness/Infrastructure.lean` contains relocation and tracked-set
 invariants, while `BreakpointCorrectness/Assembly.lean` contains merge/rank,
-prune-walk, and priority-parity lemmas.  The generic tail-soundness and
-completeness-transfer hooks live under `HeuristicComposition/Generic`; the
+prune-walk, and priority-parity lemmas.  The generic soundness-condition and
+completeness-condition transfer hooks live under `HeuristicComposition/Generic`; the
 admissible-family language capstone is in `Modular/AdmissibleLanguage.lean`.
 -/

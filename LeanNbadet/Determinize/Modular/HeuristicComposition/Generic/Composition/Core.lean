@@ -12,12 +12,12 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Compos
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.SourceFacts
 
 /-!
-# Generic heuristic family: good sets and regimes
+# Generic heuristic family: good sets and run stabilization
 
 Public aggregator for the generic heuristic family `Core` layer, split by
 ownership:
 
-- `Core/SourceFacts`: source/rank counts, green-rank and regime transfer, DAG
+- `Core/SourceFacts`: source/rank counts, green-rank and run-stabilization transfer, DAG
   definitions;
 - `Core/GoodSets`: good-left/good-set selection and slot basics;
 - `Core/SlotRanks`: slot, merge-rank, `Snew`, and right-child relations;

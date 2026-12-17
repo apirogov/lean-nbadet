@@ -6,18 +6,18 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.ProfileFrom
+public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 
 /-!
-# Arbitrary-start global never-red engine
+# Arbitrary-start global never-red analysis construction
 
-The global never-red residual engine and pack for an arbitrary start
-macro-state `s0`, under the tracking hypotheses `u 0 ∈ s0.Qs` and
-`∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.  This is the primary engine:
+The global never-red residual analysis construction and pack for an arbitrary
+start macro-state `s0`, under the tracking hypotheses `u 0 ∈ s0.Qs` and
+`∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.  This is the primary construction:
 `Language` obtains the `mInit` versions by instantiating it.  The shared
 pruning utilities live in `ProfileMonoKNeverRed`; the shifted-run profile
-helpers live in `ProfileFrom`.
+helpers live in `ProfileConstruction`.
 -/
 
 @[expose] public section
@@ -29,7 +29,7 @@ open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*} [Fintype Q]
 
-namespace EngineFrom
+namespace RunAnalysisConstruction
 
 open LeanNbadet.Determinize
 
@@ -93,7 +93,7 @@ lemma mRun_succ_in_step_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 /-- **k-never-red survivor floor (modular `k_never_red_survivor_gt`):** for a
     step entry `e_star` containing the run successor `u (i+1)`, every pruned
-    survivor of `e_star`'s set has rank `> k` (given Step-3/4 at `i+1`, `k ≤ mK`,
+    survivor of `e_star`'s set has rank `> k` (given Step-3/4 at `i+1`, `k ≤ dominantRank`,
     density below `k`, and `k` absent from the slice). -/
 lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -102,37 +102,37 @@ lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec (s0) w n) (w n) dec)
+    (hk : k ≤ dominantRank nba (mRun nba σs dec (s0) w n) (w n) dec)
     (hdense : ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec (s0) w n) (w n) dec σs)
     (h34 : k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
-    (h_not_mem : k ∉ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.map
+    (h_not_mem : k ∉ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.map
       (·.r))
     (e_star : PreEntry Q) (h_rho_star : u (n + 1) ∈ e_star.s) :
-    ∀ e' ∈ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
+    ∀ e' ∈ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
       e'.s = e_star.s → k < e'.r := by
   intro e' he' hs'
   have hne : e'.r ≠ k := fun hr => h_not_mem (List.mem_map.mpr ⟨e', he', hr⟩)
   rcases Nat.lt_or_ge e'.r k with hlt | hge
   · exfalso
     obtain ⟨n₀, hn₀, hn₀_eq⟩ := List.mem_iff_getElem.mp he'
-    have hm : 0 < (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.length :=
+    have hm : 0 < (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.length :=
       List.length_pos_iff_exists_mem.mpr ⟨e', he'⟩
     have h_rho_n : u (n + 1)
-        ∈ ((mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice[n₀]'hn₀).s := by
+        ∈ ((pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice[n₀]'hn₀).s := by
       rw [hn₀_eq, hs']; exact h_rho_star
-    have hrk : (((mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice[n₀]'hn₀).r)
+    have hrk : (((pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice[n₀]'hn₀).r)
         < k := by
       rw [hn₀_eq]; exact hlt
     have hdeath := mRun_death_survivor nba σ σs dec
       (mRun nba σs dec (s0) w n) (w n) i hk hdense hm n₀ hn₀ hrk
     set gfin : Fin (finalComp nba (mRun nba σs dec (s0) w n) (w n) dec σs i).arity :=
-      ⟨(σs.choose (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice
-          (mK nba (mRun nba σs dec (s0) w n) (w n) dec)
+      ⟨(σs.choose (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice
+          (dominantRank nba (mRun nba σs dec (s0) w n) (w n) dec)
           (mGreen nba (mRun nba σs dec (s0) w n) (w n) dec) hm).grp ⟨n₀, hn₀⟩,
         by
-          have h1 := (σs.choose (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice
-            (mK nba (mRun nba σs dec (s0) w n) (w n) dec)
+          have h1 := (σs.choose (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice
+            (dominantRank nba (mRun nba σs dec (s0) w n) (w n) dec)
             (mGreen nba (mRun nba σs dec (s0) w n) (w n) dec) hm).grp_le_grpMax ⟨n₀, hn₀⟩
           rw [finalComp_arity_eq_grpMax nba _ _ dec σs i hm]; omega⟩ with hgfin
     have hdeath' : kcutLast k
@@ -140,13 +140,13 @@ lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
           (finalComp nba (mRun nba σs dec (s0) w n) (w n) dec σs i).toRankTuple
           gfin) < k := hdeath
     -- profileAtGlobal (i+1) = the profile at g(n)
-    set σm := σs.choose (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice
-      (mK nba (mRun nba σs dec (s0) w n) (w n) dec)
+    set σm := σs.choose (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice
+      (dominantRank nba (mRun nba σs dec (s0) w n) (w n) dec)
       (mGreen nba (mRun nba σs dec (s0) w n) (w n) dec) hm with hσm
     have hgtop : (σm.grp ⟨n₀, hn₀⟩) < σm.grpMax + 1 :=
       Nat.lt_succ_of_le (σm.grp_le_grpMax ⟨n₀, hn₀⟩)
     have hq_me : u (n + 1) ∈ (mergedEntry
-        (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice σm
+        (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice σm
         ⟨σm.grp ⟨n₀, hn₀⟩, hgtop⟩).s := by
       rw [mem_mergedEntry_s]; exact ⟨⟨n₀, hn₀⟩, rfl, h_rho_n⟩
     have hq_fin : u (n + 1) ∈
@@ -169,9 +169,9 @@ lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
 
 
 
-/-- **Landing engine (modular `k_never_red_landing`):** any node `v'` strictly
+/-- **Landing lemma (modular `k_never_red_landing`):** any node `v'` strictly
     right of `pos_i1` with rank below the old boundary forces a chain node `z`
-    on the new σ-path (rank `< k`), using `walkUp_landing` + the boundary engine. -/
+    on the new σ-path (rank `< k`), using `walkUp_landing` + the boundary lemma. -/
 lemma mRun_k_never_red_landing (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -325,17 +325,17 @@ lemma mRun_k_never_red_case2 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ) (s : MacroState Q σ) (x : Symbol)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
-    (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
+    (n_s : ℕ) (hn_s : n_s < (pruneTuple nba s x dec i).slice.length)
     (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
     (h_rho_star : u (n + 1) ∈ e_star.s)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
-    (h_rho_pruned_ns : u (n + 1) ∈ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s)
-    (hgrp_gt : ∀ (i' : Fin (mPruneOf nba s x dec i).slice.length),
-      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
+    (h_rho_pruned_ns : u (n + 1) ∈ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s)
+    (hgrp_gt : ∀ (i' : Fin (pruneTuple nba s x dec i).slice.length),
+      (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm).grp i' =
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ →
-      k < ((mPruneOf nba s x dec i).slice[i']'i'.isLt).r)
+      k < ((pruneTuple nba s x dec i).slice[i']'i'.isLt).r)
     (B : Fin (s.comps i).arity)
     (hB_slot_lt : 1 + 2 * (B : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (hB_r : (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt).r =
@@ -345,7 +345,7 @@ lemma mRun_k_never_red_case2 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (h_meq : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
       = kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
     (h_dropσ : ((finalComp nba s x dec σs i).rank pos_i1).val
-      ≤ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r - 1) :
+      ≤ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r - 1) :
     ∀ nE : ℕ, (hnE : nE < ((mReloc nba s x).comps i).toPreSlice.length) →
       (hnEj : nE < 1 + 2 * (B : ℕ)) →
       (((mReloc nba s x).comps i).toPreSlice[nE]'hnE) = e_star →
@@ -360,7 +360,7 @@ lemma mRun_k_never_red_case2 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (1 + 2 * (B : ℕ)) hnE hB_slot_lt hnEj
       (by rw [hgetE]; exact hne_star) hemptyB hbetween
   rw [hgetE] at hs_set
-  have hs_prune : s' ∈ (mPruneOf nba s x dec i).slice := by
+  have hs_prune : s' ∈ (pruneTuple nba s x dec i).slice := by
     change s' ∈ (prune ((mReloc nba s x).comps i).toPreSlice).slice
     rw [prune_slice]; exact List.mem_reverse.mpr hs_mem
   obtain ⟨nE2, hnE2, hnE2_eq⟩ := List.mem_iff_getElem.mp hs_prune
@@ -368,25 +368,25 @@ lemma mRun_k_never_red_case2 (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     by_contra hne
     have hdisj := prune_slice_pairwise_disjoint ((mReloc nba s x).comps i).toPreSlice
       (toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i))
-    have hm1 : u (n + 1) ∈ ((mPruneOf nba s x dec i).slice[nE2]'hnE2).s := by
+    have hm1 : u (n + 1) ∈ ((pruneTuple nba s x dec i).slice[nE2]'hnE2).s := by
       rw [hnE2_eq, hs_set]; exact h_rho_star
     rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
-    · have hd : Disjoint ((mPruneOf nba s x dec i).slice[nE2]'hnE2).s
-          ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s :=
+    · have hd : Disjoint ((pruneTuple nba s x dec i).slice[nE2]'hnE2).s
+          ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s :=
         List.pairwise_iff_get.mp hdisj _ _ hlt
       exact Set.disjoint_left.mp hd hm1 h_rho_pruned_ns
-    · have hd : Disjoint ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s
-          ((mPruneOf nba s x dec i).slice[nE2]'hnE2).s :=
+    · have hd : Disjoint ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s
+          ((pruneTuple nba s x dec i).slice[nE2]'hnE2).s :=
         List.pairwise_iff_get.mp hdisj _ _ hgt
       exact Set.disjoint_left.mp hd h_rho_pruned_ns hm1
-  have halpha_le : ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r
+  have halpha_le : ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r
       ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
-    have h1 : ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r
-        = ((mPruneOf nba s x dec i).slice[nE2]'hnE2).r := by
+    have h1 : ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r
+        = ((pruneTuple nba s x dec i).slice[nE2]'hnE2).r := by
       subst hsame2; rfl
     rw [h1, hnE2_eq]
     exact hs_rle.trans hB_r.le
-  have h_alpha_gt : k < ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r :=
+  have h_alpha_gt : k < ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r :=
     hgrp_gt ⟨n_s, hn_s⟩ rfl
   have hme := h_meq
   have hf3 := h_fact3
@@ -628,96 +628,105 @@ lemma mRun_k_never_red_res_grp_rank_lt (nba : NA.Buchi Q Symbol) (σ : ModularSe
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
     (s : MacroState Q σ) (x : Symbol)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
-    (n_v : ℕ) (hnv : n_v < (mPruneOf nba s x dec i).slice.length)
-    (hrle : (((mPruneOf nba s x dec i).slice[n_v]'hnv).r) ≤
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
+    (n_v : ℕ) (hnv : n_v < (pruneTuple nba s x dec i).slice.length)
+    (hrle : (((pruneTuple nba s x dec i).slice[n_v]'hnv).r) ≤
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
-    (h_hat_not : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
+    (h_hat_not : k ∉ (pruneTuple nba s x dec i).slice.map (·.r))
     (hk_not_allRanks : k ∉ allRanks nba s x dec σs)
     (h_step3_4 : k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
-    (hbnd : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (hbnd : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergedSlices nba s x dec σs i).length) :
-    ((finalComp nba s x dec σs i).rank ⟨(σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩).val
+    ((finalComp nba s x dec σs i).rank ⟨(σs.choose (pruneTuple nba s x dec i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩).val
       < kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
-  have hpos_bnd' : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm).grpMax + 1 := by
-    have h1 : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-        (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergeSlice (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hpos_bnd' : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm).grpMax + 1 := by
+    have h1 : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+        (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergeSlice (pruneTuple nba s x dec i).slice
+        (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm)).length := by
       rw [← mergedSlices_pos nba s x dec σs i hm]; exact hbnd
-    have h2 := mergeSlice_length (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm)
+    have h2 := mergeSlice_length (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm)
     omega
-  have hbndM : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergeSlice (mPruneOf nba s x dec i).slice
-      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hbndM : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+      (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergeSlice (pruneTuple nba s x dec i).slice
+      (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm)).length := by
     rw [← mergedSlices_pos nba s x dec σs i hm]; exact hbnd
-  have hkey : ((mergedSlices nba s x dec σs i).get (⟨(σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩
+  have hkey : ((mergedSlices nba s x dec σs i).get (⟨(σs.choose (pruneTuple nba s x dec i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩
         : Fin (finalComp nba s x dec σs i).arity)).r =
-      (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-          (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r := by
-    have h1 : (mergedSlices nba s x dec σs i).get (⟨(σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩
+      (mergedEntry (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x dec
+            i).slice
+          (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r := by
+    have h1 : (mergedSlices nba s x dec σs i).get (⟨(σs.choose (pruneTuple nba s x dec i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩
         : Fin (finalComp nba s x dec σs i).arity) =
-        (mergeSlice (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-          (mK nba s x dec) (mGreen nba s x dec) hm))[(σs.choose (mPruneOf nba s x dec i).slice
-            (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩]'hbndM :=
+        (mergeSlice (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec i).slice
+          (dominantRank nba s x dec) (mGreen nba s x dec) hm))[(σs.choose (pruneTuple nba s x dec
+              i).slice
+            (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩]'hbndM :=
       List.getElem_of_eq (mergedSlices_pos nba s x dec σs i hm) _
     rw [h1]
-    exact congrArg PreEntry.r (mergeSlice_getElem (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm)
-      ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    exact congrArg PreEntry.r (mergeSlice_getElem (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm)
+      ⟨(σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩ hbndM)
-  have hMv : (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r ≤
-      ((mPruneOf nba s x dec i).slice[n_v]'hnv).r :=
-    mergedEntry_rank_le_of_grp' (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_v, hnv⟩
-      ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hMv : (mergedEntry (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec
+      i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x dec
+          i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r ≤
+      ((pruneTuple nba s x dec i).slice[n_v]'hnv).r :=
+    mergedEntry_rank_le_of_grp' (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨n_v, hnv⟩
+      ⟨(σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩ rfl
-  have hrank : ((finalComp nba s x dec σs i).rank ⟨(σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩).val =
-      rankShift (allRanks nba s x dec σs) (mergedEntry (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-          (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-            (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r := by
+  have hrank : ((finalComp nba s x dec σs i).rank ⟨(σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩).val =
+      rankShift (allRanks nba s x dec σs) (mergedEntry (pruneTuple nba s x dec i).slice
+        (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+          (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x dec i).slice
+            (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r := by
     rw [finalComp_rank_val, hkey]
-  have hE1 := rankShift_allRanks_le nba s x dec σs (mergedEntry (mPruneOf nba s x dec i).slice
-    (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-      (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r
-  rcases Nat.lt_or_ge (((mPruneOf nba s x dec i).slice[n_v]'hnv).r)
+  have hE1 := rankShift_allRanks_le nba s x dec σs (mergedEntry (pruneTuple nba s x dec i).slice
+    (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+      (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x dec i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r
+  rcases Nat.lt_or_ge (((pruneTuple nba s x dec i).slice[n_v]'hnv).r)
     (kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)) with hlt | hge
   · omega
   · rcases Nat.lt_or_ge k
       (kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
       with hmik | hmike
-    · by_cases hklt : k < (mergedEntry (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-          (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-            (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r
-      · have hdrop : rankShift (allRanks nba s x dec σs) (mergedEntry (mPruneOf nba s x dec i).slice
-            (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-              (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-                (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r ≤
-            (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-              (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(σs.choose (mPruneOf nba s x dec i).slice
-                (mK nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r - 1 := by
+    · by_cases hklt : k < (mergedEntry (pruneTuple nba s x dec i).slice
+        (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+          (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x dec i).slice
+            (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r
+      · have hdrop : rankShift (allRanks nba s x dec σs) (mergedEntry (pruneTuple nba s x dec
+          i).slice
+            (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
+              (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x dec i).slice
+                (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r ≤
+            (mergedEntry (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec
+                i).slice
+              (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(σs.choose (pruneTuple nba s x
+                  dec
+                  i).slice
+                (dominantRank nba s x dec) (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hpos_bnd'⟩).r -
+                    1 := by
           apply rankShift_le_pred_of_missing (allRanks_nodup nba s x dec σs) _ hk_not_allRanks
           omega
         omega
       · omega
     · have hm_eq : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
           = k := by omega
-      have hslice_eq : ((mPruneOf nba s x dec i).slice[n_v]'hnv).r = k := by omega
-      have hmemk : k ∈ (mPruneOf nba s x dec i).slice.map (·.r) :=
+      have hslice_eq : ((pruneTuple nba s x dec i).slice[n_v]'hnv).r = k := by omega
+      have hmemk : k ∈ (pruneTuple nba s x dec i).slice.map (·.r) :=
         List.mem_map.mpr ⟨_, List.getElem_mem hnv, hslice_eq⟩
       exact absurd hmemk h_hat_not
 
@@ -734,72 +743,73 @@ lemma mRun_k_never_red_res_grp_gt_pos (nba : NA.Buchi Q Symbol) (σ : ModularSet
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
     (s : MacroState Q σ) (x : Symbol)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
-    (n_s n_v : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
-    (hnv : n_v < (mPruneOf nba s x dec i).slice.length) (hnslt : n_s < n_v)
-    (hgrp_s : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (n_s n_v : ℕ) (hn_s : n_s < (pruneTuple nba s x dec i).slice.length)
+    (hnv : n_v < (pruneTuple nba s x dec i).slice.length) (hnslt : n_s < n_v)
+    (hgrp_s : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ))
-    (hrle : (((mPruneOf nba s x dec i).slice[n_v]'hnv).r) ≤
+    (hrle : (((pruneTuple nba s x dec i).slice[n_v]'hnv).r) ≤
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
-    (h_hat_not : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
+    (h_hat_not : k ∉ (pruneTuple nba s x dec i).slice.map (·.r))
     (hk_not_allRanks : k ∉ allRanks nba s x dec σs)
     (h_fact3 : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)) ≤
       ((finalComp nba s x dec σs i).rank pos_i1).val)
     (h_meq : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) =
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
     (h_step3_4 : k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)) :
-    (pos_i1 : ℕ) < (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (pos_i1 : ℕ) < (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ := by
   by_contra hle
   push Not at hle
-  have hmono := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hmono := (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm).mono ⟨n_s, hn_s⟩ ⟨n_v, hnv⟩ (Nat.le_of_lt hnslt)
-  have heq : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have heq : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ = (pos_i1 : ℕ) := by omega
-  have hbndM : (pos_i1 : ℕ) < (mergeSlice (mPruneOf nba s x dec i).slice
-      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hbndM : (pos_i1 : ℕ) < (mergeSlice (pruneTuple nba s x dec i).slice
+      (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm)).length := by
     have h1 : (pos_i1 : ℕ) < (mergedSlices nba s x dec σs i).length := pos_i1.isLt
     rw [mergedSlices_pos nba s x dec σs i hm] at h1
     exact h1
-  have hpos_bnd : (pos_i1 : ℕ) < (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm).grpMax + 1 := by
-    have h2 := mergeSlice_length (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm)
+  have hpos_bnd : (pos_i1 : ℕ) < (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm).grpMax + 1 := by
+    have h2 := mergeSlice_length (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm)
     omega
-  have hinf : (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r ≤
-      ((mPruneOf nba s x dec i).slice[n_v]'hnv).r :=
-    mergedEntry_rank_le_of_grp' (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_v, hnv⟩ ⟨(pos_i1 : ℕ), hpos_bnd⟩ heq
+  have hinf : (mergedEntry (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec
+      i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r ≤
+      ((pruneTuple nba s x dec i).slice[n_v]'hnv).r :=
+    mergedEntry_rank_le_of_grp' (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨n_v, hnv⟩ ⟨(pos_i1 : ℕ), hpos_bnd⟩ heq
   have hkey : ((mergedSlices nba s x dec σs i).get pos_i1).r =
-      (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-        (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r := by
+      (mergedEntry (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec i).slice
+        (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r := by
     have h1 : (mergedSlices nba s x dec σs i).get pos_i1 =
-        (mergeSlice (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-          (mK nba s x dec) (mGreen nba s x dec) hm))[(pos_i1 : ℕ)]'hbndM :=
+        (mergeSlice (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec i).slice
+          (dominantRank nba s x dec) (mGreen nba s x dec) hm))[(pos_i1 : ℕ)]'hbndM :=
       List.getElem_of_eq (mergedSlices_pos nba s x dec σs i hm) pos_i1.isLt
     rw [h1]
-    exact congrArg PreEntry.r (mergeSlice_getElem (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩ hbndM)
+    exact congrArg PreEntry.r (mergeSlice_getElem (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩ hbndM)
   have hrank_c : ((finalComp nba s x dec σs i).rank pos_i1).val =
-      rankShift (allRanks nba s x dec σs) (mergedEntry (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      rankShift (allRanks nba s x dec σs) (mergedEntry (pruneTuple nba s x dec i).slice
+        (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r := by
     rw [finalComp_rank_val, hkey]
-  have hE1 := rankShift_allRanks_le nba s x dec σs (mergedEntry (mPruneOf nba s x dec i).slice
-    (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hE1 := rankShift_allRanks_le nba s x dec σs (mergedEntry (pruneTuple nba s x dec i).slice
+    (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r
   have hme' := h_meq
   rcases Nat.lt_or_ge k
       (kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
       with hmik | hmike
-  · have hdrop : rankShift (allRanks nba s x dec σs) (mergedEntry (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  · have hdrop : rankShift (allRanks nba s x dec σs) (mergedEntry (pruneTuple nba s x dec i).slice
+        (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r ≤
-        (mergedEntry (mPruneOf nba s x dec i).slice (σs.choose (mPruneOf nba s x dec i).slice
-          (mK nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r - 1 := by
+        (mergedEntry (pruneTuple nba s x dec i).slice (σs.choose (pruneTuple nba s x dec i).slice
+          (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨(pos_i1 : ℕ), hpos_bnd⟩).r - 1 := by
       apply rankShift_le_pred_of_missing (allRanks_nodup nba s x dec σs) _ hk_not_allRanks
       have hf3c := h_fact3
       rw [hrank_c] at hf3c
@@ -809,11 +819,11 @@ lemma mRun_k_never_red_res_grp_gt_pos (nba : NA.Buchi Q Symbol) (σ : ModularSet
     omega
   · have hm_eq : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
         = k := by omega
-    have hslice_eq : ((mPruneOf nba s x dec i).slice[n_v]'hnv).r = k := by
+    have hslice_eq : ((pruneTuple nba s x dec i).slice[n_v]'hnv).r = k := by
       have hf3c := h_fact3
       rw [hrank_c] at hf3c
       omega
-    have hmemk : k ∈ (mPruneOf nba s x dec i).slice.map (·.r) :=
+    have hmemk : k ∈ (pruneTuple nba s x dec i).slice.map (·.r) :=
       List.mem_map.mpr ⟨_, List.getElem_mem hnv, hslice_eq⟩
     exact h_hat_not hmemk
 
@@ -833,17 +843,17 @@ lemma mRun_k_never_red_res (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
     (s : MacroState Q σ) (x : Symbol)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
-    (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
-    (hdom : k ≤ mK nba s x dec)
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
+    (kdom : k ≤ (pruneTuple nba s x dec i).domRank)
+    (hdom : k ≤ dominantRank nba s x dec)
     (hpool : k ≤ s.poolSize)
     (h_step3_4 : k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
     (hstable : profileEqk k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
       (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
     (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
-    (h_hat_not : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
+    (h_hat_not : k ∉ (pruneTuple nba s x dec i).slice.map (·.r))
     (hk_not_allRanks : k ∉ allRanks nba s x dec σs)
-    (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
+    (n_s : ℕ) (hn_s : n_s < (pruneTuple nba s x dec i).slice.length)
     (pos_i : Fin (s.comps i).arity)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
     (h_at' : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n =
@@ -854,7 +864,7 @@ lemma mRun_k_never_red_res (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ((finalComp nba s x dec σs i).rank pos_i1).val)
     (h_meq : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) =
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
-    (hgrp_s : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (hgrp_s : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ))
     (h_mi_prof : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) ∈
       profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
@@ -864,22 +874,23 @@ lemma mRun_k_never_red_res (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     ∀ (t : ℕ) (ht : t < ((mReloc nba s x).comps i).toPreSlice.length)
       (_htle : t ≤ 1 + 2 * (B : ℕ))
       (_htne : (((mReloc nba s x).comps i).toPreSlice[t]'ht).s.Nonempty)
-      (n_v : ℕ) (hnv : n_v < (mPruneOf nba s x dec i).slice.length)
+      (n_v : ℕ) (hnv : n_v < (pruneTuple nba s x dec i).slice.length)
       (_hnslt : n_s < n_v)
-      (_hrle : (((mPruneOf nba s x dec i).slice[n_v]'hnv).r) ≤
+      (_hrle : (((pruneTuple nba s x dec i).slice[n_v]'hnv).r) ≤
         kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
-      (_hset : (((mPruneOf nba s x dec i).slice[n_v]'hnv).s) =
+      (_hset : (((pruneTuple nba s x dec i).slice[n_v]'hnv).s) =
         (((mReloc nba s x).comps i).toPreSlice[t]'ht).s),
       False := by
   intro t ht _htle _htne n_v hnv _hnslt _hrle _hset
   have huv := mRun_k_never_red_res_grp_gt_pos nba σ σs dec w u i s0 hQs hinit hrun hprt k n s x
     hm pos_i1 n_s n_v hn_s hnv _hnslt hgrp_s _hrle h_hat_not hk_not_allRanks h_fact3 h_meq
     h_step3_4
-  have hbnd : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hbnd : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩ < (mergedSlices nba s x dec σs i).length := by
-    have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    have h1 := (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm).grp_le_grpMax ⟨n_v, hnv⟩
-    have h2 := mergeSlice_length (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    have h2 := mergeSlice_length (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x
+        dec)
       (mGreen nba s x dec) hm)
     have h3 := congrArg List.length (mergedSlices_pos nba s x dec σs i hm)
     omega
@@ -888,7 +899,7 @@ lemma mRun_k_never_red_res (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨z, hz_mem, hz_le, hz_rk⟩ :=
     mRun_k_never_red_landing nba σ σs dec w u i s0 hQs hinit hrun hprt k n s x
       pos_i1 h_at_i1 h_fact3 h_meq
-    ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    ⟨(σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm).grp ⟨n_v, hnv⟩, hbnd⟩ huv hrk
   have hz_raw := finalComp_merged_rank_lt_of_rank_lt nba s x dec σs i hdense z hz_rk
   obtain ⟨n', j_z, hn'grp, hz_set, hjz_rank_m, hn'lt⟩ :=
@@ -928,15 +939,15 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ) (s : MacroState Q σ) (x : Symbol)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
-    (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
+    (n_s : ℕ) (hn_s : n_s < (pruneTuple nba s x dec i).slice.length)
     (e_star : PreEntry Q) (hne_star : e_star.s.Nonempty)
     (he_star : e_star ∈ ((mReloc nba s x).comps i).toPreSlice)
     (e_s : PreEntry Q) (he_s_s : e_s.s = e_star.s)
-    (hn_s_eq : ((mPruneOf nba s x dec i).slice[n_s]'hn_s) = e_s)
+    (hn_s_eq : ((pruneTuple nba s x dec i).slice[n_s]'hn_s) = e_s)
     (h_rho_star : u (n + 1) ∈ e_star.s)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
-    (h_rho_pruned_ns : u (n + 1) ∈ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s)
-    (h_gt : ∀ e' ∈ (mPruneOf nba s x dec i).slice, e'.s = e_star.s → k < e'.r)
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
+    (h_rho_pruned_ns : u (n + 1) ∈ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s)
+    (h_gt : ∀ e' ∈ (pruneTuple nba s x dec i).slice, e'.s = e_star.s → k < e'.r)
     (B : Fin (s.comps i).arity)
     (hB_slot_lt : 1 + 2 * (B : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (hB_r : (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt).r =
@@ -951,7 +962,7 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (h_meq : kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) =
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
     (h_dropσ : ((finalComp nba s x dec σs i).rank pos_i1).val
-      ≤ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r - 1)
+      ≤ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r - 1)
     (p : Fin (s.comps i).arity)
     (h2p : 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
     (h2p1 : 1 + 2 * (p : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length)
@@ -967,11 +978,11 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (h_res : ∀ (t : ℕ) (ht : t < ((mReloc nba s x).comps i).toPreSlice.length)
       (_htle : t ≤ 1 + 2 * (B : ℕ))
       (_htne : (((mReloc nba s x).comps i).toPreSlice[t]'ht).s.Nonempty)
-      (n_v : ℕ) (hnv : n_v < (mPruneOf nba s x dec i).slice.length)
+      (n_v : ℕ) (hnv : n_v < (pruneTuple nba s x dec i).slice.length)
       (_hnslt : n_s < n_v)
-      (_hrle : (((mPruneOf nba s x dec i).slice[n_v]'hnv).r) ≤
+      (_hrle : (((pruneTuple nba s x dec i).slice[n_v]'hnv).r) ≤
         kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
-      (_hset : (((mPruneOf nba s x dec i).slice[n_v]'hnv).s) =
+      (_hset : (((pruneTuple nba s x dec i).slice[n_v]'hnv).s) =
         (((mReloc nba s x).comps i).toPreSlice[t]'ht).s), False) :
     False := by
   have h_res3 := mRun_k_never_red_res3 nba σ σs dec w u i s0 hQs hinit hrun hprt k n s x B
@@ -983,16 +994,16 @@ lemma mRun_k_never_red_tail (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
         (((mReloc nba s x).comps i).toPreSlice[1 + 2 * (B : ℕ)]'hB_slot_lt)
         (List.getElem_mem hB_slot_lt) hRCB
     obtain ⟨v'', hv''_lt, hv''_eq⟩ := List.mem_iff_getElem.mp
-      (show e_v ∈ (mPruneOf nba s x dec i).slice from he_v_mem)
+      (show e_v ∈ (pruneTuple nba s x dec i).slice from he_v_mem)
     have hv''_ord := mRun_k_never_red_tail_ord nba σ σs dec w u i s0 hQs hinit hrun hprt k n s x
       pos_i1 n_s hn_s e_star hne_star he_star e_s he_s_s hn_s_eq h_rho_star hm h_rho_pruned_ns
       h_gt B hB_slot_lt hB_r pos_i hB_ge hn_n hrank_c h_fact3 h_meq h_dropσ p h2p h2p1 hp_le h_slot
       e_v he_v_set v'' hv''_lt hv''_eq hRCB
-    have hrle'' : (((mPruneOf nba s x dec i).slice[v'']'hv''_lt).r) ≤
+    have hrle'' : (((pruneTuple nba s x dec i).slice[v'']'hv''_lt).r) ≤
         kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) := by
       have h1 := he_v_rle
       have h2 := hB_r
-      have h3 : (((mPruneOf nba s x dec i).slice[v'']'hv''_lt).r) = e_v.r := by rw [hv''_eq]
+      have h3 : (((pruneTuple nba s x dec i).slice[v'']'hv''_lt).r) = e_v.r := by rw [hv''_eq]
       omega
     exact (h_res (1 + 2 * (B : ℕ)) hB_slot_lt (Nat.le_refl _) hRCB v'' hv''_lt hv''_ord hrle''
       (by rw [hv''_eq]; exact he_v_set)).elim
@@ -1043,10 +1054,10 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec (s0) w n) (w n) dec)
+    (hk : k ≤ dominantRank nba (mRun nba σs dec (s0) w n) (w n) dec)
     (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba (mRun nba σs dec (s0) w n) (w n) dec σs)
     (h34 : k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
-    (h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.map
+    (h_hat_not : k ∉ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.map
       (·.r)) :
     ∃ (e_star : PreEntry Q) (p : Fin ((mRun nba σs dec (s0) w n).comps i).arity)
       (pos : Fin ((mRun nba σs dec (s0) w n).comps i).arity),
@@ -1061,7 +1072,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
           ((mReloc nba (mRun nba σs dec (s0) w n) (w n)).comps i).toPreSlice.length,
           ((mReloc nba (mRun nba σs dec (s0) w n) (w n)).comps i).toPreSlice[
             1 + 2 * (p : ℕ)]'h = e_star)) ∧
-      (∀ e' ∈ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
+      (∀ e' ∈ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
         e'.s = e_star.s → k < e'.r) := by
   obtain ⟨pos, p, _hidx, hpos_mem, hp_le, hp_lr⟩ := mRun_succ_in_step_entry nba σ σs dec w u i
     s0 hQs hinit hrun hprt n
@@ -1090,7 +1101,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       rw [Relocate.Wi_eq]; exact fun h => h.2 hprt'
     have hmem : u (n + 1) ∈ e_star.s := by rw [he_s]; exact ⟨hL, hnotW⟩
     have hs_ne : e_star.s.Nonempty := ⟨u (n + 1), hmem⟩
-    have h_gt : ∀ e' ∈ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
+    have h_gt : ∀ e' ∈ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
         e'.s = e_star.s → k < e'.r :=
       mRun_k_never_red_survivor_gt nba σ σs dec w u i s0 hQs hinit hrun hprt k n hk hdense h34
         h_hat_not e_star hmem
@@ -1121,7 +1132,7 @@ lemma mRun_k_never_redσ_estar (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       rw [Relocate.Wi_eq]; exact fun h => h.2 hprt'
     have hmem : u (n + 1) ∈ e_star.s := by rw [he_s]; exact ⟨hR, hnotW⟩
     have hs_ne : e_star.s.Nonempty := ⟨u (n + 1), hmem⟩
-    have h_gt : ∀ e' ∈ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
+    have h_gt : ∀ e' ∈ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice,
         e'.s = e_star.s → k < e'.r :=
       mRun_k_never_red_survivor_gt nba σ σs dec w u i s0 hQs hinit hrun hprt k n hk hdense h34
         h_hat_not e_star hmem
@@ -1142,7 +1153,7 @@ lemma mRun_k_never_redσ_resconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
     (s : MacroState Q σ) (x : Symbol)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
     (pos_i : Fin (s.comps i).arity)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
     (h_at' : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n =
@@ -1150,11 +1161,11 @@ lemma mRun_k_never_redσ_resconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
     (h_rho_i1 : u (n + 1) ∈ (finalComp nba s x dec σs i).sets pos_i1)
     (e_star : PreEntry Q) (he_star : e_star ∈ ((mReloc nba s x).comps i).toPreSlice)
     (hne_star : e_star.s.Nonempty) (h_rho_star : u (n + 1) ∈ e_star.s) :
-    ∃ (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length) (e_s : PreEntry Q),
-      ((mPruneOf nba s x dec i).slice[n_s]'hn_s) = e_s ∧ e_s.s = e_star.s ∧
-      ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    ∃ (n_s : ℕ) (hn_s : n_s < (pruneTuple nba s x dec i).slice.length) (e_s : PreEntry Q),
+      ((pruneTuple nba s x dec i).slice[n_s]'hn_s) = e_s ∧ e_s.s = e_star.s ∧
+      ((σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ)) ∧
-      (u (n + 1) ∈ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s) ∧
+      (u (n + 1) ∈ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s) ∧
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
         ∈ profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n ∧
       ∃ (B : Fin (s.comps i).arity),
@@ -1164,18 +1175,18 @@ lemma mRun_k_never_redσ_resconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
   obtain ⟨e_s, he_s_mem, he_s_s⟩ := nonempty_entry_survives_prune
     ((mReloc nba s x).comps i).toPreSlice e_star he_star hne_star
   obtain ⟨n_s, hn_s, hn_s_eq⟩ := List.mem_iff_getElem.mp
-    (show e_s ∈ (mPruneOf nba s x dec i).slice from he_s_mem)
-  have h_rho_pruned_ns : u (n + 1) ∈ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s := by
+    (show e_s ∈ (pruneTuple nba s x dec i).slice from he_s_mem)
+  have h_rho_pruned_ns : u (n + 1) ∈ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s := by
     rw [hn_s_eq]; rw [he_s_s]; exact h_rho_star
   let g : Fin (finalComp nba s x dec σs i).arity :=
-    ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    ⟨(σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩, by
-      have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      have h1 := (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp_le_grpMax ⟨n_s, hn_s⟩
       rw [finalComp_arity_eq_grpMax nba s x dec σs i hm]; omega⟩
   have h_rho_merged : u (n + 1) ∈ (finalComp nba s x dec σs i).sets g :=
     mRun_pruned_slot_mem_finalComp nba σ σs dec s x i hm n_s hn_s (u (n + 1)) h_rho_pruned_ns
-  have hgrp_s : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hgrp_s : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
       (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ) := by
     have hfin_eq : g = pos_i1 := by
       by_contra hne
@@ -1222,17 +1233,17 @@ lemma mRun_k_never_redσ_tailconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (s : MacroState Q σ) (x : Symbol)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length)
-    (hk : k ≤ mK nba s x dec)
-    (h_hat_not : k ∉ (mPruneOf nba s x dec i).slice.map (·.r))
-    (n_s : ℕ) (hn_s : n_s < (mPruneOf nba s x dec i).slice.length)
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length)
+    (hk : k ≤ dominantRank nba s x dec)
+    (h_hat_not : k ∉ (pruneTuple nba s x dec i).slice.map (·.r))
+    (n_s : ℕ) (hn_s : n_s < (pruneTuple nba s x dec i).slice.length)
     (pos_i1 : Fin (finalComp nba s x dec σs i).arity)
-    (hgrp_s : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    (hgrp_s : (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm).grp ⟨n_s, hn_s⟩ = (pos_i1 : ℕ))
     (hk_not_allRanks : k ∉ allRanks nba s x dec σs)
     (e_star : PreEntry Q)
-    (h_gt : ∀ e' ∈ (mPruneOf nba s x dec i).slice, e'.s = e_star.s → k < e'.r)
-    (hs_set : ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s = e_star.s)
+    (h_gt : ∀ e' ∈ (pruneTuple nba s x dec i).slice, e'.s = e_star.s → k < e'.r)
+    (hs_set : ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s = e_star.s)
     (B : Fin (s.comps i).arity)
     (hB_rank : ((s.comps i).rank B : ℕ) =
       kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)) :
@@ -1246,7 +1257,7 @@ lemma mRun_k_never_redσ_tailconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup
       rankShift (allRanks nba s x dec σs)
         ((mergedSlices nba s x dec σs i)[(pos_i1 : ℕ)]'pos_i1.isLt).r) ∧
     (((finalComp nba s x dec σs i).rank pos_i1).val
-      ≤ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r - 1) := by
+      ≤ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r - 1) := by
   have hB_slot_lt : 1 + 2 * (B : ℕ) < ((mReloc nba s x).comps i).toPreSlice.length := by
     rw [MComponent.toPreSlice_length, show ((mReloc nba s x).comps i).arity
       = (s.comps i).arity * 2 + 1 from rfl]
@@ -1269,28 +1280,28 @@ lemma mRun_k_never_redσ_tailconfig (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     finalComp_rank_val nba s x dec σs i pos_i1
   have hgrp_gt := mRun_k_never_red_grp_gt nba σ σs dec s x i k hm hk h_hat_not
     e_star h_gt n_s hn_s hs_set
-  have hk_lt_merged : k < (mergedEntry (mPruneOf nba s x dec i).slice
-      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have hk_lt_merged : k < (mergedEntry (pruneTuple nba s x dec i).slice
+      (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm)
-      ⟨(mergeSlotOf (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      ⟨(mergeSlotOf (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩ : ℕ),
-        mergeSlotOf_lt_grpMax (σs.choose (mPruneOf nba s x dec i).slice
-          (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩⟩).r := by
+        mergeSlotOf_lt_grpMax (σs.choose (pruneTuple nba s x dec i).slice
+          (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩⟩).r := by
     obtain ⟨i'', hi''grp, hi''r⟩ := mergedEntry_rank_mem
-      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
         (mGreen nba s x dec) hm)
-      ⟨(mergeSlotOf (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      ⟨(mergeSlotOf (σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩ : ℕ),
-        mergeSlotOf_lt_grpMax (σs.choose (mPruneOf nba s x dec i).slice
-          (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩⟩
+        mergeSlotOf_lt_grpMax (σs.choose (pruneTuple nba s x dec i).slice
+          (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩⟩
     rw [hi''r]
-    exact hgrp_gt i'' (hi''grp.trans (mergeSlotOf_val (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩))
-  have hpos_val : (pos_i1 : ℕ) = (mergeSlotOf (σs.choose (mPruneOf nba s x dec i).slice
-      (mK nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩ : ℕ) :=
+    exact hgrp_gt i'' (hi''grp.trans (mergeSlotOf_val (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩))
+  have hpos_val : (pos_i1 : ℕ) = (mergeSlotOf (σs.choose (pruneTuple nba s x dec i).slice
+      (dominantRank nba s x dec) (mGreen nba s x dec) hm) ⟨n_s, hn_s⟩ : ℕ) :=
     hgrp_s.symm.trans (mergeSlotOf_val _ _).symm
   have h_dropσ : ((finalComp nba s x dec σs i).rank pos_i1).val
-      ≤ ((mPruneOf nba s x dec i).slice[n_s]'hn_s).r - 1 :=
+      ≤ ((pruneTuple nba s x dec i).slice[n_s]'hn_s).r - 1 :=
     mRun_k_never_red_dropσ nba σ σs dec s x i k hm n_s hn_s hk_not_allRanks
       hk_lt_merged pos_i1 hpos_val
   exact ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩
@@ -1306,16 +1317,16 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k n : ℕ)
-    (hm : 0 < (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.length)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).domRank)
-    (hdom : k ≤ mK nba (mRun nba σs dec (s0) w n) (w n) dec)
+    (hm : 0 < (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.length)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).domRank)
+    (hdom : k ≤ dominantRank nba (mRun nba σs dec (s0) w n) (w n) dec)
     (hpool : k ≤ (mRun nba σs dec (s0) w n).poolSize)
     (h_step3_4 : k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n))
     (hstable : profileEqk k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
       (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
     (hdense : ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec (s0) w n) (w n) dec σs)
-    (h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.map
+    (h_hat_not : k ∉ (pruneTuple nba (mRun nba σs dec (s0) w n) (w n) dec i).slice.map
       (·.r))
     (hk_not_allRanks : k ∉ allRanks nba (mRun nba σs dec (s0) w n) (w n) dec σs) :
     False := by
@@ -1352,7 +1363,7 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       hB_ge⟩ :=
     mRun_k_never_redσ_resconfig nba σ σs dec w u i s0 hQs hinit hrun hprt k n s x hm pos_i pos_i1
       h_at' h_rho_i1 e_star he_star hne_star h_rho_star
-  have hs_set : ((mPruneOf nba s x dec i).slice[n_s]'hn_s).s = e_star.s := by
+  have hs_set : ((pruneTuple nba s x dec i).slice[n_s]'hn_s).s = e_star.s := by
     rw [hn_s_eq]; exact he_s_s
   obtain ⟨hB_slot_lt, hB_r, hn_n, hrank_c, h_dropσ⟩ :=
     mRun_k_never_redσ_tailconfig nba σ σs dec w u i k n s0 hQs hinit hrun hprt s x hm hdom
@@ -1384,9 +1395,9 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     h_slot' h_case2 h_res
 
 
-/-- **Global `k`-never-red engine:** a red event in any tuple disappears from
+/-- **Global `k`-never-red analysis:** a red event in any tuple disappears from
     `allRanks`.  Rank disjointness then excludes it from the run tuple's pruned
-    slice, so the residual engine applies to the run profile without any
+    slice, so the residual construction applies to the run profile without any
     same-tuple hypothesis. -/
 lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -1396,23 +1407,23 @@ lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k i₀ : ℕ)
     (hm_ev : ∀ j ≥ i₀,
-      0 < (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).slice.length)
+      0 < (pruneTuple nba (mRun nba σs dec (s0) w j) (w j) dec i).slice.length)
     (hstable_ev : ∀ j ≥ i₀,
       profileEqk k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j)
       (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (j + 1)))
     (hdom_ev : ∀ j ≥ i₀,
-      k ≤ (mPruneOf nba (mRun nba σs dec (s0) w j) (w j) dec i).domRank)
+      k ≤ (pruneTuple nba (mRun nba σs dec (s0) w j) (w j) dec i).domRank)
     (hpool_ev : ∀ j ≥ i₀, k ≤ (mRun nba σs dec (s0) w j).poolSize)
     (h_step3_4_ev : ∀ j ≥ i₀,
       k ≤ kcutLast k (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j))
     (hdense_ev : ∀ j ≥ i₀, ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec (s0) w j) (w j) dec σs)
-    (hdom_mK_ev : ∀ j ≥ i₀, k ≤ mK nba (mRun nba σs dec (s0) w j) (w j) dec) :
+    (hdom_mK_ev : ∀ j ≥ i₀, k ≤ dominantRank nba (mRun nba σs dec (s0) w j) (w j) dec) :
     ∀ j ≥ i₀, k ∉ mRed nba (mRun nba σs dec (s0) w j) (w j) dec := by
   intro n hn hred
   rw [mRed, Set.mem_iUnion] at hred
   obtain ⟨j, hredj⟩ := hred
-  have h_hat_not : k ∉ (mPruneOf nba (mRun nba σs dec (s0) w n)
+  have h_hat_not : k ∉ (pruneTuple nba (mRun nba σs dec (s0) w n)
       (w n) dec i).slice.map (·.r) := by
     intro hmem
     have hreloc := prune_slice_ranks_subset _ (dec := dec) k hmem
@@ -1420,16 +1431,17 @@ lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     · subst j
       exact (red_iff ((mReloc nba (mRun nba σs dec (s0) w n) (w n)).comps i).toPreSlice
         (dec := dec) k).mp hredj |>.2 hmem
-    · exact mPruneOf_red_not_mem_of_reloc_mem nba σ _ _ dec (Ne.symm hji) hreloc hredj
+    · exact pruneTuple_red_not_mem_of_reloc_mem nba σ _ _ dec (Ne.symm hji) hreloc hredj
   exact mRun_k_never_redσ_lt_pool nba σ σs dec w u i s0 hQs hinit hrun hprt k n
     (hm_ev n hn) (hdom_ev n hn) (hdom_mK_ev n hn) (hpool_ev n hn)
     (h_step3_4_ev n hn) (hstable_ev n hn) (hdense_ev n hn) h_hat_not
-    (mPruneOf_red_not_mem_allRanks nba σ σs _ _ dec hredj)
+    (pruneTuple_red_not_mem_allRanks nba σ σs _ _ dec hredj)
 
 
 /-- **Global zero-red finiteness from any tracked run:** instantiate the global
-    engine at `k = 0`.  All analytic bounds are trivial and red events in every
-    tuple are covered directly, without a same-tuple or acceptance hypothesis. -/
+    analysis at `k = 0`.  All analytic bounds are trivial and red events in
+    every tuple are covered directly, without a same-tuple or acceptance
+    hypothesis. -/
 lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (s0 : MacroState Q σ) (hQs : u 0 ∈ s0.Qs)
@@ -1439,12 +1451,13 @@ lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     ∀ᶠ n in Filter.atTop,
       0 ∉ mRed nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) := by
   have kdom : ∀ n, 1 ≤ n →
-      0 ≤ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) i).domRank :=
+      0 ≤ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) i).domRank :=
     fun _ _ => Nat.zero_le _
   have hdense : ∀ n, 1 ≤ n → ∀ v : ℕ, v < 0 →
       v ∈ allRanks nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) σs :=
     fun _ _ v hv => absurd hv (Nat.not_lt_zero v)
-  have hk : ∀ n, 1 ≤ n → 0 ≤ mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) :=
+  have hk : ∀ n, 1 ≤ n → 0 ≤ dominantRank nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec
+      Q) :=
     fun _ _ => Nat.zero_le _
   obtain ⟨i₁, hstab⟩ := profileAtGlobalFrom_stabilizes_of_dense nba σ σs (ambientDec Q)
     s0 w u i hQs hinit hrun hprt 0 1 hk kdom hdense
@@ -1452,7 +1465,7 @@ lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   set i₀ := max i₁ 1
   exact Filter.eventually_atTop.mpr ⟨i₀,
     mRun_k_never_red_global nba σ σs (ambientDec Q) w u i s0 hQs hinit hrun hprt 0 i₀
-      (fun n _ => stepRegime_hlen_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt n)
+      (fun n _ => prunedSliceLength_pos_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt n)
       (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
       (fun _ _ => Nat.zero_le _) (fun _ _ => Nat.zero_le _)
       (fun n hn => hdense n (by omega)) (fun n hn => hk n (by omega))⟩
@@ -1469,9 +1482,9 @@ lemma mRun_hzero_red (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hprt : ∀ n, u n ∈ σ.prt i₀) :
     ∀ i : Fin σ.m,
       (∃ᶠ n in Filter.atTop,
-        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) i).green) →
+        0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) i).green) →
       ∀ᶠ n in Filter.atTop,
-        0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) i).red := by
+        0 ∉ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) i).red := by
   have hz := mRun_zero_not_mem_mRed nba σ σs w u i₀ s0 hQs hinit hrun hprt
   intro i _
   refine hz.mono fun n hn hr => hn ?_
@@ -1487,7 +1500,7 @@ lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : Modul
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
-    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+    (hk : ∀ n, M ≤ n → k ≤ dominantRank nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
       (ambientDec Q))
     (hpool : ∀ n, M ≤ n → k ≤ (mRun nba σs (ambientDec Q) s0 w n).poolSize)
     (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
@@ -1501,9 +1514,9 @@ lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : Modul
     rw [mRun_succ] at hkM
     omega
   have kdom : ∀ n, M ≤ n →
-      k ≤ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+      k ≤ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
         (ambientDec Q) i).domRank :=
-    fun n hn => mK_domRank_ge nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+    fun n hn => dominantRank_domRank_ge nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
       (ambientDec Q) i (hk n hn) hkbound
   have hrB : ∀ n, M ≤ n →
       k < (mRun nba σs (ambientDec Q) s0 w n).stepPool + σ.m := by
@@ -1516,7 +1529,7 @@ lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : Modul
       v ∈ allRanks nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
         (ambientDec Q) σs :=
     fun n hn v hv =>
-      allRanks_dense_below_of_mK_from nba σ σs w s0 (by have := hM; omega)
+      allRanks_dense_below_of_dominantRank_from nba σ σs w s0 (by have := hM; omega)
         (hrB n hn) (hk n hn) v hv
   obtain ⟨i₁, hstab⟩ := profileAtGlobalFrom_stabilizes_of_dense nba σ σs (ambientDec Q)
     s0 w u i hQs hinit hrun hprt k M hk kdom hdense
@@ -1529,7 +1542,7 @@ lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : Modul
   set i₀ := max i₁ (max i₂ M)
   exact Filter.eventually_atTop.mpr ⟨i₀,
     mRun_k_never_red_global nba σ σs (ambientDec Q) w u i s0 hQs hinit hrun hprt k i₀
-      (fun n _ => stepRegime_hlen_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun
+      (fun n _ => prunedSliceLength_pos_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun
         hprt n)
       (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
       (fun n hn => hpool n (by omega)) (fun n hn => h34all n (by omega))
@@ -1542,13 +1555,13 @@ lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ) (hM : 1 ≤ M)
-    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
+    (hk : ∀ n, M ≤ n → k ≤ dominantRank nba (mRun nba σs (ambientDec Q) s0 w n) (w n)
       (ambientDec Q))
     (hpool : ∀ n, M ≤ n → k ≤ (mRun nba σs (ambientDec Q) s0 w n).poolSize)
     (hinf : ∃ᶠ n in Filter.atTop, u (n + 1) ∈ nba.accept) :
     ∀ᶠ n in Filter.atTop,
-      mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) = k →
-      mK nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q)
+      dominantRank nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) = k →
+      dominantRank nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q)
         ∉ mRed nba (mRun nba σs (ambientDec Q) s0 w n) (w n) (ambientDec Q) := by
   filter_upwards [mRun_k_never_red_global_pack_of_pool nba σ σs w u i s0 hQs hinit
     hrun hprt k M hM hk hpool hinf] with n hn
@@ -1556,6 +1569,6 @@ lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   rw [hmk]
   exact hn
 
-end EngineFrom
+end RunAnalysisConstruction
 
 end LeanNbadet.Determinize

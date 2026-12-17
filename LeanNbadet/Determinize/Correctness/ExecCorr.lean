@@ -194,10 +194,10 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (hc0 : ComponentCorr ms0.comp (componentOfE startSlice hstart))
     (w : Cslib.ωSequence Symbol) :
     ∀ n,
-      ((macroStateSeqσ nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).poolSize
+      ((macroStateSequence nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).poolSize
         = ((determinizeG nba σs startSlice hstart).run' w n).val.length
       ∧ ComponentCorr
-          ((macroStateSeqσ nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).comp
+          ((macroStateSequence nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).comp
           (componentOfE ((determinizeG nba σs startSlice hstart).run' w n).val
             ((determinizeG nba σs startSlice hstart).run' w n).property) := by
   intro n
@@ -205,10 +205,10 @@ lemma dpRun_corr_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
   | zero => exact ⟨hp0, hc0⟩
   | succ n ih =>
     obtain ⟨hpoolN, hcorrN⟩ := ih
-    rw [macroStateSeqσ_succ nba σsAbs ms0 w (htrans_of_total nba htotal w) n]
-    set cN : Component Q ((macroStateSeqσ nba σsAbs ms0 w
+    rw [macroStateSequence_succ nba σsAbs ms0 w (htrans_of_total nba htotal w) n]
+    set cN : Component Q ((macroStateSequence nba σsAbs ms0 w
         (htrans_of_total nba htotal w)) n).poolSize :=
-      ((macroStateSeqσ nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).comp with hcN
+      ((macroStateSequence nba σsAbs ms0 w (htrans_of_total nba htotal w)) n).comp with hcN
     set psN : ESlice Q := ((determinizeG nba σs startSlice hstart).run' w n).val with hpsN
     set hprN : ∀ i : Fin psN.length, (psN.get i).r < psN.length :=
       ((determinizeG nba σs startSlice hstart).run' w n).property with hhprN
@@ -306,15 +306,15 @@ lemma prioSeq_eq_pipeline_G [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol
     (hne : nba.start.Nonempty) (w : Cslib.ωSequence Symbol) :
     ∀ n, (determinizeG nba σs (startSlice nba) (startSlice_rank_lt nba)).prioSeq w n
       = (prune (step nba
-          ((macroStateSeqσ nba σsAbs (initialMacroState nba hne) w
+          ((macroStateSequence nba σsAbs (initialMacroState nba hne) w
             (htrans_of_total nba htotal w)) n).comp (w n))).priority := by
   intro n
   have hcorr := dpRun_corr_G nba σs σsAbs hσ htotal (startSlice nba) (startSlice_rank_lt nba)
     (initialMacroState nba hne) (initialMacroState_poolSize nba hne)
     (initialMacroState_corr nba hne) w
-  set cN : Component Q ((macroStateSeqσ nba σsAbs (initialMacroState nba hne) w
+  set cN : Component Q ((macroStateSequence nba σsAbs (initialMacroState nba hne) w
       (htrans_of_total nba htotal w)) n).poolSize :=
-    ((macroStateSeqσ nba σsAbs (initialMacroState nba hne) w
+    ((macroStateSequence nba σsAbs (initialMacroState nba hne) w
       (htrans_of_total nba htotal w)) n).comp with hcN
   set psN : ESlice Q := ((determinizeG nba σs (startSlice nba)
       (startSlice_rank_lt nba)).run' w n).val with hpsN

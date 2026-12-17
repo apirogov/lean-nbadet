@@ -7,14 +7,14 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis
 public import LeanNbadet.Determinize.Modular.Admissibility
 
 /-!
-# Generic heuristic family: source, regime, and DAG facts
+# Generic heuristic family: source, run stabilization, and DAG facts
 
 Source-position counting and rank-span facts, fresh-rank and green-rank
-bounds, terminal-regime transfer from tail completeness, and the standard-rule
+bounds, terminal run-stabilization transfer from the completeness condition, and the standard-rule
 bad-path DAG definitions.
 -/
 
@@ -383,14 +383,15 @@ lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 open Filter MacroState
 
-/-- **The family good-pieces regime from `TailCompleteFam` (standard tuple).** -/
-theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **The family good-pieces run-stabilization condition from `CompletenessConditionFam`
+    (standard tuple).** -/
+theorem heuristicRunStabilizationOfCompletenessConditionFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (j r : ℕ)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
-    ∃ t0, heuristicRegime nba dec σs w r t0 i := by
+    (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
+    ∃ t0, heuristicRunStabilization nba dec σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
       2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
@@ -407,12 +408,13 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w (n0 + 1)).comps i).rank p).val = r := by
     let s := heuristicRun nba dec σs w n0
     let x := w n0
-    have hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec :=
-      le_mKFam_of_prioFamFaithful_ge nba s x dec (hN n0 hn0N).1
+    have hk_le : r ≤ s.dominantRankFam (heuristicFamily nba) nba x dec :=
+      le_dominantRankFam_of_prioFamFaithful_ge nba s x dec (hN n0 hn0N).1
     have hno : ∀ v < r, v ∉ s.eventsFam (heuristicFamily nba) nba x dec := by
       intro v hv hmem
       exact absurd
-        (RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec hmem) (by omega)
+        (RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba s x dec hmem) (by
+            omega)
     have hgreen : r ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green := by
       simpa only [s, x, heuristicRun, hstd, standardComponentRule] using hn0_green
     have hgreen_old : r < s.poolSize :=
@@ -443,14 +445,15 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     | succ d ih =>
       have hN' : N ≤ (n0 + 1) + d := le_trans hn0N (by omega)
       have hNd := hN ((n0 + 1) + d) hN'
-      have hk_le : r ≤ (heuristicRun nba dec σs w ((n0 + 1) + d)).mKFam
+      have hk_le : r ≤ (heuristicRun nba dec σs w ((n0 + 1) + d)).dominantRankFam
           (heuristicFamily nba) nba (w ((n0 + 1) + d)) dec :=
-        le_mKFam_of_prioFamFaithful_ge nba _ _ _ hNd.1
+        le_dominantRankFam_of_prioFamFaithful_ge nba _ _ _ hNd.1
       have hno : ∀ v < r, v ∉ (heuristicRun nba dec σs w ((n0 + 1) + d)).eventsFam
           (heuristicFamily nba) nba (w ((n0 + 1) + d)) dec := by
         intro v hv hmem
         exact absurd
-          (RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem) (by omega)
+          (RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem) (by
+              omega)
       obtain ⟨p, hp⟩ := ih
       have hpool : r < (heuristicRun nba dec σs w ((n0 + 1) + d)).poolSize := by
         rw [← hp]
@@ -469,18 +472,19 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [show (n0 + 1) + (d + 1) = (n0 + 1) + d + 1 from by omega]
       rw [heuristicRun_succ]
       exact hstep
-  have hper : ∀ n, n0 + 1 ≤ n → heuristicRegimeStep nba dec σs w r n i := by
+  have hper : ∀ n, n0 + 1 ≤ n → heuristicRunStabilizationStep nba dec σs w r n i := by
     intro n hn
     have hidx : (n0 + 1) + (n - (n0 + 1)) = n := by omega
     have hNd := hN n (le_trans hn0N (by omega))
-    have hk_le : r ≤ (heuristicRun nba dec σs w n).mKFam
+    have hk_le : r ≤ (heuristicRun nba dec σs w n).dominantRankFam
         (heuristicFamily nba) nba (w n) dec :=
-      le_mKFam_of_prioFamFaithful_ge nba _ _ _ hNd.1
+      le_dominantRankFam_of_prioFamFaithful_ge nba _ _ _ hNd.1
     have hno : ∀ v < r, v ∉ (heuristicRun nba dec σs w n).eventsFam
         (heuristicFamily nba) nba (w n) dec := by
       intro v hv hmem
       exact absurd
-        (RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem) (by omega)
+        (RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem) (by
+            omega)
     obtain ⟨p, hp⟩ := hidx ▸ hex (n - (n0 + 1))
     have hpool : r < (heuristicRun nba dec σs w n).poolSize := by
       rw [← hp]

@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.DirectProof
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 
 /-!
-# Arbitrary-start global profile analysis
+# Arbitrary-start global profile construction and analysis
 
 The shifted-run profile helpers: the global profile from an arbitrary
 macro-state, its boundedness and stabilization, one-step monotonicity, and the
@@ -219,7 +219,7 @@ theorem hmono_step_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact profileLEk_trans k h_step_mono h_pos_mono
 
 /-- **Arbitrary-start pruned-slice positivity.** -/
-lemma stepRegime_hlen_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma prunedSliceLength_pos_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -227,7 +227,7 @@ lemma stepRegime_hlen_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n : ℕ) :
-    0 < (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).slice.length := by
+    0 < (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).slice.length := by
   have hq2 : u (n + 1) ∈
       ((finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTupleLocal).Qt := by
     rw [MComponent.toRankTupleLocal_Qt]
@@ -254,7 +254,7 @@ noncomputable def mRunDltFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity :=
   fun n => ⟨0, by
     rw [finalComp_arity_eq_grpMax nba (mRun nba σs dec s0 w n) (w n) dec σs i
-      (stepRegime_hlen_from nba σ σs dec s0 w u i hQs hinit hrun hprt n)]
+      (prunedSliceLength_pos_from nba σ σs dec s0 w u i hQs hinit hrun hprt n)]
     omega⟩
 
 /-- **Arbitrary-start accepting left-child visits.** -/
@@ -293,8 +293,8 @@ lemma mRun_left_visit_kcutLast_ge_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) {k : ℕ}
-    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hk : k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (hdense : ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
     (hpool : k ≤ (mRun nba σs dec s0 w n).poolSize)
@@ -311,23 +311,23 @@ lemma mRun_left_visit_kcutLast_ge_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
     hQs hinit hrun hprt n
   have hqset : u (n + 1) ∈ (finalComp nba S (w n) dec σs i).sets
-      (mlpsiF nba S (w n) dec σs i p hne) :=
-    mlpsiF_subset nba S (w n) dec σs i p hne ⟨hl, huW⟩
+      (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne) :=
+    mergedLeftChildFinalCompSlot_subset nba S (w n) dec σs i p hne ⟨hl, huW⟩
   have hprof : RankTuple.rankProfileOf (finalComp nba S (w n) dec σs i).toRankTuple
         (u (n + 1)) h
       = RankTuple.rankProfile (finalComp nba S (w n) dec σs i).toRankTuple
-        (mlpsiF nba S (w n) dec σs i p hne) :=
+        (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne) :=
     RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba S (w n) dec σs i).toRankTuple)
-      (u (n + 1)) h (mlpsiF nba S (w n) dec σs i p hne) hqset
+      (u (n + 1)) h (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne) hqset
   have hge : k ≤ ((finalComp nba S (w n) dec σs i).rank
-      (mlpsiF nba S (w n) dec σs i p hne)).val :=
-    mlpsiF_rank_ge_of_pool nba S (w n) dec σs i hk kdom hdense p hne hpool
+      (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne)).val :=
+    mergedLeftChildFinalCompSlot_rank_ge_of_pool nba S (w n) dec σs i hk kdom hdense p hne hpool
   rw [heq, hprof]
   apply kcutLast_ge_of_exists_ge
   refine ⟨((finalComp nba S (w n) dec σs i).rank
-      (mlpsiF nba S (w n) dec σs i p hne)).val, ?_, hge⟩
+      (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne)).val, ?_, hge⟩
   have hl2 := RankTuple.rankProfile_last (finalComp nba S (w n) dec σs i).toRankTuple
-    (mlpsiF nba S (w n) dec σs i p hne)
+    (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne)
   obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
   rw [hys]
   exact List.mem_append_right _ (List.mem_singleton_self _)
@@ -345,9 +345,9 @@ theorem mRun_step3_4_from [Fintype Q] (nba : NA.Buchi Q Symbol)
       profileEqk k
         (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n)
         (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)))
-    (hk : ∀ n ≥ i₀, k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (hk : ∀ n ≥ i₀, k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
     (kdom : ∀ n ≥ i₀,
-      k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+      k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (hdense : ∀ n ≥ i₀, ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
     (hpool : ∀ n ≥ i₀, k ≤ (mRun nba σs dec s0 w n).poolSize)
@@ -393,8 +393,8 @@ lemma step_profile_mono_succ_from_of_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbo
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hk : k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (hdense : ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
     (dlt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
@@ -424,16 +424,17 @@ lemma step_profile_mono_succ_from_of_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbo
       hQs hinit hrun hprt n
     rw [heq]
     have hqset : u (n + 1) ∈ (finalComp nba S (w n) dec σs i).sets
-        (mhpsiF nba S (w n) dec σs i p hneP) :=
-      mhpsiF_subset nba S (w n) dec σs i p hneP ⟨hr, huW⟩
+        (mergedRightChildFinalCompSlot nba S (w n) dec σs i p hneP) :=
+      mergedRightChildFinalCompSlot_subset nba S (w n) dec σs i p hneP ⟨hr, huW⟩
     have hprof : RankTuple.rankProfileOf (finalComp nba S (w n) dec σs i).toRankTuple
           (u (n + 1)) h
         = RankTuple.rankProfile (finalComp nba S (w n) dec σs i).toRankTuple
-          (mhpsiF nba S (w n) dec σs i p hneP) :=
+          (mergedRightChildFinalCompSlot nba S (w n) dec σs i p hneP) :=
       RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba S (w n) dec σs i).toRankTuple)
-        (u (n + 1)) h (mhpsiF nba S (w n) dec σs i p hneP) hqset
+        (u (n + 1)) h (mergedRightChildFinalCompSlot nba S (w n) dec σs i p hneP) hqset
     rw [hprof]
-    exact mhpsiF_profileLEk_ge nba S (w n) dec σs i hk kdom hdense dlt p hneP hge
+    exact mergedRightChildFinalCompSlot_profileLEk_ge nba S (w n) dec σs i hk kdom hdense dlt p hneP
+        hge
 
 /-- **Arbitrary-start successor profile after a left-child run step.** -/
 lemma profileAtGlobalFrom_succ_le_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -444,7 +445,7 @@ lemma profileAtGlobalFrom_succ_le_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (dflt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
     (p : Fin ((mRun nba σs dec s0 w n).comps i).arity)
     (hp : (((mRun nba σs dec s0 w n).comps i).rank p : ℕ) < k)
@@ -456,7 +457,7 @@ lemma profileAtGlobalFrom_succ_le_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol
       (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
       (RankTuple.rankProfile
         (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple
-        (mhpsiFOr nba (mRun nba σs dec s0 w n) (w n) dec σs i dflt p)) := by
+        (mergedRightChildSlotOrDefault nba (mRun nba σs dec s0 w n) (w n) dec σs i dflt p)) := by
   obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
     hQs hinit hrun hprt n
   rw [heq]
@@ -483,18 +484,18 @@ lemma profileAtGlobalFrom_succ_eq_rightChild [Fintype Q] (nba : NA.Buchi Q Symbo
     profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)
       = RankTuple.rankProfile
           (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple
-          (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) := by
+          (mergedRightChildFinalCompSlot nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) := by
   obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
     hQs hinit hrun hprt n
   rw [heq]
   have hmem : u (n + 1) ∈
       (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).sets
-        (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) :=
-    mhpsiF_subset nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne ⟨hu, huW⟩
+        (mergedRightChildFinalCompSlot nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) :=
+    mergedRightChildFinalCompSlot_subset nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne ⟨hu, huW⟩
   exact RankTuple.rankProfileOf_eq_of_mem
     (c := (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple)
     (u (n + 1)) h
-    (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) hmem
+    (mergedRightChildFinalCompSlot nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) hmem
 
 /-- **Arbitrary-start one-step monotonicity, `rank p < k` case.** -/
 lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -505,8 +506,8 @@ lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbo
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hk : k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (dflt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
     (p : Fin ((mRun nba σs dec s0 w n).comps i).arity)
     (hp : (((mRun nba σs dec s0 w n).comps i).rank p : ℕ) < k)
@@ -523,7 +524,8 @@ lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbo
   have hne : (MComponent.rightChild nba (S.comps i) p (w n)
       \ Relocate.Wi σ (mStep nba S (w n)).comps i).Nonempty :=
     rc_weakened_nonempty_of_rank_lt nba S (w n) dec i kdom p hp
-  have hstep := step_profile_mono_mhpsiFOr nba S (w n) dec σs i hk kdom dflt p hp
+  have hstep := step_profile_mono_mergedRightChildSlotOrDefault nba S (w n) dec σs i hk kdom dflt p
+      hp
   by_cases hacc : u (n + 1) ∈ nba.accept
   · have hl : u (n + 1) ∈ MComponent.leftChild nba (S.comps i) p (w n) := ⟨hu, hacc⟩
     exact profileLEk_trans k
@@ -532,7 +534,7 @@ lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbo
   · have hr : u (n + 1) ∈ MComponent.rightChild nba (S.comps i) p (w n) := ⟨hu, hacc⟩
     rw [profileAtGlobalFrom_succ_eq_rightChild nba σ σs dec s0 w u i hQs hinit hrun
       hprt n p hne hr huW]
-    rw [mhpsiFOr_of_nonempty nba S (w n) dec σs i dflt p hne] at hstep
+    rw [mergedRightChildSlotOrDefault_of_nonempty nba S (w n) dec σs i dflt p hne] at hstep
     exact hstep
 
 /-- **Arbitrary-start full one-step monotonicity.** -/
@@ -544,8 +546,8 @@ lemma step_profile_mono_succ_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ)
-    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (hk : k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (hdense : ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
     (dlt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
@@ -571,9 +573,9 @@ theorem profileAtGlobalFrom_stabilizes_of_dense [Fintype Q]
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
-    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (hk : ∀ n, M ≤ n → k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
     (kdom : ∀ n, M ≤ n →
-      k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+      k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
     (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity) :
@@ -596,9 +598,9 @@ theorem mRun_step3_4_of_dense_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hinit : ∀ j : Fin σ.m, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt)
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (k M : ℕ)
-    (hk : ∀ n, M ≤ n → k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+    (hk : ∀ n, M ≤ n → k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
     (kdom : ∀ n, M ≤ n →
-      k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+      k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (hdense : ∀ n, M ≤ n → ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs)
     (dlt : ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
@@ -618,11 +620,11 @@ lemma mRun_hev_at_hits_of_pool_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (s0 : MacroState Q σ) (k N : ℕ)
     (hpool : ∀ n ≥ N, k ≤ (mRun nba σs dec s0 w n).poolSize) :
-    ∀ᶠ n in atTop, mK nba (mRun nba σs dec s0 w n) (w n) dec = k →
+    ∀ᶠ n in atTop, dominantRank nba (mRun nba σs dec s0 w n) (w n) dec = k →
       (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty := by
   refine Filter.eventually_atTop.mpr ⟨N, fun n hn hmk => ?_⟩
   by_contra hev
-  unfold mK at hmk
+  unfold dominantRank at hmk
   rw [dite_eq_right hev] at hmk
   have hle := hpool n hn
   simp only [MacroState.stepPool] at hmk
@@ -710,11 +712,11 @@ lemma mReloc_preSlice_rank_mem_from [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [Nat.add_comm]; exact Nat.sub_add_cancel hvsnew
 
 /-- **Density below `k` from the event bound, arbitrary start.** -/
-lemma allRanks_dense_below_of_mK_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma allRanks_dense_below_of_dominantRank_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (s0 : MacroState Q σ) {n k : ℕ} (hn : 0 < n)
     (hrB : k < (mRun nba σs dec s0 w n).stepPool + σ.m)
-    (hk : k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec) :
+    (hk : k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec) :
     ∀ v < k, v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs := by
   intro v hv
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -723,24 +725,24 @@ lemma allRanks_dense_below_of_mK_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hvr : v < s.stepPool + σ.m := lt_trans hv (by simpa only [s] using hrB)
   obtain ⟨i, hmem⟩ := mReloc_preSlice_rank_mem_from nba σ σs w s0
     (n := m + 1) (by omega) (by simpa only [s, x] using hvr)
-  have hvred : v ∉ (mPruneOf nba s x dec i).red := by
+  have hvred : v ∉ (pruneTuple nba s x dec i).red := by
     intro hred
-    have hmk : k ≤ mK nba s x dec := by simpa only [s, x] using hk
-    exact (not_le_of_gt hv) (le_trans hmk (mK_le_of_mem_events nba s x dec
+    have hmk : k ≤ dominantRank nba s x dec := by simpa only [s, x] using hk
+    exact (not_le_of_gt hv) (le_trans hmk (dominantRank_le_of_mem_events nba s x dec
       (Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩))))
-  have hsl : v ∈ (mPruneOf nba s x dec i).slice.map (·.r) :=
+  have hsl : v ∈ (pruneTuple nba s x dec i).slice.map (·.r) :=
     not_red_mem_slice_of_rank nba σ s x dec i hmem hvred
   obtain ⟨e, he, her⟩ := List.mem_map.mp hsl
   obtain ⟨sl, hsl_slice, hsl_e⟩ := List.mem_iff_getElem.mp he
-  let slF : Fin (mPruneOf nba s x dec i).slice.length := ⟨sl, hsl_slice⟩
-  have hsl_r : ((mPruneOf nba s x dec i).slice[sl]'hsl_slice).r = v := by
+  let slF : Fin (pruneTuple nba s x dec i).slice.length := ⟨sl, hsl_slice⟩
+  have hsl_r : ((pruneTuple nba s x dec i).slice[sl]'hsl_slice).r = v := by
     rw [hsl_e]; exact her
-  have hpos : 0 < (mPruneOf nba s x dec i).slice.length :=
+  have hpos : 0 < (pruneTuple nba s x dec i).slice.length :=
     List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
-  let σg := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  let σg := σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hpos
-  have hvk : v < mK nba s x dec := lt_of_lt_of_le hv (by simpa only [s, x] using hk)
-  have hmerged : (mergedEntry (mPruneOf nba s x dec i).slice σg
+  have hvk : v < dominantRank nba s x dec := lt_of_lt_of_le hv (by simpa only [s, x] using hk)
+  have hmerged : (mergedEntry (pruneTuple nba s x dec i).slice σg
       ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
     mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
   have hms := mergedSlices_pos nba s x dec σs i hpos
@@ -759,11 +761,11 @@ lemma mRun_poolSize_ge_of_hev_hits_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (s0 : MacroState Q σ) (i : Fin σ.m) (k : ℕ)
     (hk : ∀ᶠ n in Filter.atTop,
-      k ≤ mK nba (mRun nba σs dec s0 w n) (w n) dec)
+      k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
     (hhits : ∃ᶠ n in Filter.atTop,
-      mK nba (mRun nba σs dec s0 w n) (w n) dec = k)
+      dominantRank nba (mRun nba σs dec s0 w n) (w n) dec = k)
     (hev : ∀ᶠ n in Filter.atTop,
-      mK nba (mRun nba σs dec s0 w n) (w n) dec = k →
+      dominantRank nba (mRun nba σs dec s0 w n) (w n) dec = k →
       (mEvents nba (mRun nba σs dec s0 w n) (w n) dec).Nonempty) :
     ∃ N, ∀ n ≥ N, k ≤ (mRun nba σs dec s0 w n).poolSize := by
   obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp hk
@@ -776,13 +778,13 @@ lemma mRun_poolSize_ge_of_hev_hits_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hjpos : 0 < j :=
     le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hj_ge
   have hevj := hN₁ j hjN₁ hj_hit
-  have hmem := mK_mem_mEvents nba σ (mRun nba σs dec s0 w j) (w j) dec hevj
+  have hmem := dominantRank_mem_mEvents nba σ (mRun nba σs dec s0 w j) (w j) dec hevj
   have hrlt := mEvents_lt nba (mRun nba σs dec s0 w j) (w j) dec hmem
-  have hmkle := mK_le_of_mem_events nba (mRun nba σs dec s0 w j) (w j) dec hmem
+  have hmkle := dominantRank_le_of_mem_events nba (mRun nba σs dec s0 w j) (w j) dec hmem
   have hrB : k < (mRun nba σs dec s0 w j).stepPool + σ.m := by omega
   have hdense : ∀ v : ℕ, v < k →
       v ∈ allRanks nba (mRun nba σs dec s0 w j) (w j) dec σs :=
-    allRanks_dense_below_of_mK_from nba σ σs w s0 hjpos hrB (hN₀ j hjN₀)
+    allRanks_dense_below_of_dominantRank_from nba σ σs w s0 hjpos hrB (hN₀ j hjN₀)
   have hpoolj : k ≤ (mRun nba σs dec s0 w (j + 1)).poolSize :=
     mRun_poolSize_succ_ge_of_dense_from nba σ σs w s0 j k hdense
   have hstep : ∀ n ≥ j + 1, k ≤ (mRun nba σs dec s0 w n).poolSize →
@@ -795,7 +797,7 @@ lemma mRun_poolSize_ge_of_hev_hits_from [Fintype Q] (nba : NA.Buchi Q Symbol)
       omega
     have hdn : ∀ v : ℕ, v < k →
         v ∈ allRanks nba (mRun nba σs dec s0 w n) (w n) dec σs :=
-      allRanks_dense_below_of_mK_from nba σ σs w s0 (by omega) hrBn
+      allRanks_dense_below_of_dominantRank_from nba σ σs w s0 (by omega) hrBn
         (hN₀ n (le_trans hjN₀ (by omega)))
     exact mRun_poolSize_succ_ge_of_dense_from nba σ σs w s0 n k hdn
   have hmono : ∀ d, k ≤ (mRun nba σs dec s0 w (j + 1 + d)).poolSize := by

@@ -394,58 +394,58 @@ def eventsOf (green red : Set ℕ) : Set ℕ := green ∪ red
 
 /-- Per-component merged slice from a pruned tuple, dominating rank, and
     green set. -/
-noncomputable def mergedOf (pruneComp : PruneResult Q) (mK : ℕ)
+noncomputable def mergedOf (pruneComp : PruneResult Q) (dominantRank : ℕ)
     (green : Set ℕ) (σs : MergeStrategy Q) : PreSlice Q :=
   if h : 0 < pruneComp.slice.length then
-    mergeSlice pruneComp.slice (σs.choose pruneComp.slice mK green h)
+    mergeSlice pruneComp.slice (σs.choose pruneComp.slice dominantRank green h)
   else []
 
 /-- The generic merge at a nonempty pruned tuple. -/
-lemma mergedPosOf (pruneComp : PruneResult Q) (mK : ℕ)
+lemma mergedPosOf (pruneComp : PruneResult Q) (dominantRank : ℕ)
     (green : Set ℕ) (σs : MergeStrategy Q) (hm : 0 < pruneComp.slice.length) :
-    mergedOf pruneComp mK green σs =
-      mergeSlice pruneComp.slice (σs.choose pruneComp.slice mK green hm) := by
+    mergedOf pruneComp dominantRank green σs =
+      mergeSlice pruneComp.slice (σs.choose pruneComp.slice dominantRank green hm) := by
   unfold mergedOf
   exact dite_eq_left hm
 
 /-- The generic merge at an empty pruned tuple. -/
-lemma mergedNegOf (pruneComp : PruneResult Q) (mK : ℕ)
+lemma mergedNegOf (pruneComp : PruneResult Q) (dominantRank : ℕ)
     (green : Set ℕ) (σs : MergeStrategy Q) (hm : ¬ 0 < pruneComp.slice.length) :
-    mergedOf pruneComp mK green σs = [] := by
+    mergedOf pruneComp dominantRank green σs = [] := by
   unfold mergedOf
   exact dite_eq_right hm
 
 /-- Merged ranks come from the pruned slice's ranks. -/
-lemma mergedRanksSubsetOf (pruneComp : PruneResult Q) (mK : ℕ) (green : Set ℕ)
+lemma mergedRanksSubsetOf (pruneComp : PruneResult Q) (dominantRank : ℕ) (green : Set ℕ)
     (σs : MergeStrategy Q) :
-    ∀ r ∈ (mergedOf pruneComp mK green σs).map (·.r),
+    ∀ r ∈ (mergedOf pruneComp dominantRank green σs).map (·.r),
       r ∈ pruneComp.slice.map (·.r) := by
   intro r hr
   by_cases hm : 0 < pruneComp.slice.length
-  · rw [mergedPosOf pruneComp mK green σs hm] at hr
+  · rw [mergedPosOf pruneComp dominantRank green σs hm] at hr
     exact mergeSlice_ranks_subset _ _ hr
-  · rw [mergedNegOf pruneComp mK green σs hm] at hr
+  · rw [mergedNegOf pruneComp dominantRank green σs hm] at hr
     exact absurd hr (by simp)
 
 /-- Merged ranks within a tuple are distinct when the pruned ranks are. -/
-lemma mergedRanksNodupOf (pruneComp : PruneResult Q) (mK : ℕ) (green : Set ℕ)
+lemma mergedRanksNodupOf (pruneComp : PruneResult Q) (dominantRank : ℕ) (green : Set ℕ)
     (σs : MergeStrategy Q) (hprune : (pruneComp.slice.map (·.r)).Nodup) :
-    ((mergedOf pruneComp mK green σs).map (·.r)).Nodup := by
+    ((mergedOf pruneComp dominantRank green σs).map (·.r)).Nodup := by
   by_cases hm : 0 < pruneComp.slice.length
-  · rw [mergedPosOf pruneComp mK green σs hm]
+  · rw [mergedPosOf pruneComp dominantRank green σs hm]
     exact mergeSlice_ranks_nodup _ (ranks_injective_of_map_nodup hprune)
-  · rw [mergedNegOf pruneComp mK green σs hm]
+  · rw [mergedNegOf pruneComp dominantRank green σs hm]
     simp
 
 /-- Merged sets are pairwise disjoint when the pruned sets are. -/
-lemma mergedPairwiseDisjointOf (pruneComp : PruneResult Q) (mK : ℕ) (green : Set ℕ)
+lemma mergedPairwiseDisjointOf (pruneComp : PruneResult Q) (dominantRank : ℕ) (green : Set ℕ)
     (σs : MergeStrategy Q)
     (hpair : pruneComp.slice.Pairwise (fun a b => Disjoint a.s b.s)) :
-    (mergedOf pruneComp mK green σs).Pairwise (fun a b => Disjoint a.s b.s) := by
+    (mergedOf pruneComp dominantRank green σs).Pairwise (fun a b => Disjoint a.s b.s) := by
   by_cases hm : 0 < pruneComp.slice.length
-  · rw [mergedPosOf pruneComp mK green σs hm]
+  · rw [mergedPosOf pruneComp dominantRank green σs hm]
     exact mergeSlice_pairwise_disjoint _ hpair
-  · rw [mergedNegOf pruneComp mK green σs hm]
+  · rw [mergedNegOf pruneComp dominantRank green σs hm]
     simp
 
 /-- All merged ranks, in tuple order, from any merged-slice family. -/

@@ -27,9 +27,9 @@ variable {Q Symbol : Type*}
 
 
 
-/-- Run-level `stepRegime` ingredient: the tracked standard tuple has a
+/-- Run-level prune-slice ingredient: the tracked standard tuple has a
     nonempty prune slice at every tracked step. -/
-lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPrunedSliceLengthPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N n : ℕ)
@@ -44,7 +44,7 @@ lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- Global rank profile of a tracked run in the heuristic family, indexed from
     the settling time `N`. -/
-noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicProfileConstruction [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -53,7 +53,7 @@ noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rankProfileOf
     (u (N + m)) (htrack (N + m) (by omega))
 
-lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstruction_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -61,7 +61,7 @@ lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
     (m : ℕ) :
     ∃ pos : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
       ((heuristicRun nba dec σs w (N + m)).comps i).idxOf (u (N + m)) = some pos ∧
-      heuristicProfileFrom nba dec σs w i N htrack m
+      heuristicProfileConstruction nba dec σs w i N htrack m
         = RankTuple.rankProfile
             ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple pos := by
   let c := (heuristicRun nba dec σs w (N + m)).comps i
@@ -70,7 +70,7 @@ lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨pos, hpos⟩ := hmem
   refine ⟨pos, ?_, ?_⟩
   · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
-  · unfold heuristicProfileFrom
+  · unfold heuristicProfileConstruction
     exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u (N + m)) _ pos hpos
 
 /-- Uniform pool-size bound along the heuristic run. -/
@@ -92,21 +92,21 @@ lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
       (Nat.mul_le_mul_left _ (le_max_right 1 (Fintype.card Q)))
 
 /-- Boundedness of the family global profiles. -/
-lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstruction_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
     (k : ℕ) :
     ∃ bound : ℕ, ∀ m,
-      (Soundness.kcut k (heuristicProfileFrom nba dec σs w i N htrack m)).length ≤ bound ∧
-      ∀ r ∈ Soundness.kcut k (heuristicProfileFrom nba dec σs w i N htrack m),
+      (Soundness.kcut k (heuristicProfileConstruction nba dec σs w i N htrack m)).length ≤ bound ∧
+      ∀ r ∈ Soundness.kcut k (heuristicProfileConstruction nba dec σs w i N htrack m),
         r ≤ bound + k := by
   let B := (extSetup nba).m * max 1 (Fintype.card Q)
   refine ⟨max (k + 1) B, ?_⟩
   intro m
   obtain ⟨pos, _hidx, hprof⟩ :=
-    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+    heuristicProfileConstruction_eq_rankProfile nba dec σs w i N htrack m
   have hpool : (heuristicRun nba dec σs w (N + m)).poolSize ≤ B :=
     heuristicRun_poolSize_le_card nba dec σs w (N + m)
   constructor
@@ -124,14 +124,14 @@ lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The family profile at the next shifted step is the rank profile of the
     immediate successor position in the final component. -/
-lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstruction_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) (m : ℕ) :
     ∃ h : u (N + m + 1) ∈ (((heuristicRun nba dec σs w (N + m)).finalStepFam
         (heuristicFamily nba) nba (w (N + m)) dec σs).comps i).Qt,
-      heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+      heuristicProfileConstruction nba dec σs w i N htrack (m + 1)
         = RankTuple.rankProfileOf
             (((heuristicRun nba dec σs w (N + m)).finalStepFam
               (heuristicFamily nba) nba (w (N + m)) dec σs).comps i).toRankTuple
@@ -139,7 +139,7 @@ lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hstep : N + (m + 1) = (N + m) + 1 := by omega
   refine ⟨?_, ?_⟩
   · simpa [heuristicRun_succ] using htrack (N + m + 1) (by omega)
-  · unfold heuristicProfileFrom
+  · unfold heuristicProfileConstruction
     rfl
 
 /-- The final component of a tracked standard-tuple step has positive arity. -/
@@ -195,16 +195,16 @@ lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hstep_mono : ∀ p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
         u (N + m + 1) ∈ MComponent.reducedSucc nba
           ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)) →
-        Soundness.profileLEk k (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        Soundness.profileLEk k (heuristicProfileConstruction nba dec σs w i N htrack (m + 1))
           (RankTuple.rankProfile
             ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p)) :
-    Soundness.profileLEk k (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
-      (heuristicProfileFrom nba dec σs w i N htrack m) := by
+    Soundness.profileLEk k (heuristicProfileConstruction nba dec σs w i N htrack (m + 1))
+      (heuristicProfileConstruction nba dec σs w i N htrack m) := by
   let c := (heuristicRun nba dec σs w (N + m)).comps i
   have h_rc_i : u (N + m) ∈ c.Qt := htrack (N + m) (by omega)
   have h_tr := hrun (N + m)
   obtain ⟨pos_n, hidx_n, h_at_n⟩ :=
-    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+    heuristicProfileConstruction_eq_rankProfile nba dec σs w i N htrack m
   have h_pos_i : u (N + m) ∈ c.sets pos_n := by
     rw [MComponent.mem_Qt] at h_rc_i
     obtain ⟨j, hj⟩ := h_rc_i
@@ -263,18 +263,18 @@ lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [← h_at_n] at h_pos_mono
   exact Soundness.profileLEk_trans k h_step_mono h_pos_mono
 
-/-- **Family `mK ≤ domRank` bridge for the standard rule:** the global
+/-- **Family `dominantRank ≤ domRank` bridge for the standard rule:** the global
     dominating rank is below the standard tuple's prune `domRank` whenever its
     active-rank list is nonempty. -/
-lemma mKFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma dominantRankFam_le_pruneDomRankOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin (extSetup nba).m)
     (hrule : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (hA : pruneA ((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice) ≠ []) :
-    s.mKFam (heuristicFamily nba) nba x dec
+    s.dominantRankFam (heuristicFamily nba) nba x dec
       ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank := by
-  apply RawState.mKFam_le_of_mem_events
+  apply RawState.dominantRankFam_le_of_mem_events
   rw [RawState.eventsFam_eq, Set.mem_union, RawState.greenFam_eq, RawState.redFam_eq]
   have hmem : (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank
       ∈ (s.pruneCompFam (heuristicFamily nba) nba x dec i).green
@@ -427,16 +427,16 @@ lemma finalCompCFam_arity_eq_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length) :
     (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity
       = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1 := by
   change (s.mergedFam (heuristicFamily nba) nba x dec σs i).length = _
   rw [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos,
     mergeSlice_length]
 
 /-- Family weakened right-child group: for a standard-rule position `p`,
-    `heuristicMhpsiR p` is the merge-spec group of the canonical surviving entry
+    `heuristicMergedRightChildSlot p` is the merge-spec group of the canonical surviving entry
     of `p`'s `Wᵢ`-weakened right child. -/
-noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicMergedRightChildSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -446,13 +446,13 @@ noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hne : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
     Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.dominantRankFam (heuristicFamily nba) nba x dec)
         (s.greenFam (heuristicFamily nba) nba x dec)
         (Nat.lt_of_le_of_lt (Nat.zero_le _)
           (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grpMax
         + 1) :=
   ⟨(σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.dominantRankFam (heuristicFamily nba) nba x dec)
       (s.greenFam (heuristicFamily nba) nba x dec)
       (Nat.lt_of_le_of_lt (Nat.zero_le _)
         (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp
@@ -460,16 +460,17 @@ noncomputable def heuristicMhpsiR [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose⟩,
     Nat.lt_succ_of_le
       ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.dominantRankFam (heuristicFamily nba) nba x dec)
         (s.greenFam (heuristicFamily nba) nba x dec)
         (Nat.lt_of_le_of_lt (Nat.zero_le _)
           (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)
         ).grp_le_grpMax _)⟩
 
-/-- Family `mhpsiF`: `heuristicMhpsiR` cast to the final-component arity, i.e.
+/-- Family `mergedRightChildFinalCompSlot`: `heuristicMergedRightChildSlot` cast to the
+    final-component arity, i.e.
     the final-component slot index of the merge group containing the surviving
     weakened right-child entry of `p`. -/
-noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicMergedRightChildFinalCompSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -482,9 +483,9 @@ noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
   Fin.cast (finalCompCFam_arity_eq_grpMax nba s x dec σs i
     (Nat.lt_of_le_of_lt (Nat.zero_le _)
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).symm
-    (heuristicMhpsiR nba s x dec σs i hstd p hne)
+    (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne)
 
-@[simp] lemma heuristicMhpsiF_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+@[simp] lemma heuristicMergedRightChildFinalCompSlot_val [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -493,11 +494,11 @@ noncomputable def heuristicMhpsiF [Fintype Q] (nba : NA.Buchi Q Symbol)
     (p : Fin (s.comps i).arity)
     (hne : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
-    (heuristicMhpsiF nba s x dec σs i hstd p hne).val
-      = (heuristicMhpsiR nba s x dec σs i hstd p hne).val := rfl
+    (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val
+      = (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne).val := rfl
 
 /-- The surviving weakened right child has a prune entry with its exact source rank. -/
-lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneCompRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -530,25 +531,26 @@ lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
       e he_mem hne hunique hr_lt
   exact ⟨e', by simpa [RawState.pruneCompFam] using he'mem, he's, he'r⟩
 
-/-- The merged entry at `mhpsiR p` is exactly the surviving weakened right-child entry. -/
-lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- The merged entry at `mergedRightChildSlot p` is exactly the surviving
+    weakened right-child entry. -/
+lemma heuristicMergedRightChildSlot_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (p : Fin (s.comps i).arity)
     (hne : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hjk : ((s.comps i).rank p : ℕ) < k) :
     mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec)
           (Nat.lt_of_le_of_lt (Nat.zero_le _)
             (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose))
-        (heuristicMhpsiR nba s x dec σs i hstd p hne)
+        (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne)
       = (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[
           (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose]'
         (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose := by
@@ -558,21 +560,21 @@ lemma heuristicMhpsiR_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hle := hsp.choose_spec.choose_spec.2
   have hlt : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
       hsp.choose_spec.choose).r < k := lt_of_le_of_lt hle hjk
-  rw [heuristicMhpsiR]
+  rw [heuristicMergedRightChildSlot]
   exact mergedEntry_of_lt_k (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.dominantRankFam (heuristicFamily nba) nba x dec)
       (s.greenFam (heuristicFamily nba) nba x dec) hm) hk
     ⟨hsp.choose, hsp.choose_spec.choose⟩ hlt
 
 /-- **`hmerged_at` for the family standard rule:** the merged rank at
-    `mhpsiR p` is exactly the source rank of `p` when `rank p < k`. -/
-lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
+    `mergedRightChildSlot p` is exactly the source rank of `p` when `rank p < k`. -/
+lemma heuristicMergedRightChildSlot_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
     (p : Fin (s.comps i).arity)
     (hne : (MComponent.rightChild nba (s.comps i) p x
@@ -580,17 +582,17 @@ lemma heuristicMhpsiR_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hjk : ((s.comps i).rank p : ℕ) < k) :
     (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec)
           (Nat.lt_of_le_of_lt (Nat.zero_le _)
             (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose))
-        (heuristicMhpsiR nba s x dec σs i hstd p hne)).r
+        (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne)).r
       = ((s.comps i).rank p : ℕ) := by
   classical
   set hsp := heuristicRightChildSurvivorPos nba s x i dec hstd p hne with hhsp
-  have hme := heuristicMhpsiR_mergedEntry nba s x dec σs i hstd hk p hne hjk
+  have hme := heuristicMergedRightChildSlot_mergedEntry nba s x dec σs i hstd hk p hne hjk
   obtain ⟨e', he'mem, he's, he'r⟩ :=
-    heuristicPruneOfRcSurvivorRank nba s x i dec hstd k kdom p hjk hne
+    heuristicPruneCompRcSurvivorRank nba s x i dec hstd k kdom p hjk hne
   have ha_set : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
       hsp.choose_spec.choose).s
       = (MComponent.rightChild nba (s.comps i) p x
@@ -631,7 +633,7 @@ lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbo
     (i : Fin (extSetup nba).m)
     (hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
     (g0 : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.dominantRankFam (heuristicFamily nba) nba x dec)
         (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1)) :
     ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
         ⟨(g0 : ℕ), by
@@ -640,15 +642,15 @@ lemma heuristicMergedFam_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q Symbo
           exact g0.isLt⟩).r
       = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.dominantRankFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hpos) g0).r := by
   rw [List.get_eq_getElem]
   simp only [RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos]
   rw [mergeSlice_getElem]
 
-/-- Total family weakened right-child slot map: `heuristicMhpsiF` on nonempty
+/-- Total family weakened right-child slot map: `heuristicMergedRightChildFinalCompSlot` on nonempty
     weakened right children, and the supplied default otherwise. -/
-noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicMergedRightChildSlotOrDefault [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -659,9 +661,10 @@ noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
     Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity :=
   if h : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty
-  then heuristicMhpsiF nba s x dec σs i hstd p h else dflt
+  then heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p h else dflt
 
-@[simp] lemma heuristicMhpsiFOr_of_nonempty [Fintype Q] (nba : NA.Buchi Q Symbol)
+@[simp] lemma heuristicMergedRightChildSlotOrDefault_of_nonempty [Fintype Q] (nba : NA.Buchi Q
+    Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -671,9 +674,9 @@ noncomputable def heuristicMhpsiFOr [Fintype Q] (nba : NA.Buchi Q Symbol)
     (p : Fin (s.comps i).arity)
     (h : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
-    heuristicMhpsiFOr nba s x dec σs i hstd dflt p
-      = heuristicMhpsiF nba s x dec σs i hstd p h := by
-  unfold heuristicMhpsiFOr
+    heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dflt p
+      = heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p h := by
+  unfold heuristicMergedRightChildSlotOrDefault
   rw [dite_eq_left h]
 
 /-- **Merged-family rank transport:** for any get index (not necessarily the
@@ -688,18 +691,18 @@ lemma heuristicMergedFam_get_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q S
     (j : Fin (s.mergedFam (heuristicFamily nba) nba x dec σs i).length)
     (hj : (j : ℕ) < (σs.choose
       (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.dominantRankFam (heuristicFamily nba) nba x dec)
       (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1) :
     ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get j).r
       = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.dominantRankFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hpos)
           ⟨(j : ℕ), hj⟩).r := by
   have hL : s.mergedFam (heuristicFamily nba) nba x dec σs i
       = mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.dominantRankFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hpos) :=
     RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos
   have hsomeL : (s.mergedFam (heuristicFamily nba) nba x dec σs i)[(j : ℕ)]?
@@ -707,11 +710,11 @@ lemma heuristicMergedFam_get_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q S
     rw [List.get_eq_getElem, List.getElem?_eq_getElem]
   have hsomeM : (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos))[(j : ℕ)]?
       = some (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.dominantRankFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hpos)
           ⟨(j : ℕ), hj⟩) := by
     rw [mergeSlice_eq, List.getElem?_ofFn]
@@ -719,70 +722,70 @@ lemma heuristicMergedFam_get_rank_eq_mergedEntry [Fintype Q] (nba : NA.Buchi Q S
   have hsomeLM : (s.mergedFam (heuristicFamily nba) nba x dec σs i)[(j : ℕ)]?
       = (mergeSlice (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.dominantRankFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hpos))[(j : ℕ)]? :=
     congrArg (fun L => L[(j : ℕ)]?) hL
   have hsome : some ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get j)
       = some (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
           (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-            (s.mKFam (heuristicFamily nba) nba x dec)
+            (s.dominantRankFam (heuristicFamily nba) nba x dec)
             (s.greenFam (heuristicFamily nba) nba x dec) hpos)
           ⟨(j : ℕ), hj⟩) := by
     rw [← hsomeL, hsomeLM, hsomeM]
   exact congrArg PreEntry.r (Option.some.inj hsome)
 
-/-- **ψ-map rank bound:** the final rank at `mhpsiF p` is at most the source
+/-- **ψ-map rank bound:** the final rank at `mergedRightChildFinalCompSlot p` is at most the source
     rank of `p` for `rank p < k`. -/
-lemma heuristicMhpsiF_rank_le [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildFinalCompSlot_rank_le [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
     (p : Fin (s.comps i).arity)
     (hne : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hjk : ((s.comps i).rank p : ℕ) < k) :
     ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-        (heuristicMhpsiF nba s x dec σs i hstd p hne)).val
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne)).val
       ≤ ((s.comps i).rank p : ℕ) := by
   have hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _)
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose
   have hval : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-        (heuristicMhpsiF nba s x dec σs i hstd p hne)).val
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne)).val
       = rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs)
           ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
-            (heuristicMhpsiF nba s x dec σs i hstd p hne)).r := rfl
+            (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne)).r := rfl
   rw [hval]
-  have hj : (heuristicMhpsiF nba s x dec σs i hstd p hne).val
+  have hj : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val
       < (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1 := by
     rw [← finalCompCFam_arity_eq_grpMax nba s x dec σs i hpos]
-    exact (heuristicMhpsiF nba s x dec σs i hstd p hne).isLt
+    exact (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).isLt
   rw [heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hpos
-    (heuristicMhpsiF nba s x dec σs i hstd p hne) hj]
-  have hfin : (⟨(heuristicMhpsiF nba s x dec σs i hstd p hne).val, hj⟩
+    (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne) hj]
+  have hfin : (⟨(heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val, hj⟩
       : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1))
-      = heuristicMhpsiR nba s x dec σs i hstd p hne := by
+      = heuristicMergedRightChildSlot nba s x dec σs i hstd p hne := by
     apply Fin.ext
     rfl
   rw [show (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos)
-        ⟨(heuristicMhpsiF nba s x dec σs i hstd p hne).val, hj⟩).r
+        ⟨(heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val, hj⟩).r
       = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos)
-        (heuristicMhpsiR nba s x dec σs i hstd p hne)).r from by rw [hfin]]
-  rw [heuristicMhpsiR_mergedEntry_rank nba s x dec σs i hstd hk kdom p hne hjk]
+        (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne)).r from by rw [hfin]]
+  rw [heuristicMergedRightChildSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom p hne hjk]
   exact rankShift_le_self_of_nodup
     (RawState.allRanksFam_nodup (heuristicFamily nba) nba s x dec σs) _
 
@@ -884,9 +887,9 @@ lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
   simp only [List.getElem_map]
   simpa only [List.get_eq_getElem] using h
 
-/-- The value of `heuristicMhpsiR` is the merge-spec group value of the
+/-- The value of `heuristicMergedRightChildSlot` is the merge-spec group value of the
     survivor position. -/
-@[simp] lemma heuristicMhpsiR_val [Fintype Q] (nba : NA.Buchi Q Symbol)
+@[simp] lemma heuristicMergedRightChildSlot_val [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -895,9 +898,9 @@ lemma heuristicMergedFam_get_inj [Fintype Q] (nba : NA.Buchi Q Symbol)
     (p : Fin (s.comps i).arity)
     (hne : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty) :
-    (heuristicMhpsiR nba s x dec σs i hstd p hne).val
+    (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne).val
       = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec)
           (Nat.lt_of_le_of_lt (Nat.zero_le _)
             (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose)).grp
@@ -993,21 +996,21 @@ lemma heuristicRelocSetRight (nba : NA.Buchi Q Symbol) [heuristicData : Heuristi
 
 /-- **ψ slot monotonicity:** for `< k` positions, the ψ survivor group is
     strictly ordered by the source position order. -/
-lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildSlot_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (j₁ j₂ : Fin (s.comps i).arity) (hjj : (j₁ : ℕ) < (j₂ : ℕ))
     (hne₁ : (MComponent.rightChild nba (s.comps i) j₁ x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hne₂ : (MComponent.rightChild nba (s.comps i) j₂ x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hr₁ : ((s.comps i).rank j₁ : ℕ) < k) (hr₂ : ((s.comps i).rank j₂ : ℕ) < k) :
-    (heuristicMhpsiR nba s x dec σs i hstd j₁ hne₁).val
-      < (heuristicMhpsiR nba s x dec σs i hstd j₂ hne₂).val := by
+    (heuristicMergedRightChildSlot nba s x dec σs i hstd j₁ hne₁).val
+      < (heuristicMergedRightChildSlot nba s x dec σs i hstd j₂ hne₂).val := by
   classical
   set ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice with hps
   set a₁ := (heuristicRightChildSurvivorPos nba s x i dec hstd j₁ hne₁).choose
@@ -1063,9 +1066,9 @@ lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hb₂a₂ := prune_slice_set_injective ps hpw b₂ a₂ hb₂ ha₂' h₂eq
   have hlt : a₁ < a₂ := by rw [← hb₁a₁, ← hb₂a₂]; exact hab
   let σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec) :=
+      (s.dominantRankFam (heuristicFamily nba) nba x dec) :=
     σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.dominantRankFam (heuristicFamily nba) nba x dec)
       (s.greenFam (heuristicFamily nba) nba x dec)
       (Nat.lt_of_le_of_lt (Nat.zero_le a₁) ha₁)
   have hle : σm.grp ⟨a₁, ha₁⟩ ≤ σm.grp ⟨a₂, ha₂⟩ :=
@@ -1086,24 +1089,24 @@ lemma heuristicMhpsiR_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
       (lt_of_lt_of_le hr₁'' hk) (lt_of_lt_of_le hr₂'' hk) heq
     have h2 : a₁ = a₂ := hinj
     omega
-  have hv₁ : (heuristicMhpsiR nba s x dec σs i hstd j₁ hne₁).val
+  have hv₁ : (heuristicMergedRightChildSlot nba s x dec σs i hstd j₁ hne₁).val
       = σm.grp ⟨a₁, ha₁⟩ := by
-    rw [heuristicMhpsiR_val]
-  have hv₂ : (heuristicMhpsiR nba s x dec σs i hstd j₂ hne₂).val
+    rw [heuristicMergedRightChildSlot_val]
+  have hv₂ : (heuristicMergedRightChildSlot nba s x dec σs i hstd j₂ hne₂).val
       = σm.grp ⟨a₂, ha₂⟩ := by
-    rw [heuristicMhpsiR_val]
+    rw [heuristicMergedRightChildSlot_val]
   rw [hv₁, hv₂]
   omega
 
 /-- **ψ order injectivity:** strict order of ψ survivor groups reflects the
     source position order. -/
-lemma heuristicMhpsiR_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildSlot_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (j m : Fin (s.comps i).arity)
     (hjk : ((s.comps i).rank j : ℕ) < k)
     (hmk : ((s.comps i).rank m : ℕ) < k)
@@ -1111,24 +1114,25 @@ lemma heuristicMhpsiR_lt_of_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hne_m : (MComponent.rightChild nba (s.comps i) m x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
-    (h : (heuristicMhpsiR nba s x dec σs i hstd j hne_j).val
-      < (heuristicMhpsiR nba s x dec σs i hstd m hne_m).val) :
+    (h : (heuristicMergedRightChildSlot nba s x dec σs i hstd j hne_j).val
+      < (heuristicMergedRightChildSlot nba s x dec σs i hstd m hne_m).val) :
     (j : ℕ) < (m : ℕ) := by
   by_contra hne
   rcases Nat.lt_or_eq_of_le (Nat.not_lt.mp hne) with hmlt | hmeq
-  · have := heuristicMhpsiR_pos_lt nba s x dec σs i hstd hk m j hmlt hne_m hne_j hmk hjk
+  · have := heuristicMergedRightChildSlot_pos_lt nba s x dec σs i hstd hk m j hmlt
+      hne_m hne_j hmk hjk
     omega
   · have hmj : m = j := Fin.ext hmeq
     subst hmj
     omega
 
-lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildFinalCompSlot_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (j m : Fin (s.comps i).arity)
     (hjk : ((s.comps i).rank j : ℕ) < k)
     (hmk : ((s.comps i).rank m : ℕ) < k)
@@ -1136,11 +1140,11 @@ lemma heuristicMhpsiF_lt_of_val_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hne_m : (MComponent.rightChild nba (s.comps i) m x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
-    (h : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
-      < (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val) :
+    (h : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j).val
+      < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd m hne_m).val) :
     (j : ℕ) < (m : ℕ) := by
-  rw [heuristicMhpsiF_val, heuristicMhpsiF_val] at h
-  exact heuristicMhpsiR_lt_of_lt nba s x dec σs i hstd hk j m hjk hmk hne_j hne_m h
+  rw [heuristicMergedRightChildFinalCompSlot_val, heuristicMergedRightChildFinalCompSlot_val] at h
+  exact heuristicMergedRightChildSlot_lt_of_lt nba s x dec σs i hstd hk j m hjk hmk hne_j hne_m h
 
 /-- **Final-rank comparison:** on the global dense ranking, final ranks
     compare exactly as the underlying merged ranks. -/
@@ -1168,102 +1172,104 @@ lemma heuristicFinalCompRankLtIff [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [Fin.lt_def, hval j, hval k]
     exact (rankShift_lt_iff_of_mem hj hk).mpr h
 
-/-- The merged rank at `mhpsiF p` equals the source rank (family `hmergedj`). -/
-lemma heuristicMhpsiF_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- The merged rank at `mergedRightChildFinalCompSlot p` equals the source rank
+    (family `hmergedj`). -/
+lemma heuristicMergedRightChildFinalCompSlot_mergedEntry_rank [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
     (p : Fin (s.comps i).arity)
     (hne : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hjk : ((s.comps i).rank p : ℕ) < k) :
     ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
-        (heuristicMhpsiF nba s x dec σs i hstd p hne)).r = ((s.comps i).rank p : ℕ) := by
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne)).r = ((s.comps i).rank
+            p : ℕ) := by
   have hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _)
       (heuristicRightChildSurvivorPos nba s x i dec hstd p hne).choose_spec.choose
-  have hj : (heuristicMhpsiF nba s x dec σs i hstd p hne).val
+  have hj : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val
       < (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1 := by
     rw [← finalCompCFam_arity_eq_grpMax nba s x dec σs i hpos]
-    exact (heuristicMhpsiF nba s x dec σs i hstd p hne).isLt
+    exact (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).isLt
   rw [heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hpos
-    (heuristicMhpsiF nba s x dec σs i hstd p hne) hj]
-  have hfin : (⟨(heuristicMhpsiF nba s x dec σs i hstd p hne).val, hj⟩
+    (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne) hj]
+  have hfin : (⟨(heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val, hj⟩
       : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos).grpMax + 1))
-      = heuristicMhpsiR nba s x dec σs i hstd p hne := by
+      = heuristicMergedRightChildSlot nba s x dec σs i hstd p hne := by
     apply Fin.ext
     rfl
   rw [show (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos)
-        ⟨(heuristicMhpsiF nba s x dec σs i hstd p hne).val, hj⟩).r
+        ⟨(heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hne).val, hj⟩).r
       = (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
         (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-          (s.mKFam (heuristicFamily nba) nba x dec)
+          (s.dominantRankFam (heuristicFamily nba) nba x dec)
           (s.greenFam (heuristicFamily nba) nba x dec) hpos)
-        (heuristicMhpsiR nba s x dec σs i hstd p hne)).r from by rw [hfin]]
-  exact heuristicMhpsiR_mergedEntry_rank nba s x dec σs i hstd hk kdom p hne hjk
+        (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne)).r from by rw [hfin]]
+  exact heuristicMergedRightChildSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom p hne hjk
 
 /-- **ψ position monotonicity:** the ψ-map preserves the strict source order
     on `< k` positions. -/
-lemma heuristicMhpsiF_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildFinalCompSlot_pos_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    {k : ℕ} (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    {k : ℕ} (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (j₁ j₂ : Fin (s.comps i).arity) (hjj : (j₁ : ℕ) < (j₂ : ℕ))
     (hne₁ : (MComponent.rightChild nba (s.comps i) j₁ x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hne₂ : (MComponent.rightChild nba (s.comps i) j₂ x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty)
     (hr₁ : ((s.comps i).rank j₁ : ℕ) < k) (hr₂ : ((s.comps i).rank j₂ : ℕ) < k) :
-    (heuristicMhpsiF nba s x dec σs i hstd j₁ hne₁).val
-      < (heuristicMhpsiF nba s x dec σs i hstd j₂ hne₂).val := by
-  rw [heuristicMhpsiF_val, heuristicMhpsiF_val]
-  exact heuristicMhpsiR_pos_lt nba s x dec σs i hstd hk j₁ j₂ hjj hne₁ hne₂ hr₁ hr₂
+    (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j₁ hne₁).val
+      < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j₂ hne₂).val := by
+  rw [heuristicMergedRightChildFinalCompSlot_val, heuristicMergedRightChildFinalCompSlot_val]
+  exact heuristicMergedRightChildSlot_pos_lt nba s x dec σs i hstd hk j₁ j₂ hjj hne₁ hne₂ hr₁ hr₂
 
 /-- **Family ψ parent correspondence:** for a `< k` position, the final-component
-    parent of `mhpsiFOr j` is the `mhpsiFOr`-image of the original parent. -/
-lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
+    parent of `mergedRightChildSlotOrDefault j` is its image under the map. -/
+lemma heuristicMergedRightChildSlotOrDefault_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (hsp : s.poolSize ≤ s.stepPool) {k : ℕ}
-    (hk : k ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hk : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kdom : k ≤ (s.pruneCompFam (heuristicFamily nba) nba x dec i).domRank)
     (dflt : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
     {j : Fin (s.comps i).arity}
     (hjk : ((s.comps i).rank j : ℕ) < k) :
     (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).parent
-        (heuristicMhpsiFOr nba s x dec σs i hstd dflt j)
-      = Option.map (heuristicMhpsiFOr nba s x dec σs i hstd dflt)
-          ((s.comps i).parent j) := by
+        (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dflt j)
+      = Option.map (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dflt) ((s.comps
+          i).parent j) := by
   classical
   have hne_j := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j hjk
-  have hpsiOr_j : heuristicMhpsiFOr nba s x dec σs i hstd dflt j
-      = heuristicMhpsiF nba s x dec σs i hstd j hne_j :=
-    heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt j hne_j
+  have hpsiOr_j : heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dflt j
+      = heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j :=
+    heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd dflt j hne_j
   rw [hpsiOr_j]
   have hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _)
       (heuristicRightChildSurvivorPos nba s x i dec hstd j hne_j).choose_spec.choose
   set σm : MergeSpec (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec) :=
+      (s.dominantRankFam (heuristicFamily nba) nba x dec) :=
     σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.dominantRankFam (heuristicFamily nba) nba x dec)
       (s.greenFam (heuristicFamily nba) nba x dec) hm with hσm
   have hgtop : ∀ g : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity,
       (g : ℕ) < σm.grpMax + 1 := by
@@ -1277,24 +1283,27 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
     intro g
     exact heuristicMergedFam_get_rank_eq_mergedEntry nba s x dec σs i hm g (hgtop g)
   have hmergedj : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
-        (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).r = ((s.comps i).rank j : ℕ) :=
-    heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom j hne_j hjk
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j)).r = ((s.comps
+            i).rank j : ℕ) :=
+    heuristicMergedRightChildFinalCompSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom j hne_j
+        hjk
   have hlej : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-        (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).val
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j)).val
       ≤ ((s.comps i).rank j : ℕ) :=
-    heuristicMhpsiF_rank_le nba s x dec σs i hstd hk kdom j hne_j hjk
+    heuristicMergedRightChildFinalCompSlot_rank_le nba s x dec σs i hstd hk kdom j hne_j hjk
   by_cases hpar : (s.comps i).parent j = none
   · rw [hpar, Option.map_none]
     by_contra hne_parent
     obtain ⟨z', hz'⟩ := Option.ne_none_iff_exists.mp hne_parent
     have hz'_eq : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).parent
-        (heuristicMhpsiF nba s x dec σs i hstd j hne_j) = some z' := hz'.symm
-    have h_psi_lt_z : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val < (z' : ℕ) :=
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j) = some z' := hz'.symm
+    have h_psi_lt_z : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j).val <
+        (z' : ℕ) :=
       RankTuple.parent_right_of
         (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) hz'_eq
     have h_rk_z_lt : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank z'
         < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-            (heuristicMhpsiF nba s x dec σs i hstd j hne_j) :=
+            (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j) :=
       RankTuple.parent_rank_lt
         (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple) hz'_eq
     have hmerged_z_lt : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z').r
@@ -1302,11 +1311,10 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
       have h := (heuristicFinalCompRankLtIff nba s x dec σs i).mp h_rk_z_lt
       rwa [hmergedj] at h
     have hme_z_lt : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
-        ⟨(z' : ℕ), hgtop z'⟩).r < s.mKFam (heuristicFamily nba) nba x dec := by
+        ⟨(z' : ℕ), hgtop z'⟩).r < s.dominantRankFam (heuristicFamily nba) nba x dec := by
       rw [← hget_me z']; omega
     obtain ⟨a, _ha_grp, ha_eq⟩ := mergedEntry_rank_mem σm ⟨(z' : ℕ), hgtop z'⟩
-    have ha_lt_k : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
-        < k := by
+    have ha_lt_k : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r < k := by
       rw [← ha_eq, ← hget_me z']; omega
     rcases heuristicPrunedLtDomRankOrigin nba s x i dec hstd hsp k kdom
         ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
@@ -1315,19 +1323,18 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
     · have hm_lt_k : ((s.comps i).rank m : ℕ) < k := by rw [← hm_rk]; exact ha_lt_k
       have hne_m := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom m hm_lt_k
       have hz_rank : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get z').r
-          = ((s.comps i).rank m : ℕ) := by
-        rw [hget_me z', ha_eq, hm_rk]
-      have hz_eq_m : z' = heuristicMhpsiF nba s x dec σs i hstd m hne_m :=
-        heuristicMergedFam_get_inj nba s x dec σs i
-          (hz_rank.trans
-            (heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom m hne_m hm_lt_k).symm)
+          = ((s.comps i).rank m : ℕ) := by rw [hget_me z', ha_eq, hm_rk]
+      have hz_eq_m : z' = heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd m hne_m :=
+        heuristicMergedFam_get_inj nba s x dec σs i (hz_rank.trans
+            (heuristicMergedRightChildFinalCompSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom m
+                hne_m hm_lt_k).symm)
       have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-        have hlt : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
-            < (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val := by
+        have hlt : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j).val
+            < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd m hne_m).val := by
           rw [← hz_eq_m]; exact h_psi_lt_z
-        exact heuristicMhpsiF_lt_of_val_lt nba s x dec σs i hstd hk j m hjk hm_lt_k hne_j hne_m hlt
-      have hle := RankTuple.parent_none_no_smaller
-        (c := (s.comps i).toRankTuple) hpar h_j_lt_m
+        exact heuristicMergedRightChildFinalCompSlot_lt_of_val_lt nba s x dec σs i hstd hk j m hjk
+            hm_lt_k hne_j hne_m hlt
+      have hle := RankTuple.parent_none_no_smaller (c := (s.comps i).toRankTuple) hpar h_j_lt_m
       have hlt : ((s.comps i).rank m : ℕ) < ((s.comps i).rank j : ℕ) := by
         rw [← hm_rk, ← ha_eq, ← hget_me z']
         exact hmerged_z_lt
@@ -1347,41 +1354,43 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
       RankTuple.parent_right_of (c := (s.comps i).toRankTuple) hpar_eq
     have hq_rk_lt : (s.comps i).rank q < (s.comps i).rank j :=
       RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hpar_eq
-    have hq_lt_k : ((s.comps i).rank q : ℕ) < k := by
-      rw [Fin.lt_def] at hq_rk_lt; omega
+    have hq_lt_k : ((s.comps i).rank q : ℕ) < k := by rw [Fin.lt_def] at hq_rk_lt; omega
     have hne_q := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom q hq_lt_k
-    have hpsiOr_q : heuristicMhpsiFOr nba s x dec σs i hstd dflt q
-        = heuristicMhpsiF nba s x dec σs i hstd q hne_q :=
-      heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dflt q hne_q
-    have h_psi_lt : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
-        < (heuristicMhpsiF nba s x dec σs i hstd q hne_q).val :=
-      heuristicMhpsiF_pos_lt nba s x dec σs i hstd hk j q hj_lt_q hne_j hne_q hjk hq_lt_k
+    have hpsiOr_q : heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dflt q
+        = heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd q hne_q :=
+      heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd dflt q hne_q
+    have h_psi_lt : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j).val
+        < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd q hne_q).val :=
+      heuristicMergedRightChildFinalCompSlot_pos_lt nba s x dec σs i hstd hk j q hj_lt_q hne_j hne_q
+          hjk hq_lt_k
     have h_rk_q_lt_j : (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-        (heuristicMhpsiF nba s x dec σs i hstd q hne_q)
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd q hne_q)
         < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-            (heuristicMhpsiF nba s x dec σs i hstd j hne_j) := by
+            (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j) := by
       rw [heuristicFinalCompRankLtIff,
-        heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom q hne_q hq_lt_k,
-        heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom j hne_j hjk]
+        heuristicMergedRightChildFinalCompSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom q
+            hne_q hq_lt_k,
+        heuristicMergedRightChildFinalCompSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom j
+            hne_j hjk]
       exact hq_rk_lt
     have hmin : ∀ (k' : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity),
-        (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val < (k' : ℕ) →
-        (k' : ℕ) < (heuristicMhpsiF nba s x dec σs i hstd q hne_q).val →
+        (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j).val < (k' : ℕ) →
+        (k' : ℕ) < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd q hne_q).val →
         ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-          (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).val
+          (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j)).val
           ≤ ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank k').val := by
       intro k' hkj' hkq'
       by_contra hcon
       have hrk' : ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank k').val
           < ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-            (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).val := by omega
+            (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j)).val := by omega
       have hlt_dense : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get k').r
           < ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get
-            (heuristicMhpsiF nba s x dec σs i hstd j hne_j)).r :=
+            (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j)).r :=
         (heuristicFinalCompRankLtIff nba s x dec σs i).mp (Fin.lt_def.mpr hrk')
       rw [hmergedj] at hlt_dense
       have hme_k_lt : (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice σm
-          ⟨(k' : ℕ), hgtop k'⟩).r < s.mKFam (heuristicFamily nba) nba x dec := by
+          ⟨(k' : ℕ), hgtop k'⟩).r < s.dominantRankFam (heuristicFamily nba) nba x dec := by
         rw [← hget_me k']; omega
       obtain ⟨a, _ha_grp, ha_eq⟩ := mergedEntry_rank_mem σm ⟨(k' : ℕ), hgtop k'⟩
       have ha_lt_k : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[a]'a.isLt).r
@@ -1396,21 +1405,23 @@ lemma heuristicMhpsiFOr_parent [Fintype Q] (nba : NA.Buchi Q Symbol)
         have hk'_rank : ((s.mergedFam (heuristicFamily nba) nba x dec σs i).get k').r
             = ((s.comps i).rank m : ℕ) := by
           rw [hget_me k', ha_eq, hm_rk]
-        have hk'_eq_m : k' = heuristicMhpsiF nba s x dec σs i hstd m hne_m :=
-          heuristicMergedFam_get_inj nba s x dec σs i
-            (hk'_rank.trans
-              (heuristicMhpsiF_mergedEntry_rank nba s x dec σs i hstd hk kdom m hne_m hm_lt_k).symm)
+        have hk'_eq_m : k' = heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd m hne_m :=
+          heuristicMergedFam_get_inj nba s x dec σs i (hk'_rank.trans
+              (heuristicMergedRightChildFinalCompSlot_mergedEntry_rank nba s x dec σs i hstd hk kdom
+                  m hne_m hm_lt_k).symm)
         have h_j_lt_m : (j : ℕ) < (m : ℕ) := by
-          have hlt : (heuristicMhpsiF nba s x dec σs i hstd j hne_j).val
-              < (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val := by
+          have hlt : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd j hne_j).val
+              < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd m hne_m).val := by
             rw [← hk'_eq_m]; exact hkj'
-          exact heuristicMhpsiF_lt_of_val_lt nba s x dec σs i hstd hk j m hjk hm_lt_k
+          exact heuristicMergedRightChildFinalCompSlot_lt_of_val_lt nba s x dec σs i hstd hk j m hjk
+              hm_lt_k
             hne_j hne_m hlt
         have h_m_lt_q : (m : ℕ) < (q : ℕ) := by
-          have hlt : (heuristicMhpsiF nba s x dec σs i hstd m hne_m).val
-              < (heuristicMhpsiF nba s x dec σs i hstd q hne_q).val := by
+          have hlt : (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd m hne_m).val
+              < (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd q hne_q).val := by
             rw [← hk'_eq_m]; exact hkq'
-          exact heuristicMhpsiF_lt_of_val_lt nba s x dec σs i hstd hk m q hm_lt_k hq_lt_k
+          exact heuristicMergedRightChildFinalCompSlot_lt_of_val_lt nba s x dec σs i hstd hk m q
+              hm_lt_k hq_lt_k
             hne_m hne_q hlt
         have hle := RankTuple.parent_interval (c := (s.comps i).toRankTuple) hpar_eq
           h_j_lt_m h_m_lt_q

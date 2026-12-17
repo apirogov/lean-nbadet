@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RegimeGap
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.ParentProfileSeams
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RightChild
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.Slot
 
@@ -18,6 +18,6 @@ scale, split by topic:
 
 - `ProfileMonoReloc/RightChild`: right-child survivor positions and
   parent/root profile monotonicity;
-- `ProfileMonoReloc/RegimeGap`: generalized `gek` regime-gap facts;
+- `ProfileMonoReloc/ParentProfileSeams`: generalized parent-profile all-`≥k` and gap seams;
 - `ProfileMonoReloc/Slot`: slot equality/bundle and left-child profile seams.
 -/

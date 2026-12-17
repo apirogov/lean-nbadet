@@ -889,7 +889,7 @@ lemma events_corr_kindFamily {nba : NA.Buchi Q Symbol}
 
 /-- Executable and abstract dominating ranks agree for the kind-generic
 family. -/
-lemma mK_corr_kindFamily {nba : NA.Buchi Q Symbol}
+lemma dominantRank_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (δ : Q → Symbol → Finset Q) (s : FamStateE Q σ)
     (sAbs : RawState Q σ.toSetup) (F : Finset Q)
     (kinds : Fin σ.m → RuleKind) (x : Symbol)
@@ -897,10 +897,10 @@ lemma mK_corr_kindFamily {nba : NA.Buchi Q Symbol}
     (hstepPool : s.stepPool = sAbs.stepPool)
     (hevents : {r : ℕ | r ∈ s.events kinds δ F x} =
       sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec) :
-    s.mK kinds δ F x =
-      sAbs.mKFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
+    s.dominantRank kinds δ F x =
+      sAbs.dominantRankFam (kindFamily (Symbol := Symbol) σ kinds) nba x dec := by
   classical
-  unfold FamStateE.mK RawState.mKFam
+  unfold FamStateE.dominantRank RawState.dominantRankFam
   by_cases h : s.events kinds δ F x = []
   · have hset : ¬ (sAbs.eventsFam (kindFamily (Symbol := Symbol) σ kinds)
         nba x dec).Nonempty := by

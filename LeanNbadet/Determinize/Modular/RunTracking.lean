@@ -10,11 +10,11 @@ public import LeanNbadet.Determinize.Modular.Transition
 public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
-# The lineage framework
+# The run-tracking framework
 
 The general-`m` completeness analysis needs to know how a tuple's tracked set
-`Qt_i` evolves along the modular run, and that in the terminal tuple the
-rank-`0` set's lineage is carried.  This module develops that infrastructure:
+`Qt_i` evolves along the modular run, and that the terminal tuple carries the
+run tracking of the rank-`0` set.  This module develops that infrastructure:
 
 * `finalComp_Qt_eq` — the exact advance identity
   `Qt_i(n+1) = (setImage(Qt_i(n)) ∪ Wall) ∩ prt i`.
@@ -34,21 +34,21 @@ variable {Q Symbol : Type*}
 
 /-- **A non-empty relocated entry is not green:** if a non-empty entry of tuple
     `i`'s relocated pre-slice has rank `r`, then `r ∉ green_i`. -/
-lemma mPruneOf_not_green_of_nonempty_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+lemma pruneTuple_not_green_of_nonempty_entry (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [Fintype Q] (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) (e : PreEntry Q) (he : e ∈ ((mReloc nba s x).comps i).toPreSlice)
     (hne : e.s.Nonempty) {r : ℕ} (hr : e.r = r) :
-    r ∉ (mPruneOf nba s x dec i).green :=
+    r ∉ (pruneTuple nba s x dec i).green :=
   not_green_of_nonempty_entry _ e he hne (toPreSlice_ranks_nodup _) hr
 
 /-- **A non-empty right child is not green:** if the rank-`r` right child of
     tuple `i`'s component (at the step symbol `x`) has a state in `prt i`, then
     `r ∉ green_i` (the modular `k_not_green_of_rightChild_nonempty`). -/
-lemma mPruneOf_not_green_of_rightChild_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+lemma pruneTuple_not_green_of_rightChild_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [Fintype Q] (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) (j : Fin (s.comps i).arity) {q : Q}
     (hq : q ∈ MComponent.rightChild nba (s.comps i) j x) (hqprt : q ∈ σ.prt i) :
-    ((s.comps i).rank j : ℕ) ∉ (mPruneOf nba s x dec i).green := by
+    ((s.comps i).rank j : ℕ) ∉ (pruneTuple nba s x dec i).green := by
   set p : Fin ((s.comps i).arity * 2) := finProdFinEquiv (j, (⟨1, by omega⟩ : Fin 2)) with hp
   have hsplit : (s.comps i).stepSplit p = (j, (⟨1, by omega⟩ : Fin 2)) := by
     rw [hp, MComponent.stepSplit, Equiv.symm_apply_apply]
@@ -68,29 +68,29 @@ lemma mPruneOf_not_green_of_rightChild_nonempty (nba : NA.Buchi Q Symbol) (σ : 
     refine List.mem_ofFn.mpr ⟨Fin.castSucc p, ?_⟩
     rw [hset, hrank]
   have hne : (MComponent.rightChild nba (s.comps i) j x ∩ σ.prt i).Nonempty := ⟨q, hq, hqprt⟩
-  exact mPruneOf_not_green_of_nonempty_entry nba σ s x dec i _ hmem hne rfl
+  exact pruneTuple_not_green_of_nonempty_entry nba σ s x dec i _ hmem hne rfl
 
 /-! ## The rank-`r` slot (modular `kSlot`) -/
 
 /-- The position of the rank-`r` entry in the pruned slice of tuple `i'` at
     step `t` (the modular analogue of `kSlot`). -/
-noncomputable def mSlot (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+noncomputable def rankSlot (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ)
-    (hr : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
+    (hr : r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
       (·.r)) :
-    Fin ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.length) :=
+    Fin ((pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.length) :=
   ⟨Classical.choose (List.mem_iff_getElem.mp hr),
     by simpa [List.length_map] using (Classical.choose_spec (List.mem_iff_getElem.mp hr)).1⟩
 
 /-- The slot's rank is `r`. -/
-lemma mSlot_spec (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma rankSlot_spec (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ)
-    (hr : r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
+    (hr : r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
       (·.r)) :
-    ((mPruneOf nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get
-      (mSlot nba σ σs dec w t i' r hr)).r = r := by
+    ((pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get
+      (rankSlot nba σ σs dec w t i' r hr)).r = r := by
   have h := (Classical.choose_spec (List.mem_iff_getElem.mp hr)).2
   rw [List.getElem_map] at h
   rw [List.get_eq_getElem]

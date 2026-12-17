@@ -21,7 +21,7 @@ case-split argument:
 * if a plugin family tracks the run in its responsible tuple, the run
   eventually stays inside that tuple's tracked set.
 
-The per-tuple terminal-regime correctness arguments can then be applied from
+The per-tuple terminal-condition correctness arguments can then be applied from
 that point on, uniformly for standard, breakpoint, deterministic and ranked
 buffer tuples.
 -/

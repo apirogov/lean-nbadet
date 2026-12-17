@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 
-/-! # `TailComplete → accepting NBA run` (modular, via checkpoint König) -/
+/-! # Run transfer: `CompletenessCondition` → accepting NBA run (modular, via checkpoint König) -/
 
 @[expose] public section
 
@@ -48,18 +48,18 @@ private lemma natFind_eq_iff_of_monotone {ts : ℕ → ℕ}
         have hsp := Nat.find_spec (hunbdd n)
         omega
 
-theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+theorem completenessCondition_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (i : Fin σ.m) (j r : ℕ) (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
+    (i : Fin σ.m) (j r : ℕ) (hT : CompletenessCondition nba σ (ambientDec Q) σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := mRegime_of_TailComplete nba σ σs w i j r hT
+  obtain ⟨t0, hreg⟩ := mRunStabilization_of_CompletenessCondition nba σ σs w i j r hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega
   have hkAt : ∀ (t : ℕ), t0 ≤ t →
-      ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
-        (((mState nba σ σs w t).comps i).rank p).val = r :=
+      ∃ p : Fin ((runMacroState nba σ σs w t).comps i).arity,
+        (((runMacroState nba σ σs w t).comps i).rank p).val = r :=
     fun t ht => (hreg.1 t ht).2.2.2.2.2.1
   let ckLen : (t : ℕ) → 0 < t → t0 ≤ t → ℕ :=
     fun t ht0 ht => (mGoodpieces nba σ σs w i hreg ht0 ht (hkAt t ht)).choose
@@ -115,7 +115,7 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
     · rw [hG0]; exact hne
     · rw [hGsucc jj']
       exact mGoodSet_nonempty nba σ σs (ambientDec Q) w (ts jj') i r _
-        (fun jj2 => mState_comps_sets_nonempty nba σ σs w i (ts jj') (ts_pos jj') jj2)
+        (fun jj2 => runMacroState_comps_sets_nonempty nba σ σs w i (ts jj') (ts_pos jj') jj2)
   have : Finite Q := Finite.of_fintype Q
   have hSfin : ∀ jj, (G jj).Finite := fun jj => (G jj).toFinite
   have hR : ∀ jj q', q' ∈ G (jj + 1) → ∃ p ∈ G jj, RR jj p q' := by

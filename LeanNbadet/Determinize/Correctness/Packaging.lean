@@ -59,11 +59,11 @@ lemma dpRun_corr [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (hc0 : ComponentCorr ms0.comp (componentOfE startSlice hstart))
     (w : Cslib.ωSequence Symbol) :
     ∀ n,
-      ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+      ((macroStateSequence nba (identityMergeStrategy Q) ms0 w
         (htrans_of_total nba htotal w)) n).poolSize
         = ((determinizeE nba startSlice hstart).run' w n).val.length
       ∧ ComponentCorr
-          ((macroStateSeqσ nba (identityMergeStrategy Q) ms0 w
+          ((macroStateSequence nba (identityMergeStrategy Q) ms0 w
             (htrans_of_total nba htotal w)) n).comp
           (componentOfE ((determinizeE nba startSlice hstart).run' w n).val
             ((determinizeE nba startSlice hstart).run' w n).property) := by
@@ -99,7 +99,7 @@ theorem determinizeE_run_length_le [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q
     simp only [startSlice, List.length_cons, List.length_nil]
     omega
   · rw [← (hcorr (m + 1)).1]
-    rw [← macroStateSeqσ_poolSize_eq_arity nba (identityMergeStrategy Q)
+    rw [← macroStateSequence_poolSize_eq_arity nba (identityMergeStrategy Q)
       (initialMacroState nba hne) w (htrans_of_total nba htotal w) (m + 1) (by omega)]
     exact Component.arity_le_card _
 
@@ -234,7 +234,7 @@ lemma run_sliceValid [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     (initialMacroState_corr nba hne) w n).2
   constructor
   · intro i
-    have h1 := ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+    have h1 := ((macroStateSequence nba (identityMergeStrategy Q) (initialMacroState nba hne)
       w (htrans_of_total nba htotal w)) n).comp.nonempty
       (⟨i.val, by rw [hc.arity_eq]; exact i.isLt⟩ : Fin _)
     have h2 := hc.sets_eq i.val (by rw [hc.arity_eq]; exact i.isLt) i.isLt
@@ -242,7 +242,7 @@ lemma run_sliceValid [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbol)
     exact Finset.coe_nonempty.mp h1
   · refine List.pairwise_iff_getElem.mpr ?_
     intro i j hi hj hij
-    have h1 := ((macroStateSeqσ nba (identityMergeStrategy Q) (initialMacroState nba hne)
+    have h1 := ((macroStateSequence nba (identityMergeStrategy Q) (initialMacroState nba hne)
       w (htrans_of_total nba htotal w)) n).comp.disjoint
       (⟨i, by rw [hc.arity_eq]; exact hi⟩ : Fin _)
       (⟨j, by rw [hc.arity_eq]; exact hj⟩ : Fin _) (by

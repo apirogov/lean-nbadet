@@ -9,7 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
 
 /-!
-# Deterministic transfer: final regime and language theorem
+# Deterministic transfer: final run stabilization and language theorem
 
 The deterministic accepting-run transfer, the unconditional completeness
 analysis, and the final family language theorem.
@@ -21,15 +21,15 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-/-- **Deterministic transfer from a rank regime.**  Green witnesses in the
+/-- **Deterministic transfer from run stabilization.**  Green witnesses in the
 rank carrier yield an accepting tracked run by finite-set pigeonhole and König's
 lemma; a reachable prefix extends it to an accepting NBA run. -/
-theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicDetAcceptsOfRunStabilization [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) {r : ℕ}
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hreg : ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i)
+    (hreg : ∃ t0, ∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w r n i)
     (hgreen : ∃ᶠ n in atTop,
       r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
         ((heuristicRun nba dec σs w n).pruneCompFam
@@ -37,7 +37,7 @@ theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
     ωAcceptor.Accepts nba w := by
   classical
   obtain ⟨t0, hreg⟩ := hreg
-  have hreg' : ∀ n ≥ t0 + 1, heuristicRegimeStep nba dec σs w r n i :=
+  have hreg' : ∀ n ≥ t0 + 1, heuristicRunStabilizationStep nba dec σs w r n i :=
     fun n hn => hreg n (by omega)
   have hsubset := heuristicDetCompRankSetSubsetIterImageSeq nba dec σs w (t0 + 1) r i
     hdet hreg'
@@ -115,7 +115,7 @@ lemma heuristicFinalCompExistsRankShiftOfSlice [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m) {r : ℕ}
     (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
-    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hk_le : r ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kSlot : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length))
     (hslot : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = r)) :
     ∃ p : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).arity,
@@ -123,7 +123,7 @@ lemma heuristicFinalCompExistsRankShiftOfSlice [Fintype Q]
         rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r := by
   classical
   let σm := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   let g : Fin (σm.grpMax + 1) :=
     ⟨σm.grp kSlot, Nat.lt_succ_of_le (σm.grp_le_grpMax kSlot)⟩
@@ -199,7 +199,7 @@ lemma heuristicFrozenCountLtOfNormalizedRank [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {r : ℕ}
     (hr : r ∈ s.allRanksFam (heuristicFamily nba) nba xstep dec σs)
     (hKr : rankShift (s.allRanksFam (heuristicFamily nba) nba xstep dec σs) r < r)
-    (hK' : r ≤ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).mKFam
+    (hK' : r ≤ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).dominantRankFam
       (heuristicFamily nba) nba xnext dec)
     (hnotEv' : ∀ v : ℕ, v < r →
       v ∉ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).eventsFam
@@ -231,13 +231,13 @@ lemma heuristicRankMemAllRanksOfSlice [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m) {r : ℕ}
     (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
-    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hk_le : r ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kSlot : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length))
     (hslot : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = r)) :
     r ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
   classical
   let σm := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   let g : Fin (σm.grpMax + 1) :=
     ⟨σm.grp kSlot, Nat.lt_succ_of_le (σm.grp_le_grpMax kSlot)⟩
@@ -256,18 +256,18 @@ lemma heuristicRankMemAllRanksOfSlice [Fintype Q]
   rwa [hmr, hge, hmerged] at hmem
 
 
-/-- **Deterministic regime, including fresh green ranks.**  Once the frozen
+/-- **Deterministic run stabilization, including fresh green ranks.**  Once the frozen
 rank count is stable, a green rank cannot normalize below itself: that would
 strictly increase the count.  The green successor therefore carries the old
-rank and starts the regime. -/
-theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
+rank and starts run stabilization. -/
+theorem heuristicDetRunStabilizationOfCompletenessConditionFam [Fintype Q]
     (nba : NA.Buchi Q Symbol)
         [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (i : Fin (extSetup nba).m) (j r : ℕ)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
-    ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i := by
+    (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
+    ∃ t0, ∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w r n i := by
   classical
   have hprio : ∀ᶠ n in atTop,
       2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
@@ -280,15 +280,15 @@ theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
         (heuristicFamily nba) nba (w n) dec i).red :=
     hT.2.1.mono (fun n hn => by simpa only [heuristicSignalRedEq nba i, heuristicRun] using hn)
   obtain ⟨T, hT'⟩ := Filter.eventually_atTop.mp (hprio.and hredEv)
-  have hmin : ∀ n ≥ T, r ≤ (heuristicRun nba dec σs w n).mKFam
+  have hmin : ∀ n ≥ T, r ≤ (heuristicRun nba dec σs w n).dominantRankFam
       (heuristicFamily nba) nba (w n) dec := by
     intro n hn
-    exact le_mKFam_of_prioFamFaithful_ge nba _ _ _ (hT' n hn).1
+    exact le_dominantRankFam_of_prioFamFaithful_ge nba _ _ _ (hT' n hn).1
   have hnotEv : ∀ n ≥ T, ∀ v : ℕ, v < r →
       v ∉ (heuristicRun nba dec σs w n).eventsFam
         (heuristicFamily nba) nba (w n) dec := by
     intro n hn v hv hmem
-    have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
+    have hle := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
     have hge := hmin n hn
     omega
   obtain ⟨M, hM⟩ := heuristicFrozenCountStabilizes nba dec σs w T hmin hnotEv
@@ -323,7 +323,7 @@ theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
     have hKlt : rankShift ((heuristicRun nba dec σs w n).allRanksFam
         (heuristicFamily nba) nba (w n) dec σs) r < r := by omega
     have hnext : r ≤ ((heuristicRun nba dec σs w n).finalStepFam
-        (heuristicFamily nba) nba (w n) dec σs).mKFam
+        (heuristicFamily nba) nba (w n) dec σs).dominantRankFam
         (heuristicFamily nba) nba (w (n + 1)) dec := by
       rw [← heuristicRun_succ]
       exact hmin (n + 1) (by omega)
@@ -345,21 +345,21 @@ theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
       (((heuristicRun nba dec σs w (n + 1)).comps i).rank p).val = r := by
     rw [heuristicRun_succ]
     exact hex
-  exact ⟨n + 1, heuristicRegimeFromExists nba dec σs w i r (n + 1)
+  exact ⟨n + 1, heuristicRunStabilizationFromExists nba dec σs w i r (n + 1)
     (fun m hm => hT' m (by omega)) hex'⟩
 
 
 /-- **Deterministic completeness transfer.** -/
-theorem heuristicDetTailCompleteTransferFam [Fintype Q]
+theorem heuristicDetCompletenessConditionTransferFam [Fintype Q]
     (nba : NA.Buchi Q Symbol)
         [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (i : Fin (extSetup nba).m) (j r : ℕ)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
+    (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
     ωAcceptor.Accepts nba w := by
-  have hreg := heuristicDetRegimeOfTailCompleteFam nba dec σs w i j r hdet hT
-  exact heuristicDetAcceptsOfRegime nba dec σs w i hdet hreg hT.2.2.1
+  have hreg := heuristicDetRunStabilizationOfCompletenessConditionFam nba dec σs w i j r hdet hT
+  exact heuristicDetAcceptsOfRunStabilization nba dec σs w i hdet hreg hT.2.2.1
 
 
 /-- A red signal in one tuple excludes the green signal of the same rank in
@@ -426,11 +426,11 @@ theorem heuristicZeroRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicFamily nba) nba (w n) dec := by
       rw [RawState.eventsFam_eq, Set.mem_union]
       exact Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩)
-    have hmk0 : (heuristicRun nba dec σs w n).mKFam
+    have hmk0 : (heuristicRun nba dec σs w n).dominantRankFam
         (heuristicFamily nba) nba (w n) dec = 0 := by
-      have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hev
+      have hle := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hev
       omega
-    have hng : (heuristicRun nba dec σs w n).mKFam
+    have hng : (heuristicRun nba dec σs w n).dominantRankFam
         (heuristicFamily nba) nba (w n) dec ∉
         (heuristicRun nba dec σs w n).greenFam
           (heuristicFamily nba) nba (w n) dec := by
@@ -444,9 +444,9 @@ theorem heuristicZeroRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 
 /-- **Unconditional completeness analysis:** DPA acceptance yields a family
-`TailCompleteFam` witness, with rank-zero red finiteness proved directly from
+`CompletenessConditionFam` witness, with rank-zero red finiteness proved directly from
 red/green disjointness. -/
-theorem heuristicTailCompleteOfAcceptsUnconditional [Fintype Q]
+theorem heuristicCompletenessConditionOfAcceptsUnconditional [Fintype Q]
     (nba : NA.Buchi Q Symbol)
         [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
@@ -454,7 +454,7 @@ theorem heuristicTailCompleteOfAcceptsUnconditional [Fintype Q]
     (hacc : ωAcceptor.Accepts
       (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w) :
     ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
-      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r := by
+      CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r := by
   classical
   have hno2 : ∀ p < 2, ¬ ∃ᶠ n in atTop,
       (heuristicRun nba dec σs w n).prioFamFaithful
@@ -481,7 +481,7 @@ theorem heuristicTailCompleteOfAcceptsUnconditional [Fintype Q]
     apply hemin p (by omega)
     exact hf.mono (fun n hn => by
       simpa only [pluginDPAFamFaithfulWithDec_prioSeq, heuristicRun] using hn)
-  exact heuristicTailCompleteOfAccepts nba dec σs w hne htotal hacc
+  exact heuristicCompletenessConditionOfAccepts nba dec σs w hne htotal hacc
     (fun i _ => heuristicZeroRedFinOfNoSmaller nba dec σs w i hno2)
 
 
@@ -502,15 +502,15 @@ theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     obtain ⟨u, ⟨hstart, hrun⟩, hinf⟩ := hacc
     exact heuristicSoundAnalysisAll nba analysis dec σs w hstart hrun hinf
   · intro hacc
-    exact heuristicTailCompleteOfAcceptsUnconditional nba dec σs w hne htotal hacc
+    exact heuristicCompletenessConditionOfAcceptsUnconditional nba dec σs w hne htotal hacc
   · intro i j r hT
-    exact (analysis i).tailComplete dec σs w j r hne htotal hT
+    exact (analysis i).completenessCondition dec σs w j r hne htotal hT
 
 /-! ## Concrete obligation instances for the three thesis rules
 
 The following private lemmas discharge the structural obligations of
 `RuleObligations` from the closed three-rule dispatch.  They are the only place
-that mentions rule identities; the generic engine above never does. -/
+that mentions rule identities; the generic analysis above never does. -/
 
 private lemma ruleOb_step_Qt_of_cases (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (p : PluginFamily Q Symbol σ) (h : AdmissibleRuleCases nba σ p) (i : Fin σ.m) :
@@ -987,17 +987,17 @@ theorem ruleAnalysisOfCases (nba : NA.Buchi Q Symbol)
         dec σs w i N (Or.inr hstd) hstart hrun hprt
       exact ⟨N + 1, heuristicSoundAnalysisOfStandard (heuristicData := hdata) nba
         dec σs w i (N + 1) hstart hrun hinf (fun n hn => hprt n (by omega)) hstd htrack⟩
-    · exact ⟨N + 1, heuristicDetTailSoundFamOfSettles (heuristicData := hdata) nba
+    · exact ⟨N + 1, heuristicDetSoundnessConditionFamOfSettles (heuristicData := hdata) nba
         dec σs w i N hdet hstart hrun hinf hprt⟩
-    · exact heuristicBreakpointTailSoundFamOfSettlesAcc (heuristicData := hdata) nba
+    · exact heuristicBreakpointSoundnessConditionFamOfSettlesAcc (heuristicData := hdata) nba
         dec σs w i N hbrk hacc hstart hrun hinf hprt
   · intro _ dec σs w j r hne htotal hT
     rcases hrules.ruleCases i with hstd | ⟨hdet, _⟩ | ⟨hbrk, hacc⟩
-    · exact heuristicTailCompleteTransferFam (heuristicData := hdata) nba dec σs w
+    · exact heuristicCompletenessConditionTransferFam (heuristicData := hdata) nba dec σs w
         hne i hstd j r hT
-    · exact heuristicDetTailCompleteTransferFam (heuristicData := hdata) nba dec σs w
+    · exact heuristicDetCompletenessConditionTransferFam (heuristicData := hdata) nba dec σs w
         i j r hdet hT
-    · exact heuristicBreakpointTailCompleteTransferFam (heuristicData := hdata) nba
+    · exact heuristicBreakpointCompletenessConditionTransferFam (heuristicData := hdata) nba
         dec σs w i j r hbrk hacc htotal hT
 
 /-- Store facts of a background-store family from the obligations. -/

@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Modular.PluginFamily
 /-!
 # Generic analysis contracts
 
-The family-level `TailSoundFam`/`TailCompleteFam` interfaces consumed by the
+The family-level `SoundnessConditionFam`/`CompletenessConditionFam` interfaces consumed by the
 generic soundness/completeness assembly. Kept below the composition proof so
 analysis layers share one contract.
 -/
@@ -24,9 +24,9 @@ open Set Cslib Automata Filter
 
 variable {Q Symbol : Type*}
 
-/-- Family-level soundness regime for tuple `i` from time `N`: an accepting
+/-- Family-level soundness condition for tuple `i` from time `N`: an accepting
     run is tracked from `N`, and eventually the minimal event rank is green. -/
-def TailSoundFam [Fintype Q] (p : PluginFamily Q Symbol σ)
+def SoundnessConditionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ) : Prop :=
   (∃ u : ℕ → Q,
@@ -38,20 +38,20 @@ def TailSoundFam [Fintype Q] (p : PluginFamily Q Symbol σ)
   ∧ ∃ k : ℕ,
       (∀ᶠ n in Filter.atTop,
         k ≤ (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec) ∧
       (∃ᶠ n in Filter.atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k) ∧
       (∀ᶠ n in Filter.atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k →
           k ∈ (RawState.runFam p nba dec σs
             (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec)
 
-/-- Family-level completeness regime for tuple `i`: the globally tracked set is
+/-- Family-level completeness condition for tuple `i`: the globally tracked set is
     nonempty from `j`, rank `r` is eventually green and not red there, and the
     faithful priority `2*(r+1)` is minimal infinitely often. -/
-def TailCompleteFam [Fintype Q] (p : PluginFamily Q Symbol σ)
+def CompletenessConditionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m)
     (j r : ℕ) : Prop :=

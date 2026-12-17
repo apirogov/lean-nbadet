@@ -86,15 +86,15 @@ lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
       (∀ᶠ n in Filter.atTop,
         k ≤ (RawState.runFam (heuristicFamily nba) nba dec σs
           (RawState.initFam (heuristicFamily nba).store nba
-            (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec) ∧
+            (extSetup nba)) w n).dominantRankFam (heuristicFamily nba) nba (w n) dec) ∧
       (∃ᶠ n in Filter.atTop,
         (RawState.runFam (heuristicFamily nba) nba dec σs
           (RawState.initFam (heuristicFamily nba).store nba
-            (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k) :=
+            (extSetup nba)) w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k) :=
   existsMKFamEventOfObligations nba (hobl nba) dec σs w
 
-/-- **Terminal-regime reduction for the heuristic family.** -/
-lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **Terminal-transfer reduction for the heuristic family.** -/
+lemma heuristicSoundnessConditionFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -107,20 +107,20 @@ lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hdom : ∀ᶠ n in Filter.atTop,
       k ≤ (RawState.runFam (heuristicFamily nba) nba dec σs
         (RawState.initFam (heuristicFamily nba).store nba
-          (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec)
+          (extSetup nba)) w n).dominantRankFam (heuristicFamily nba) nba (w n) dec)
     (hhits : ∃ᶠ n in Filter.atTop,
       (RawState.runFam (heuristicFamily nba) nba dec σs
         (RawState.initFam (heuristicFamily nba).store nba
-          (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k)
+          (extSetup nba)) w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k)
     (hgreen : ∀ᶠ n in Filter.atTop,
       (RawState.runFam (heuristicFamily nba) nba dec σs
         (RawState.initFam (heuristicFamily nba).store nba
-          (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+          (extSetup nba)) w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k →
       k ∈ (RawState.runFam (heuristicFamily nba) nba dec σs
         (RawState.initFam (heuristicFamily nba).store nba
           (extSetup nba)) w n).greenFam (heuristicFamily nba) nba (w n) dec) :
-    TailSoundFam (heuristicFamily nba) nba dec σs w i N :=
-  tailSoundFamOfEventGreen (heuristicFamily nba) nba dec σs w i N hstart hrun hinf
+    SoundnessConditionFam (heuristicFamily nba) nba dec σs w i N :=
+  soundnessConditionFamOfEventGreen (heuristicFamily nba) nba dec σs w i N hstart hrun hinf
     htrack k hdom hhits hgreen
 
 lemma heuristicRelocCompQtOfMemCompOfMemPrt (nba : NA.Buchi Q Symbol)
@@ -713,8 +713,8 @@ lemma detMergedLeOfPrunedOfFamily [Fintype Q] (p : PluginFamily Q Symbol σ)
   have hm : 0 < pr.length := List.length_pos_of_mem he
   obtain ⟨l, hl, hle⟩ := List.mem_iff_getElem.mp he
   let lf : Fin pr.length := ⟨l, hl⟩
-  let σm : MergeSpec pr (s.mKFam (p) nba x dec) :=
-    σs.choose pr (s.mKFam (p) nba x dec)
+  let σm : MergeSpec pr (s.dominantRankFam (p) nba x dec) :=
+    σs.choose pr (s.dominantRankFam (p) nba x dec)
       (s.greenFam (p) nba x dec) hm
   let slot : Fin (σm.grpMax + 1) := ⟨σm.grp lf, mergeSlotOf_lt_grpMax σm lf⟩
   have hmsEq : s.mergedFam (p) nba x dec σs i

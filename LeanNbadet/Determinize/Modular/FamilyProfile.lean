@@ -6,16 +6,16 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.FamilySettling
 public import LeanNbadet.Determinize.Modular.AnalysisDefs
 public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 
 /-!
-# Family-level terminal-regime interface
+# Family-level terminal-transfer interface
 
-This file lifts the modular terminal-regime predicates (`TailSound`,
-`TailComplete`) from the base macro-state construction to arbitrary
+This file lifts the modular terminal-transfer predicates (`SoundnessCondition`,
+`CompletenessCondition`) from the base macro-state construction to arbitrary
 `PluginFamily` instances.  The generic completion theorem takes the per-tuple
 soundness/completeness analysis and transfer obligations as hypotheses; the
 tuple-type case split (standard / breakpoint / deterministic / ranked buffer)
@@ -37,15 +37,15 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (hSoundAnalysis : ωAcceptor.Accepts nba w →
-      ∃ i : Fin σ.m, ∃ N : ℕ, TailSoundFam p nba dec σs w i N)
+      ∃ i : Fin σ.m, ∃ N : ℕ, SoundnessConditionFam p nba dec σs w i N)
     (hSoundTransfer : ∀ (i : Fin σ.m) (N : ℕ),
-      TailSoundFam p nba dec σs w i N →
+      SoundnessConditionFam p nba dec σs w i N →
         ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w)
     (hCompleteAnalysis : ωAcceptor.Accepts
         (pluginDPAFamFaithfulWithDec p nba dec σs) w →
-      ∃ (i : Fin σ.m) (j r : ℕ), TailCompleteFam p nba dec σs w i j r)
+      ∃ (i : Fin σ.m) (j r : ℕ), CompletenessConditionFam p nba dec σs w i j r)
     (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
-      TailCompleteFam p nba dec σs w i j r → ωAcceptor.Accepts nba w) :
+      CompletenessConditionFam p nba dec σs w i j r → ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
   constructor
@@ -56,11 +56,11 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
     obtain ⟨i, N, hS⟩ := hSoundAnalysis hacc
     exact hSoundTransfer i N hS
 
-lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
+lemma pluginDPAFam_accepts_of_soundnessConditionFam [Fintype Q]
     (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ)
-    (h : TailSoundFam p nba dec σs w i N) :
+    (h : SoundnessConditionFam p nba dec σs w i N) :
     ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w := by
   obtain ⟨_hRun, k, hdom, hhits, hgreen⟩ := h
   have hfreq : ∃ᶠ n in atTop,
@@ -85,14 +85,14 @@ lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
   have hgreenn := hNg n hNgn
   rw [pluginDPAFamFaithfulWithDec_prioSeq] at hqn
   by_cases hg : (RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
+      (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec
         ∈ (RawState.runFam p nba dec σs
           (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec
   · simp [RawState.prioFamFaithful, hg] at hqn
     omega
   · simp [RawState.prioFamFaithful, hg] at hqn
     by_cases hmk : (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k
+        (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k
     · have hkg := hgreenn hmk
       rw [← hmk] at hkg
       exact hg hkg

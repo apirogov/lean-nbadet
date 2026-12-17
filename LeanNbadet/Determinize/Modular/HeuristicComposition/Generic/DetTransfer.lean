@@ -13,6 +13,6 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTra
 # Generic deterministic-tuple transfer
 
 Public aggregator for `DetTransfer/Core.lean` (rank bounds, nonemptiness,
-right-core) and `DetTransfer/Transfer.lean` (final regime, completeness, and
+right-core) and `DetTransfer/Transfer.lean` (final run stabilization, completeness, and
 the family language theorem).
 -/

@@ -7,17 +7,17 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.DirectProof
-public import LeanNbadet.Determinize.Modular.EngineFrom
-public import LeanNbadet.Determinize.Modular.ProfileFrom
+public import LeanNbadet.Determinize.Modular.RunAnalysisConstruction
+public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
-public import LeanNbadet.Determinize.Modular.TailTransfer
+public import LeanNbadet.Determinize.Modular.RunTransfer
 
 /-!
 # Language equivalence from a tracked accepting run
 
-The arbitrary-start engine in `EngineFrom` discharges the soundness and zero-red
-analysis; this file instantiates it at `mInit` and isolates the remaining
-eventual activity and tracking premises.
+The arbitrary-start analysis construction in `RunAnalysisConstruction`
+discharges the soundness and zero-red analysis; this file instantiates it at
+`mInit` and isolates the remaining eventual activity and tracking premises.
 -/
 
 @[expose] public section
@@ -74,19 +74,19 @@ lemma mRed_hits_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (N k : ℕ)
     (h : ∀ᶠ n in Filter.atTop,
-      mK nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
+      dominantRank nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
         (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec = k →
       k ∉ mRed nba (mRun nba σs dec (mRun nba σs dec (mInit nba σ) w N)
         (ωSequence.drop N w) n) ((ωSequence.drop N w) n) dec) :
     ∀ᶠ n in Filter.atTop,
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
       k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
   let p : ℕ → Prop := fun n =>
-    mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+    dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
     k ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
   have hshift : ∀ᶠ n in Filter.atTop, p (n + N) := by
     filter_upwards [h] with n hn
-    simpa only [p, Nat.add_comm, mK_shift, mRed_shift] using hn
+    simpa only [p, Nat.add_comm, dominantRank_shift, mRed_shift] using hn
   have hpre : ∀ᶠ n in Filter.atTop, p (n + N) := hshift
   simpa only [p] using (eventually_add_iff p N).mp hpre
 

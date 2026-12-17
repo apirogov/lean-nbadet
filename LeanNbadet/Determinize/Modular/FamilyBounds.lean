@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.FamilySettling
 public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 public import LeanNbadet.Determinize.Modular.AnalysisDefs
@@ -160,23 +160,23 @@ lemma finalStepFam_stepPool_le [Fintype Q]
     ≤ 2 * (σ.m * Fintype.card Q)
   omega
 
-/-- A bounded family `mKFam` sequence has a smallest infinitely-often value. -/
-lemma exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
+/-- A bounded family `dominantRankFam` sequence has a smallest infinitely-often value. -/
+lemma exists_dominantRankFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (B : ℕ)
     (hB : ∀ n, (RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec < B) :
+      (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec < B) :
     ∃ k : ℕ, k < B ∧
       (∀ᶠ n in Filter.atTop,
         k ≤ (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec) ∧
       (∃ᶠ n in Filter.atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) := by
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k) := by
   obtain ⟨k, hdom, hhits⟩ :=
     LeanNbadet.Determinize.Soundness.exists_smallest_io_of_bounded
       (fun n => (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) B hB
+        (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec) B hB
   refine ⟨k, ?_, (Filter.eventually_atTop).2 hdom, (Filter.frequently_atTop).2 hhits⟩
   obtain ⟨N, hN⟩ := hdom
   exact lt_of_le_of_lt (hN N le_rfl) (hB N)
@@ -208,13 +208,13 @@ def SignalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
     r < s.stepPool + σ.m
 
 /-- The dominating rank is bounded by the next pool plus the tuple count. -/
-lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
+lemma dominantRankFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (h : SignalsBounded p nba) :
-    s.mKFam p nba x dec ≤ s.stepPool + σ.m + 1 := by
+    s.dominantRankFam p nba x dec ≤ s.stepPool + σ.m + 1 := by
   classical
-  unfold RawState.mKFam
+  unfold RawState.dominantRankFam
   split
   · rename_i hne
     have hmem := Nat.sInf_mem hne
@@ -231,32 +231,32 @@ lemma mKFam_le_of_signalsBounded [Fintype Q] (p : PluginFamily Q Symbol σ)
 
 /-- The run-level dominating rank is bounded when the family signals are
     bounded. -/
-lemma runFam_mKFam_le [Fintype Q] (p : PluginFamily Q Symbol σ)
+lemma runFam_dominantRankFam_le [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (h : SignalsBounded p nba) (n : ℕ) :
     (RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
+      (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec
         ≤ 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 1 := by
-  exact (mKFam_le_of_signalsBounded p nba _ (w n) dec h).trans (by
+  exact (dominantRankFam_le_of_signalsBounded p nba _ (w n) dec h).trans (by
     have hstep := runFam_stepPool_le p nba dec σs w n
     omega)
 
 /-- Existence of the minimal infinitely-often family event under a bounded
     signal family. -/
-lemma runFam_exists_mKFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
+lemma runFam_exists_dominantRankFam_event [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (h : SignalsBounded p nba) :
     ∃ k : ℕ, k < 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 2 ∧
       (∀ᶠ n in Filter.atTop,
         k ≤ (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec) ∧
       (∃ᶠ n in Filter.atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) :=
-  exists_mKFam_event p nba dec σs w _
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k) :=
+  exists_dominantRankFam_event p nba dec σs w _
     (fun n => by
-      have hle := runFam_mKFam_le p nba dec σs w h n
+      have hle := runFam_dominantRankFam_le p nba dec σs w h n
       omega)
 
 /-- Every green rank of a prune result comes from an input pre-slice rank. -/

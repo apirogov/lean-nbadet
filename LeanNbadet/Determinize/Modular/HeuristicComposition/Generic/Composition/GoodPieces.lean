@@ -58,7 +58,7 @@ lemma heuristicRightCoreOfSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hnred : k ∉ ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).red)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
@@ -119,10 +119,10 @@ lemma heuristicRightCoreOfSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
       heuristicSlot_spec nba dec σs w t i k (by simpa only [s, x] using hk_mem)
   have hpos : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) hkSl_lt
-  have hk_le' : k ≤ s.mKFam (heuristicFamily nba) nba x dec := by
+  have hk_le' : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec := by
     simpa only [s, x] using hk_le
   let sp := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hpos
   have core : ∀ (pE : ℕ) (hpE : pE < ps.length), a < pE →
       q ∈ (ps[pE]'hpE).s →
@@ -219,7 +219,7 @@ theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (_hk_pool : k ≤ (heuristicRun nba dec σs w t).poolSize)
     (_hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w t).eventsFam
       (heuristicFamily nba) nba (w t) dec)
@@ -317,7 +317,7 @@ theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hk_pool : k ≤ (heuristicRun nba dec σs w t).poolSize)
     (hno : ∀ v < k, v ∉ (heuristicRun nba dec σs w t).eventsFam
       (heuristicFamily nba) nba (w t) dec)
@@ -330,7 +330,7 @@ theorem heuristicGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hk_t1 : ∃ p : Fin ((heuristicRun nba dec σs w (t + 1)).comps i).arity,
       (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k)
     (hreg1 : ∀ n ≥ t + 1,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+      k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
       ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
       ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
           (heuristicFamily nba) nba (w n) dec)
@@ -440,12 +440,12 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hreg : heuristicRegime nba dec σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
+    (hreg : heuristicRunStabilization nba dec σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
     (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
     (hS : ∀ (p : ℕ → ℕ),
       p 0 ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) →
-      (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < p 0) →
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l → l < p 0) →
       ¬ heuristicUnmarkedRun nba dec σs w t S i p)
     {q : Q}
     (hq : q ∈ heuristicGoodSet nba dec σs w (t + S) i k
@@ -469,7 +469,7 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
     obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hklt⟩ := hreg.1 (t + r) (by omega)
     have hk_t1 := hkAt (r + 1)
     have hreg1 : ∀ n ≥ (t + r) + 1,
-        k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+        k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
         ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
         ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
             (heuristicFamily nba) nba (w n) dec)
@@ -485,7 +485,7 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨pf, hpf0, hpfS, hpfIP⟩ :=
     ancestor G RR hR S q (by simpa only [G] using hq) 0 (by omega)
   have hspec : ∀ r, r ≤ S → ∃ j : Fin ((heuristicRun nba dec σs w (t + r)).comps i).arity,
-      (∀ l, heuristicGoodLeft nba dec σs w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w (t + r) i k (hkAt r) = some l → l < (j : ℕ))
       ∧ (j : ℕ) ≤ (heuristicRankIdx nba dec σs w (t + r) i k (hkAt r) : ℕ)
       ∧ pf r ∈ ((heuristicRun nba dec σs w (t + r)).comps i).sets j := by
     intro r hr
@@ -616,17 +616,17 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-/-- `heuristicGoodLeft = none` iff there is no bad-left candidate. -/
-lemma heuristicGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- `heuristicGoodLeftBoundary = none` iff there is no bad-left candidate. -/
+lemma heuristicGoodLeftBoundary_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (t : ℕ) (i : Fin (extSetup nba).m) (k : ℕ)
     (hk : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
-    heuristicGoodLeft nba dec σs w t i k hk = none
-      ↔ heuristicGoodLeftCand nba dec σs w t i k hk = ∅ := by
-  unfold heuristicGoodLeft
-  by_cases h : (heuristicGoodLeftCand nba dec σs w t i k hk).Nonempty
+    heuristicGoodLeftBoundary nba dec σs w t i k hk = none
+      ↔ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk = ∅ := by
+  unfold heuristicGoodLeftBoundary
+  by_cases h : (heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk).Nonempty
   · rw [dite_eq_left h]
     exact ⟨fun hc => absurd hc (by simp), fun hc => absurd h (by simp [hc])⟩
   · rw [dite_eq_right h]
@@ -639,12 +639,12 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) {t0 t k : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hreg : heuristicRegime nba dec σs w k t0 i)
+    (hreg : heuristicRunStabilization nba dec σs w k t0 i)
     (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
     ∃ S, ∀ (p : ℕ → ℕ),
       p 0 ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) →
-      (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < p 0) →
+      (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l → l < p 0) →
       ¬ heuristicUnmarkedRun nba dec σs w t S i p := by
   classical
   let : ∀ (s : Set Q), Decidable s.Nonempty := dec
@@ -652,7 +652,7 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
   push Not at hcon
   set S : ℕ → Set ℕ := fun s => {j | ∃ j₀ : ℕ,
     j₀ ≤ (heuristicRankIdx nba dec σs w t i k hk_t : ℕ) ∧
-    (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < j₀) ∧
+    (∀ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l → l < j₀) ∧
     heuristicUReach nba dec σs w t j₀ i s j} with hSdef
   have hS : ∀ s, (S s).Nonempty := by
     intro s
@@ -698,23 +698,23 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact (hfR r).choose_spec.choose_spec.2
   rcases lt_trichotomy (f 0) ((heuristicRankIdx nba dec σs w t i k hk_t : Fin _) : ℕ) with
     hlt | heq | hgt
-  · have hmem : f 0 ∈ heuristicGoodLeftCand nba dec σs w t i k hk_t := by
-      rw [heuristicGoodLeftCand, Finset.mem_filter, Finset.mem_range]
+  · have hmem : f 0 ∈ heuristicGoodLeftBoundaryCandidates nba dec σs w t i k hk_t := by
+      rw [heuristicGoodLeftBoundaryCandidates, Finset.mem_filter, Finset.mem_range]
       refine ⟨lt_trans hlt (heuristicRankIdx nba dec σs w t i k hk_t).isLt, ?_⟩
       rw [ite_eq_left hlt]
       exact hbad
-    obtain ⟨l, hl⟩ : ∃ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l := by
-      cases hgl : heuristicGoodLeft nba dec σs w t i k hk_t with
+    obtain ⟨l, hl⟩ : ∃ l, heuristicGoodLeftBoundary nba dec σs w t i k hk_t = some l := by
+      cases hgl : heuristicGoodLeftBoundary nba dec σs w t i k hk_t with
       | none =>
-        rw [heuristicGoodLeft_none_iff nba dec σs w t i k hk_t] at hgl
+        rw [heuristicGoodLeftBoundary_none_iff nba dec σs w t i k hk_t] at hgl
         exact absurd hmem (by rw [hgl]; simp)
       | some l => exact ⟨l, rfl⟩
-    have hle := heuristicGoodLeft_mem_bounds nba dec σs w t i k hk_t hl hmem
+    have hle := heuristicGoodLeftBoundary_mem_bounds nba dec σs w t i k hk_t hl hmem
     rw [hf0] at hle
     exact absurd hle (not_le.mpr (hj₀l l hl))
   · rw [heq] at hbad
     have hregNot : ∀ n ≥ t,
-        k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+        k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
         ∧ k ≤ (heuristicRun nba dec σs w n).poolSize
         ∧ (∀ v < k, v ∉ (heuristicRun nba dec σs w n).eventsFam
             (heuristicFamily nba) nba (w n) dec)
@@ -745,7 +745,7 @@ theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hreg : heuristicRegime nba dec σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
+    (hreg : heuristicRunStabilization nba dec σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
     (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
     ∃ S, 0 < S ∧
@@ -762,7 +762,7 @@ theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hzero : S = 0 := by omega
     subst hzero
     refine hS (fun _ => ((heuristicRankIdx nba dec σs w t i k hk_t : Fin _) : ℕ))
-      le_rfl (fun l hl => heuristicGoodLeft_lt nba dec σs w t i k hk_t hl) ?_
+      le_rfl (fun l hl => heuristicGoodLeftBoundary_lt nba dec σs w t i k hk_t hl) ?_
     refine ⟨fun r hr => ?_, ?_, ?_⟩
     · have : r = 0 := by omega
       subst this
@@ -835,16 +835,17 @@ private lemma one_le_of_ts_pred_lt {ts : ℕ → ℕ} {n m : ℕ}
   have hlt' : ts 0 < n := by simpa using hlt
   omega
 
-theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicCompletenessConditionTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (j r : ℕ) (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
+    (j r : ℕ) (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := heuristicRegimeOfTailCompleteFam nba dec σs w i j r hstd hT
+  obtain ⟨t0, hreg⟩ := heuristicRunStabilizationOfCompletenessConditionFam nba dec σs w i j r hstd
+      hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega
