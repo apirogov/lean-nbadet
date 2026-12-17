@@ -354,10 +354,10 @@ theorem mRun_kcutLast_ge_k_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
     omega
   have htransport : RankTuple.rankProfile
         (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).toRankTuple
-        (mhpsiFOr nba (mRun nba σs dec s0 w j) (w j) dec σs i
+        (mergedRightChildSlotOrDefault nba (mRun nba σs dec s0 w j) (w j) dec σs i
           (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j) pos_j)
       = profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j :=
-    (mhpsiFOr_rankProfile_eq nba (mRun nba σs dec s0 w j) (w j) dec σs i
+    (mergedRightChildSlotOrDefault_rankProfile_eq nba (mRun nba σs dec s0 w j) (w j) dec σs i
       hk' kdom' hdense'
       (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt j) pos_j
       (Nat.lt_succ_self _)).trans hprof_j.symm

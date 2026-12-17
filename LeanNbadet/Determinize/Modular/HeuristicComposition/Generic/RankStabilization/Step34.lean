@@ -414,7 +414,8 @@ lemma rankProfile_length_of_parentMap {poolO poolN : ℕ} {Q : Type*}
 
 /-- **ψ-path length:** for a source position of rank `< k`, the `ψ` position's
     rank profile has the same length as the source rank profile. -/
-lemma heuristicMhpsiFOr_rankProfile_length [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildSlotOrDefault_rankProfile_length [Fintype Q] (nba : NA.Buchi Q
+    Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -428,18 +429,20 @@ lemma heuristicMhpsiFOr_rankProfile_length [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hj : ((s.comps i).rank j : ℕ) < k) :
     (RankTuple.rankProfile
         (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
-        (heuristicMhpsiFOr nba s x dec σs i hstd dlt j)).length
+        (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j)).length
       = (RankTuple.rankProfile (s.comps i).toRankTuple j).length := by
   apply rankProfile_length_of_parentMap
     (c := (s.comps i).toRankTuple)
     (c' := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
-    (f := fun j => heuristicMhpsiFOr nba s x dec σs i hstd dlt j)
+    (f := fun j => heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j)
   · intro j' hj' hrootj
-    have hpar := heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj'
+    have hpar := heuristicMergedRightChildSlotOrDefault_parent nba s x dec σs i hstd hsp hk kdom dlt
+        hj'
     rw [hpar, hrootj]
     rfl
   · intro j' p hj' hparj
-    have hpar := heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj'
+    have hpar := heuristicMergedRightChildSlotOrDefault_parent nba s x dec σs i hstd hsp hk kdom dlt
+        hj'
     rw [hpar, hparj]
     rfl
   · exact hj
@@ -481,7 +484,8 @@ lemma rankProfile_elems_lt_of_parentMap {poolO poolN : ℕ} {Q : Type*}
 
 /-- **ψ-path element bound:** for `rank j < k`, every rank in the `ψ` path is
     `< k`. -/
-lemma heuristicMhpsiFOr_rankProfile_elems_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicMergedRightChildSlotOrDefault_rankProfile_elems_lt [Fintype Q] (nba : NA.Buchi Q
+    Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -495,22 +499,24 @@ lemma heuristicMhpsiFOr_rankProfile_elems_lt [Fintype Q] (nba : NA.Buchi Q Symbo
     (hj : ((s.comps i).rank j : ℕ) < k) :
     ∀ y ∈ RankTuple.rankProfile
       (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
-      (heuristicMhpsiFOr nba s x dec σs i hstd dlt j), y < k := by
+      (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j), y < k := by
   apply rankProfile_elems_lt_of_parentMap
     (c := (s.comps i).toRankTuple)
     (c' := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
-    (f := fun j => heuristicMhpsiFOr nba s x dec σs i hstd dlt j)
+    (f := fun j => heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j)
   · intro j' hj' hrootj
-    have hpar := heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj'
+    have hpar := heuristicMergedRightChildSlotOrDefault_parent nba s x dec σs i hstd hsp hk kdom dlt
+        hj'
     rw [hpar, hrootj]
     rfl
   · intro j' p hj' hparj
-    have hpar := heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj'
+    have hpar := heuristicMergedRightChildSlotOrDefault_parent nba s x dec σs i hstd hsp hk kdom dlt
+        hj'
     rw [hpar, hparj]
     rfl
   · intro j' hj'
     have hne := heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j' hj'
-    rw [heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dlt j' hne]
+    rw [heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd dlt j' hne]
     exact heuristicMergedRightChildFinalCompSlot_rank_le' nba s x dec σs i hstd j' hne
   · exact hj
 
@@ -615,13 +621,14 @@ lemma heuristicLeftVisitLengthContra [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hcons := RankTuple.rankProfile_cons_parent
     (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple hparent
   have hmh_eq : heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hneR
-      = heuristicMhpsiFOr nba s x dec σs i hstd dlt p :=
-    (heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dlt p hneR).symm
+      = heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt p :=
+    (heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd dlt p hneR).symm
   have hlenψ : (RankTuple.rankProfile
         (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
         (heuristicMergedRightChildFinalCompSlot nba s x dec σs i hstd p hneR)).length
       = (RankTuple.rankProfile (s.comps i).toRankTuple p).length := by
-    have h := heuristicMhpsiFOr_rankProfile_length nba s x dec σs i hstd hsp hk kdom dlt
+    have h := heuristicMergedRightChildSlotOrDefault_rankProfile_length nba s x dec σs i hstd hsp hk
+        kdom dlt
       (j := p) (by simpa only [s] using hrankp)
     rwa [← hmh_eq] at h
   -- use the generic contradiction
@@ -645,9 +652,10 @@ lemma heuristicLeftVisitLengthContra [Fintype Q] (nba : NA.Buchi Q Symbol)
     rcases List.mem_append.mp hy with hy | hy
     · have hy' : y ∈ RankTuple.rankProfile
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
-          (heuristicMhpsiFOr nba s x dec σs i hstd dlt p) := by
+          (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt p) := by
         rwa [hmh_eq] at hy
-      exact heuristicMhpsiFOr_rankProfile_elems_lt nba s x dec σs i hstd hsp hk kdom dlt
+      exact heuristicMergedRightChildSlotOrDefault_rankProfile_elems_lt nba s x dec σs i hstd hsp hk
+          kdom dlt
         (j := p) (by simpa only [s] using hrankp) y hy'
     · rw [List.mem_singleton] at hy
       rw [hy]

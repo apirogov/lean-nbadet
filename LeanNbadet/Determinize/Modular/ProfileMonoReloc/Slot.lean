@@ -290,16 +290,18 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge (nba : NA.Buchi Q Symbol)
         exact (finalComp_toPreSlice_get_rank nba s x dec σs i i'
           (by rw [MComponent.toPreSlice_length]; exact i'.isLt)).symm
       have hψ_rank : ∀ j, ((s.comps i).rank j : ℕ) < k →
-          ((finalComp nba s x dec σs i).rank (mhpsiFOr nba s x dec σs i dlt j)).val
+          ((finalComp nba s x dec σs i).rank (mergedRightChildSlotOrDefault nba s x dec σs i dlt
+              j)).val
             ≤ ((s.comps i).rank j : ℕ) := by
         intro j hj
-        rw [mhpsiFOr_of_nonempty nba s x dec σs i dlt j
+        rw [mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dlt j
           (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)]
         exact mergedRightChildFinalCompSlot_rank_le' nba s x dec σs i j _
       have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
-          (finalComp nba s x dec σs i).parent (mhpsiFOr nba s x dec σs i dlt j)
-            = Option.map (mhpsiFOr nba s x dec σs i dlt) ((s.comps i).parent j) :=
-        fun j hj => mhpsiFOr_parent nba s x dec σs i hk kdom dlt hj
+          (finalComp nba s x dec σs i).parent (mergedRightChildSlotOrDefault nba s x dec σs i dlt j)
+            = Option.map (mergedRightChildSlotOrDefault nba s x dec σs i dlt) ((s.comps i).parent j)
+                :=
+        fun j hj => mergedRightChildSlotOrDefault_parent nba s x dec σs i hk kdom dlt hj
       have h_parent_stays : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
           ∀ q' : Fin (s.comps i).arity, (s.comps i).parent j = some q' →
           ((s.comps i).rank q' : ℕ) < k := by
@@ -333,11 +335,11 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge (nba : NA.Buchi Q Symbol)
           = ωs.ω ((((mReloc nba s x).comps i).toPreSlice.take J).filter (·.s.Nonempty)).length :=
         mergedRightChildFinalCompSlot_slot_eq nba s x dec σs i hm p hneP
       have hψ_img : ∀ j' (_hjk' : ((s.comps i).rank j' : ℕ) < k),
-          (mhpsiFOr nba s x dec σs i dlt j').val
+          (mergedRightChildSlotOrDefault nba s x dec σs i dlt j').val
             = ωs.ω ((((mReloc nba s x).comps i).toPreSlice.take (1 + 2 * (j':ℕ))).filter
                 (·.s.Nonempty)).length := by
         intro j' hj'
-        rw [mhpsiFOr_of_nonempty nba s x dec σs i dlt j'
+        rw [mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dlt j'
           (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j' hj')]
         exact mergedRightChildFinalCompSlot_slot_eq nba s x dec σs i hm j' _
       have h_inj : ∀ (a b : ℕ)
@@ -354,7 +356,8 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge (nba : NA.Buchi Q Symbol)
           p q t₀ child (mergedRightChildFinalCompSlot nba s x dec σs i p hneP) J kdom h_inj ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
           (mergedRightChildFinalCompSlot_bundle_D_le nba s x dec σs i hm)
-          (mhpsiFOr nba s x dec σs i dlt) hψ_rank hψ_parent h_parent_stays hclassify
+          (mergedRightChildSlotOrDefault nba s x dec σs i dlt) hψ_rank hψ_parent h_parent_stays
+              hclassify
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (mergedRightChildFinalCompSlot_rank_ge nba s x dec σs i hk kdom hdense p hneP hge)
               hpre_lt_k

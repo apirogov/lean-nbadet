@@ -268,17 +268,19 @@ lemma heuristicMergedRightChildFinalCompSlot_profileLEk_ge [Fintype Q] (nba : NA
           (by rw [MComponent.toPreSlice_length]; exact i'.isLt)).symm
       have hψ_rank : ∀ j, ((s.comps i).rank j : ℕ) < k →
           ((s.finalCompCFam (heuristicFamily nba) nba x dec σs i).rank
-            (heuristicMhpsiFOr nba s x dec σs i hstd dlt j)).val
+            (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j)).val
             ≤ ((s.comps i).rank j : ℕ) := by
         intro j hj
-        rw [heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dlt j
+        rw [heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd dlt j
           (heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j hj)]
         exact heuristicMergedRightChildFinalCompSlot_rank_le' nba s x dec σs i hstd j _
       have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).parent
-            (heuristicMhpsiFOr nba s x dec σs i hstd dlt j)
-            = Option.map (heuristicMhpsiFOr nba s x dec σs i hstd dlt) ((s.comps i).parent j) :=
-        fun j hj => heuristicMhpsiFOr_parent nba s x dec σs i hstd hsp hk kdom dlt hj
+            (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j)
+            = Option.map (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt)
+                ((s.comps i).parent j) :=
+        fun j hj => heuristicMergedRightChildSlotOrDefault_parent nba s x dec σs i hstd hsp hk kdom
+            dlt hj
       have h_parent_stays : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
           ∀ q' : Fin (s.comps i).arity, (s.comps i).parent j = some q' →
           ((s.comps i).rank q' : ℕ) < k := by
@@ -313,11 +315,11 @@ lemma heuristicMergedRightChildFinalCompSlot_profileLEk_ge [Fintype Q] (nba : NA
               (·.s.Nonempty)).length :=
         heuristicMergedRightChildFinalCompSlot_slotEq nba s x dec σs i hstd hm p hneP
       have hψ_img : ∀ j' (_hjk' : ((s.comps i).rank j' : ℕ) < k),
-          (heuristicMhpsiFOr nba s x dec σs i hstd dlt j').val
+          (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt j').val
             = ωs.ω (((s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice.take
                 (2 * (j':ℕ) + 1)).filter (·.s.Nonempty)).length := by
         intro j' hj'
-        rw [heuristicMhpsiFOr_of_nonempty nba s x dec σs i hstd dlt j'
+        rw [heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd dlt j'
           (heuristicRcWeakenedNonemptyOfRankLt nba s x i dec hstd kdom j' hj')]
         exact heuristicMergedRightChildFinalCompSlot_slotEq nba s x dec σs i hstd hm j' _
       have h_inj : ∀ (a b : ℕ)
@@ -336,7 +338,8 @@ lemma heuristicMergedRightChildFinalCompSlot_profileLEk_ge [Fintype Q] (nba : NA
               h_inj ωs hωlt
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toPreSlice hDlen hrk
           (heuristicMergedRightChildFinalCompSlot_bundleDLe nba s x dec σs i hm)
-          (heuristicMhpsiFOr nba s x dec σs i hstd dlt) hψ_rank hψ_parent h_parent_stays hclassify
+          (heuristicMergedRightChildSlotOrDefault nba s x dec σs i hstd dlt) hψ_rank hψ_parent
+              h_parent_stays hclassify
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (heuristicMergedRightChildFinalCompSlot_rank_ge nba s x dec σs i hstd hk kdom hdense p
               hneP hge) hpre_lt_k

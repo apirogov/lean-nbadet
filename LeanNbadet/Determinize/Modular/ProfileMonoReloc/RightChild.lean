@@ -12,7 +12,8 @@ public import LeanNbadet.Determinize.Modular.RightNoEntry
 # Relocate-aware right-child profile monotonicity
 
 Survivor positions, the merged-slot map of a weakened right child
-(`mergedRightChildFinalCompSlot`/`mhpsiFOr`), and the parent/root rank-profile monotonicity seams
+(`mergedRightChildFinalCompSlot`/`mergedRightChildSlotOrDefault`), and the parent/root rank-profile
+monotonicity seams
 for
 the modular construction at the global rank scale (`rankShift (allRanks)`).
 -/
@@ -725,12 +726,13 @@ lemma mergedSlices_get_inj (nba : NA.Buchi Q Symbol)
     `mergedRightChildFinalCompSlot` (which needs a proof
     that the weakened right child is nonempty), this is defined for *every*
     position by falling back to `dflt` when the weakened right child is empty.
-    On nonempty positions it agrees with `mergedRightChildFinalCompSlot` (`mhpsiFOr_of_nonempty`),
+    On nonempty positions it agrees with `mergedRightChildFinalCompSlot`
+    (`mergedRightChildSlotOrDefault_of_nonempty`),
     so
     it can serve as a total slot map for `cross_component_profileLEk_chain`
     while the rank-`<k` nonemptiness is discharged via
     `nonempty_of_rank_lt_domRank`. -/
-noncomputable def mhpsiFOr (nba : NA.Buchi Q Symbol)
+noncomputable def mergedRightChildSlotOrDefault (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (dflt : Fin (finalComp nba s x dec σs i).arity)
     (p : Fin (s.comps i).arity) : Fin (finalComp nba s x dec σs i).arity :=
@@ -738,15 +740,17 @@ noncomputable def mhpsiFOr (nba : NA.Buchi Q Symbol)
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty
   then mergedRightChildFinalCompSlot nba s x dec σs i p h else dflt
 
-/-- `mhpsiFOr` agrees with `mergedRightChildFinalCompSlot` on nonempty weakened right children. -/
-lemma mhpsiFOr_of_nonempty (nba : NA.Buchi Q Symbol)
+/-- `mergedRightChildSlotOrDefault` agrees with `mergedRightChildFinalCompSlot` on nonempty weakened
+    right children. -/
+lemma mergedRightChildSlotOrDefault_of_nonempty (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (dflt : Fin (finalComp nba s x dec σs i).arity)
     (p : Fin (s.comps i).arity)
     (h : (MComponent.rightChild nba (s.comps i) p x
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
-    mhpsiFOr nba s x dec σs i dflt p = mergedRightChildFinalCompSlot nba s x dec σs i p h := by
-  unfold mhpsiFOr
+    mergedRightChildSlotOrDefault nba s x dec σs i dflt p = mergedRightChildFinalCompSlot nba s x
+        dec σs i p h := by
+  unfold mergedRightChildSlotOrDefault
   rw [dite_eq_left h]
 
 /-- **Weakened right child nonempty for rank-`< k` positions.**  Any position of
@@ -774,22 +778,26 @@ lemma rc_weakened_nonempty_of_rank_lt (nba : NA.Buchi Q Symbol)
   exact nonempty_of_rank_lt_domRank _ _ he_mem hr_dom
 
 
-/-- **Parent of the total `mhpsiFOr`** (total form of `mergedRightChildFinalCompSlot_parent`): for a
-    `< k` position `j`, the parent of `mhpsiFOr j` is the `mhpsiFOr`-image of
+/-- **Parent of the total `mergedRightChildSlotOrDefault`** (total form of
+    `mergedRightChildFinalCompSlot_parent`): for a
+    `< k` position `j`, the parent of `mergedRightChildSlotOrDefault j` is the
+    `mergedRightChildSlotOrDefault`-image of
     the original parent.  No global nonemptiness hypothesis. -/
-lemma mhpsiFOr_parent (nba : NA.Buchi Q Symbol)
+lemma mergedRightChildSlotOrDefault_parent (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
     (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
     (dflt : Fin (finalComp nba s x dec σs i).arity)
     {j : Fin (s.comps i).arity} (hjk : ((s.comps i).rank j : ℕ) < k) :
-    (finalComp nba s x dec σs i).parent (mhpsiFOr nba s x dec σs i dflt j)
-      = Option.map (mhpsiFOr nba s x dec σs i dflt) ((s.comps i).parent j) := by
+    (finalComp nba s x dec σs i).parent (mergedRightChildSlotOrDefault nba s x dec σs i dflt j)
+      = Option.map (mergedRightChildSlotOrDefault nba s x dec σs i dflt) ((s.comps i).parent j) :=
+          by
   classical
   have hne_j := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hjk
-  have hpsiOr_j : mhpsiFOr nba s x dec σs i dflt j = mergedRightChildFinalCompSlot nba s x dec σs i
+  have hpsiOr_j : mergedRightChildSlotOrDefault nba s x dec σs i dflt j =
+      mergedRightChildFinalCompSlot nba s x dec σs i
       j hne_j :=
-    mhpsiFOr_of_nonempty nba s x dec σs i dflt j hne_j
+    mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt j hne_j
   rw [hpsiOr_j]
   have hm : 0 < (mPruneOf nba s x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _)
@@ -884,9 +892,10 @@ lemma mhpsiFOr_parent (nba : NA.Buchi Q Symbol)
     have hq_lt_k : ((s.comps i).rank q : ℕ) < k := by
       rw [Fin.lt_def] at hq_rk_lt; omega
     have hne_q := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom q hq_lt_k
-    have hpsiOr_q : mhpsiFOr nba s x dec σs i dflt q = mergedRightChildFinalCompSlot nba s x dec σs
+    have hpsiOr_q : mergedRightChildSlotOrDefault nba s x dec σs i dflt q =
+        mergedRightChildFinalCompSlot nba s x dec σs
         i q hne_q :=
-      mhpsiFOr_of_nonempty nba s x dec σs i dflt q hne_q
+      mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt q hne_q
     have h_psi_lt : (mergedRightChildFinalCompSlot nba s x dec σs i j hne_j).val
         < (mergedRightChildFinalCompSlot nba s x dec σs i q hne_q).val :=
       mergedRightChildFinalCompSlot_pos_lt nba s x dec σs i hk j q hj_lt_q hne_j hne_q hjk hq_lt_k
@@ -1133,7 +1142,8 @@ lemma profileLEk_boundary_of_parent_lt_k_rt {poolSizeO poolSizeN : ℕ} {Q : Typ
     `q`.
     Mirrors the base `boundary_facts` δ-phase: `lt_k_single` at the `< k` anchor
     `q` forces strictness (no `≥ k` slot injectivity needed). -/
-lemma mergedRightChildFinalCompSlot_lt_mhpsiFOr_of_parent (nba : NA.Buchi Q Symbol)
+lemma mergedRightChildFinalCompSlot_lt_mergedRightChildSlotOrDefault_of_parent (nba : NA.Buchi Q
+    Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
     (hk : k ≤ mK nba s x dec)
@@ -1144,10 +1154,10 @@ lemma mergedRightChildFinalCompSlot_lt_mhpsiFOr_of_parent (nba : NA.Buchi Q Symb
     (hneP : (MComponent.rightChild nba (s.comps i) p x
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
     (mergedRightChildFinalCompSlot nba s x dec σs i p hneP).val
-      < (mhpsiFOr nba s x dec σs i dflt q).val := by
+      < (mergedRightChildSlotOrDefault nba s x dec σs i dflt q).val := by
   classical
   have hneQ := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom q hqk
-  rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt q hneQ]
+  rw [mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt q hneQ]
   set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
   have harity : ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 := rfl
   have hpq : (p : ℕ) < (q : ℕ) :=
@@ -1310,14 +1320,14 @@ lemma mergedRightChildFinalCompSlot_min_window (nba : NA.Buchi Q Symbol)
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
     ∀ (k' : Fin (finalComp nba s x dec σs i).arity),
       (mergedRightChildFinalCompSlot nba s x dec σs i p hneP).val < (k' : ℕ) →
-      (k' : ℕ) < (mhpsiFOr nba s x dec σs i dflt q).val →
+      (k' : ℕ) < (mergedRightChildSlotOrDefault nba s x dec σs i dflt q).val →
       ((finalComp nba s x dec σs i).rank (mergedRightChildFinalCompSlot nba s x dec σs i p
           hneP)).val
         ≤ ((finalComp nba s x dec σs i).rank k').val := by
   intro k' h1 h2
   classical
   have hneQ := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom q hqk
-  rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt q hneQ] at h2
+  rw [mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt q hneQ] at h2
   set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
   have harity : ((mReloc nba s x).comps i).arity = (s.comps i).arity * 2 + 1 := rfl
   have hpq : (p : ℕ) < (q : ℕ) :=
@@ -1569,11 +1579,11 @@ lemma mergedRightChildFinalCompSlot_rank_ge (nba : NA.Buchi Q Symbol)
 /-- **Right-child `≥k` seam, `parent < k` branch:** for `c.rank p ≥ k` with parent
     `q` of rank `< k`, `profileLEk k (rankProfile finalComp (mergedRightChildFinalCompSlot p))
     (rankProfile c p)`.  Assembles the generic seam lemma with `hu_lt`
-    (`mergedRightChildFinalCompSlot_lt_mhpsiFOr_of_parent`), `hmin_window`
+    (`mergedRightChildFinalCompSlot_lt_mergedRightChildSlotOrDefault_of_parent`), `hmin_window`
     (`mergedRightChildFinalCompSlot_min_window`), the
     floor `hge₁` (`mergedRightChildFinalCompSlot_rank_ge`), `hψ_rank`
     (`mergedRightChildFinalCompSlot_rank_le'`), and
-    `hψ_parent` (`mhpsiFOr_parent`). -/
+    `hψ_parent` (`mergedRightChildSlotOrDefault_parent`). -/
 theorem mergedRightChildFinalCompSlot_profileLEk_ge_parent (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
@@ -1590,17 +1600,18 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge_parent (nba : NA.Buchi Q Sym
         (mergedRightChildFinalCompSlot nba s x dec σs i p hneP))
       (RankTuple.rankProfile (s.comps i).toRankTuple p) := by
   have hψ_rank : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
-      ((finalComp nba s x dec σs i).rank (mhpsiFOr nba s x dec σs i dflt j)).val
+      ((finalComp nba s x dec σs i).rank (mergedRightChildSlotOrDefault nba s x dec σs i dflt
+          j)).val
         ≤ ((s.comps i).rank j : ℕ) := by
     intro j hj
-    rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt j
+    rw [mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt j
       (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)]
     exact mergedRightChildFinalCompSlot_rank_le' nba s x dec σs i j
       (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)
   have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
-      (finalComp nba s x dec σs i).parent (mhpsiFOr nba s x dec σs i dflt j)
-        = Option.map (mhpsiFOr nba s x dec σs i dflt) ((s.comps i).parent j) :=
-    fun j hj => mhpsiFOr_parent nba s x dec σs i hk kdom dflt hj
+      (finalComp nba s x dec σs i).parent (mergedRightChildSlotOrDefault nba s x dec σs i dflt j)
+        = Option.map (mergedRightChildSlotOrDefault nba s x dec σs i dflt) ((s.comps i).parent j) :=
+    fun j hj => mergedRightChildSlotOrDefault_parent nba s x dec σs i hk kdom dflt hj
   have h_parent_stays : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
       ∀ q' : Fin (s.comps i).arity, (s.comps i).parent j = some q' →
       ((s.comps i).rank q' : ℕ) < k := by
@@ -1609,8 +1620,9 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge_parent (nba : NA.Buchi Q Sym
     rw [Fin.lt_def] at this
     omega
   have hu_lt : (mergedRightChildFinalCompSlot nba s x dec σs i p hneP).val
-      < (mhpsiFOr nba s x dec σs i dflt q).val :=
-    mergedRightChildFinalCompSlot_lt_mhpsiFOr_of_parent nba s x dec σs i hk kdom dflt p q hpar hqk
+      < (mergedRightChildSlotOrDefault nba s x dec σs i dflt q).val :=
+    mergedRightChildFinalCompSlot_lt_mergedRightChildSlotOrDefault_of_parent nba s x dec σs i hk
+        kdom dflt p q hpar hqk
         hneP
   have hmin := mergedRightChildFinalCompSlot_min_window nba s x dec σs i kdom dflt p q hpar hqk hneP
   have hge₁ : k ≤ ((finalComp nba s x dec σs i).rank
@@ -1624,7 +1636,8 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge_parent (nba : NA.Buchi Q Sym
     RankTuple.rankProfile_cons_parent (s.comps i).toRankTuple hpar]
   exact profileLEk_boundary_of_parent_lt_k_rt (s.comps i).toRankTuple
     (finalComp nba s x dec σs i).toRankTuple k p q
-    (mergedRightChildFinalCompSlot nba s x dec σs i p hneP) (mhpsiFOr nba s x dec σs i dflt)
+    (mergedRightChildFinalCompSlot nba s x dec σs i p hneP) (mergedRightChildSlotOrDefault nba s x
+        dec σs i dflt)
     hψ_rank hψ_parent h_parent_stays hqk hge hge₁ hle₁ hu_lt hmin
 
 /-- **Right-child `≥k` seam, root branch:** if `p` is a rank-tree root and

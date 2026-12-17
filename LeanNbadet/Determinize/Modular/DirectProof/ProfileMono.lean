@@ -13,7 +13,8 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 # Direct modular profile monotonicity at the global rank scale
 
 Global-dense rank-profile monotonicity facts for the direct modular proof:
-the weakened right-child group suite (`mergedRightChildFinalCompSlot`, `mhpsiFOr`) and profile
+the weakened right-child group suite (`mergedRightChildFinalCompSlot`,
+`mergedRightChildSlotOrDefault`) and profile
 non-worsening across a transition.  The generalized left-child group
 machinery continues in `DirectProof/ChildSlot.lean`.
 -/
@@ -74,12 +75,13 @@ lemma mergedRightChildFinalCompSlot_subset (nba : NA.Buchi Q Symbol)
   apply Fin.ext
   rw [mergedRightChildFinalCompSlot_val, hg0]
 
-/-- **One-step profile non-worsening via the total `mhpsiFOr`** (no global
+/-- **One-step profile non-worsening via the total `mergedRightChildSlotOrDefault`** (no global
     nonemptiness hypothesis): the `finalComp` successsor's rank profile at the
-    `mhpsiFOr`-image of a `< k` position is `profileLEk`-dominated by the original
+    `mergedRightChildSlotOrDefault`-image of a `< k` position is `profileLEk`-dominated by the
+    original
     position's rank profile.  `hne` is derived from rank via
     `rc_weakened_nonempty_of_rank_lt`. -/
-lemma step_profile_mono_mhpsiFOr (nba : NA.Buchi Q Symbol)
+lemma step_profile_mono_mergedRightChildSlotOrDefault (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
     (kdom : k ≤ (mPruneOf nba s x dec i).domRank)
@@ -87,17 +89,17 @@ lemma step_profile_mono_mhpsiFOr (nba : NA.Buchi Q Symbol)
     (p : Fin (s.comps i).arity) (hp : ((s.comps i).rank p : ℕ) < k) :
     profileLEk k
       (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
-        (mhpsiFOr nba s x dec σs i dflt p))
+        (mergedRightChildSlotOrDefault nba s x dec σs i dflt p))
       (RankTuple.rankProfile (s.comps i).toRankTuple p) :=
   RankTuple.cross_component_profileLEk_chain (s.comps i).toRankTuple
     (finalComp nba s x dec σs i).toRankTuple
-    (fun q => mhpsiFOr nba s x dec σs i dflt q)
+    (fun q => mergedRightChildSlotOrDefault nba s x dec σs i dflt q)
     (fun q => ((s.comps i).rank q : ℕ) < k)
     (fun q hq => by
       have hne_q := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom q hq
-      rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt q hne_q]
+      rw [mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt q hne_q]
       exact mergedRightChildFinalCompSlot_rank_le nba s x dec σs i hk kdom q hne_q hq)
-    (fun q hq => mhpsiFOr_parent nba s x dec σs i hk kdom dflt hq)
+    (fun q hq => mergedRightChildSlotOrDefault_parent nba s x dec σs i hk kdom dflt hq)
     (fun q hq q' hq' => by
       have hlt := RankTuple.parent_rank_lt (c := (s.comps i).toRankTuple) hq'
       rw [Fin.lt_def] at hlt; omega)
@@ -230,7 +232,7 @@ lemma leftChild_group_le_mergedRightChildFinalCompSlot (nba : NA.Buchi Q Symbol)
 
 /-- **Left-child profile bridge (abstract state).**  For a tracked accepting
     successor `q` of position `p`'s weakened left child, `profileLEk k` holds of
-    (`rankProfileOf q`) vs (`rankProfile (mhpsiFOr p)`) at the global scale. -/
+    (`rankProfileOf q`) vs (`rankProfile (mergedRightChildSlotOrDefault p)`) at the global scale. -/
 lemma leftChild_profile_le (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ}
@@ -243,7 +245,7 @@ lemma leftChild_profile_le (nba : NA.Buchi Q Symbol)
     profileLEk k
       (RankTuple.rankProfileOf (finalComp nba s x dec σs i).toRankTuple q hqt)
       (RankTuple.rankProfile (finalComp nba s x dec σs i).toRankTuple
-        (mhpsiFOr nba s x dec σs i dflt p)) := by
+        (mergedRightChildSlotOrDefault nba s x dec σs i dflt p)) := by
   obtain ⟨elem, helem⟩ := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom p hp
   obtain ⟨g, hmem_g, hgle⟩ :=
     leftChild_group_le_mergedRightChildFinalCompSlot nba s x dec σs i kdom p hp q hq hqW
@@ -262,9 +264,9 @@ lemma leftChild_profile_le (nba : NA.Buchi Q Symbol)
     RankTuple.rankProfileOf_eq_of_mem
       (c := (finalComp nba s x dec σs i).toRankTuple) elem helem_qt
       (mergedRightChildFinalCompSlot nba s x dec σs i p ⟨elem, helem⟩) helem_set
-  have hor : mhpsiFOr nba s x dec σs i dflt p
+  have hor : mergedRightChildSlotOrDefault nba s x dec σs i dflt p
       = mergedRightChildFinalCompSlot nba s x dec σs i p ⟨elem, helem⟩ :=
-    mhpsiFOr_of_nonempty nba s x dec σs i dflt p ⟨elem, helem⟩
+    mergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i dflt p ⟨elem, helem⟩
   rw [hor, ← helem_prof]
   exact hmono
 

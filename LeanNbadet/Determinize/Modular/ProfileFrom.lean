@@ -457,7 +457,7 @@ lemma profileAtGlobalFrom_succ_le_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol
       (profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1))
       (RankTuple.rankProfile
         (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple
-        (mhpsiFOr nba (mRun nba σs dec s0 w n) (w n) dec σs i dflt p)) := by
+        (mergedRightChildSlotOrDefault nba (mRun nba σs dec s0 w n) (w n) dec σs i dflt p)) := by
   obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
     hQs hinit hrun hprt n
   rw [heq]
@@ -524,7 +524,8 @@ lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbo
   have hne : (MComponent.rightChild nba (S.comps i) p (w n)
       \ Relocate.Wi σ (mStep nba S (w n)).comps i).Nonempty :=
     rc_weakened_nonempty_of_rank_lt nba S (w n) dec i kdom p hp
-  have hstep := step_profile_mono_mhpsiFOr nba S (w n) dec σs i hk kdom dflt p hp
+  have hstep := step_profile_mono_mergedRightChildSlotOrDefault nba S (w n) dec σs i hk kdom dflt p
+      hp
   by_cases hacc : u (n + 1) ∈ nba.accept
   · have hl : u (n + 1) ∈ MComponent.leftChild nba (S.comps i) p (w n) := ⟨hu, hacc⟩
     exact profileLEk_trans k
@@ -533,7 +534,7 @@ lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbo
   · have hr : u (n + 1) ∈ MComponent.rightChild nba (S.comps i) p (w n) := ⟨hu, hacc⟩
     rw [profileAtGlobalFrom_succ_eq_rightChild nba σ σs dec s0 w u i hQs hinit hrun
       hprt n p hne hr huW]
-    rw [mhpsiFOr_of_nonempty nba S (w n) dec σs i dflt p hne] at hstep
+    rw [mergedRightChildSlotOrDefault_of_nonempty nba S (w n) dec σs i dflt p hne] at hstep
     exact hstep
 
 /-- **Arbitrary-start full one-step monotonicity.** -/
