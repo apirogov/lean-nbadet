@@ -377,7 +377,7 @@ lemma heuristicLeftChildProfileLe [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- **Right-child successor profile:** a non-accepting tracked successor's
     profile equals the `mergedRightChildFinalCompSlot` position profile. -/
-lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstructionSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -391,7 +391,7 @@ lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)))
     (huW : u (N + m + 1) ∉
       (heuristicRun nba dec σs w (N + m)).WiFam (heuristicFamily nba) nba (w (N + m)) i) :
-    heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+    heuristicProfileConstruction nba dec σs w i N htrack (m + 1)
       = RankTuple.rankProfile
           (((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
             nba (w (N + m)) dec σs).comps i).toRankTuple
@@ -399,7 +399,7 @@ lemma heuristicProfileFromSuccEqRightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
               m)) dec σs i
             hstd p hne) := by
   obtain ⟨h, heq⟩ :=
-    heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+    heuristicProfileConstruction_succ_eq nba dec σs w i N htrack m
   rw [heq]
   have hmem : u (N + m + 1) ∈
       (((heuristicRun nba dec σs w (N + m)).finalStepFam (heuristicFamily nba)
@@ -440,7 +440,7 @@ lemma heuristicStepProfileMonoSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hu : u (N + m + 1) ∈ MComponent.reducedSucc nba
       ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))) :
     Soundness.profileLEk k
-      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      (heuristicProfileConstruction nba dec σs w i N htrack (m + 1))
       (RankTuple.rankProfile
         ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p) := by
   let s := heuristicRun nba dec σs w (N + m)
@@ -465,13 +465,13 @@ lemma heuristicStepProfileMonoSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hle2 := heuristicStepProfileMonoMergedRightChildSlotOrDefault nba s x dec σs i hstd hsp hk
         kdom
       (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hp
-    obtain ⟨h, heq⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
+    obtain ⟨h, heq⟩ := heuristicProfileConstruction_succ_eq nba dec σs w i N htrack m
     rw [heq]
     exact Soundness.profileLEk_trans k hle1 hle2
   · have hright : u (N + m + 1) ∈ MComponent.rightChild nba (s.comps i) p x := ⟨hu, hacc⟩
     have hne : (MComponent.rightChild nba (s.comps i) p x
         \ s.WiFam (heuristicFamily nba) nba x i).Nonempty := ⟨_, hright, huW⟩
-    have heq := heuristicProfileFromSuccEqRightChild nba dec σs w i N htrack m hstd
+    have heq := heuristicProfileConstructionSuccEqRightChild nba dec σs w i N htrack m hstd
       p hne hright huW
     rw [heq, ← heuristicMergedRightChildSlotOrDefault_of_nonempty nba s x dec σs i hstd
       (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hne]

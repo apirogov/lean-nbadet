@@ -208,7 +208,7 @@ lemma heuristicKNeverRedGlobalPackOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨i₁, hstab⟩ := heuristicProfileStabilizesOfMinEvent nba dec σs w i N
     htrack hrun hprt hstd k M hk hkdom
   have h34 : ∀ m ≥ max i₁ M, k ≤ kcutLast k
-      (heuristicProfileFrom nba dec σs w i N htrack m) :=
+      (heuristicProfileConstruction nba dec σs w i N htrack m) :=
     heuristicStep34OfPool nba dec σs w i N htrack hrun hprt hstd
       (fun m => by
         simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba)
@@ -421,20 +421,23 @@ lemma heuristicEventuallyPoolSizeGe [Fintype Q] (nba : NA.Buchi Q Symbol)
   let p := n - (Mabs + 1)
   have hp_ge : i₀ ≤ p := by omega
   have hstate : (Mabs + 1) + p = n := by omega
-  have h34n : K ≤ kcutLast K (heuristicProfileFrom nba dec σs w i (Mabs + 1) htrack' p) := by
+  have h34n : K ≤ kcutLast K (heuristicProfileConstruction nba dec σs w i (Mabs + 1) htrack' p) :=
+      by
     have h := h34 p hp_ge
     simpa only [hstate] using h
-  have hbound : kcutLast K (heuristicProfileFrom nba dec σs w i (Mabs + 1) htrack' p) < K := by
+  have hbound : kcutLast K (heuristicProfileConstruction nba dec σs w i (Mabs + 1) htrack' p) < K :=
+      by
     obtain ⟨pos, _hidx, heq⟩ :=
-      heuristicProfileFrom_eq_rankProfile nba dec σs w i (Mabs + 1) htrack' p
-    have hpne : heuristicProfileFrom nba dec σs w i (Mabs + 1) htrack' p ≠ [] := by
+      heuristicProfileConstruction_eq_rankProfile nba dec σs w i (Mabs + 1) htrack' p
+    have hpne : heuristicProfileConstruction nba dec σs w i (Mabs + 1) htrack' p ≠ [] := by
       rw [heq]
       intro hnil
       have h := RankTuple.rankProfile_nonempty
         ((heuristicRun nba dec σs w ((Mabs + 1) + p)).comps i).toRankTuple pos
       rw [hnil] at h
       exact Nat.not_succ_le_zero 0 h
-    have hforall : ∀ x ∈ heuristicProfileFrom nba dec σs w i (Mabs + 1) htrack' p, x < K := by
+    have hforall : ∀ x ∈ heuristicProfileConstruction nba dec σs w i (Mabs + 1) htrack' p, x < K :=
+        by
       intro x hx
       rw [heq] at hx
       have hxlt : x < (heuristicRun nba dec σs w ((Mabs + 1) + p)).poolSize :=

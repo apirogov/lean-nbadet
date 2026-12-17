@@ -8,7 +8,7 @@ module
 
 public import LeanNbadet.Determinize.Modular.DirectProof
 public import LeanNbadet.Determinize.Modular.EngineFrom
-public import LeanNbadet.Determinize.Modular.ProfileFrom
+public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.TailTransfer
 

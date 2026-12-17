@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.ProfileFrom
+public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 
 /-!
@@ -17,7 +17,7 @@ macro-state `s0`, under the tracking hypotheses `u 0 ∈ s0.Qs` and
 `∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.  This is the primary engine:
 `Language` obtains the `mInit` versions by instantiating it.  The shared
 pruning utilities live in `ProfileMonoKNeverRed`; the shifted-run profile
-helpers live in `ProfileFrom`.
+helpers live in `ProfileConstruction`.
 -/
 
 @[expose] public section

@@ -50,7 +50,7 @@ lemma heuristicStepProfileMonoAtCut [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hu : u (N + m + 1) ∈ MComponent.reducedSucc nba
       ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m))) :
     Soundness.profileLEk K
-      (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+      (heuristicProfileConstruction nba dec σs w i N htrack (m + 1))
       (RankTuple.rankProfile
         ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p) := by
   have hKmin : K ≤ (heuristicRun nba dec σs w (N + m)).mKFam
@@ -115,9 +115,9 @@ lemma heuristicProfileStabilizesAtFrozenCut [Fintype Q] (nba : NA.Buchi Q Symbol
       Soundness.profileEqk
         (rankShift ((heuristicRun nba dec σs w M).allRanksFam
           (heuristicFamily nba) nba (w M) dec σs) k)
-        (heuristicProfileFrom nba dec σs w i (M + 1)
+        (heuristicProfileConstruction nba dec σs w i (M + 1)
           (fun n hn => htrack n (le_trans hMN hn)) m)
-        (heuristicProfileFrom nba dec σs w i (M + 1)
+        (heuristicProfileConstruction nba dec σs w i (M + 1)
           (fun n hn => htrack n (le_trans hMN hn)) (m + 1)) := by
   classical
   let K : ℕ → ℕ := fun n =>
@@ -138,14 +138,14 @@ lemma heuristicProfileStabilizesAtFrozenCut [Fintype Q] (nba : NA.Buchi Q Symbol
       (RawState.allRanksFam_nodup (heuristicFamily nba) nba
         (heuristicRun nba dec σs w M) (w M) dec σs) k
   have hstep : ∀ m, Soundness.profileLEk (K M)
-      (heuristicProfileFrom nba dec σs w i (M + 1) htrack' (m + 1))
-      (heuristicProfileFrom nba dec σs w i (M + 1) htrack' m) := by
+      (heuristicProfileConstruction nba dec σs w i (M + 1) htrack' (m + 1))
+      (heuristicProfileConstruction nba dec σs w i (M + 1) htrack' m) := by
     intro m
     have hstep_mono : ∀ p : Fin ((heuristicRun nba dec σs w ((M + 1) + m)).comps i).arity,
         u ((M + 1) + m + 1) ∈ MComponent.reducedSucc nba
           ((heuristicRun nba dec σs w ((M + 1) + m)).comps i) p (w ((M + 1) + m)) →
         Soundness.profileLEk (K M)
-          (heuristicProfileFrom nba dec σs w i (M + 1) htrack' (m + 1))
+          (heuristicProfileConstruction nba dec σs w i (M + 1) htrack' (m + 1))
           (RankTuple.rankProfile
             ((heuristicRun nba dec σs w ((M + 1) + m)).comps i).toRankTuple p) := by
       intro p hp
@@ -244,7 +244,7 @@ lemma heuristicKNeverRedSurvivorGt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hdense : ∀ v : ℕ, v < k →
       v ∈ (heuristicRun nba dec σs w (N + m)).allRanksFam
         (heuristicFamily nba) nba (w (N + m)) dec σs)
-    (h34 : k ≤ kcutLast k (heuristicProfileFrom nba dec σs w i N htrack (m + 1)))
+    (h34 : k ≤ kcutLast k (heuristicProfileConstruction nba dec σs w i N htrack (m + 1)))
     (hnotMem : k ∉ ((heuristicRun nba dec σs w (N + m)).pruneCompFam
       (heuristicFamily nba) nba (w (N + m)) dec i).slice.map (·.r))
     (e_star : PreEntry Q) (hstar : u (N + m + 1) ∈ e_star.s) :
@@ -297,8 +297,8 @@ lemma heuristicKNeverRedSurvivorGt [Fintype Q] (nba : NA.Buchi Q Symbol)
           rw [finalCompCFam_arity_eq_grpMax nba s x dec σs i hm]; exact hgtop⟩ :=
       heuristicFinalComp_sets_mergedEntry nba s x dec σs i hm
         ⟨σm.grp ⟨n₀, hn₀⟩, hgtop⟩ hq_me
-    obtain ⟨h', heq'⟩ := heuristicProfileFrom_succ_eq nba dec σs w i N htrack m
-    have hprof : heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+    obtain ⟨h', heq'⟩ := heuristicProfileConstruction_succ_eq nba dec σs w i N htrack m
+    have hprof : heuristicProfileConstruction nba dec σs w i N htrack (m + 1)
         = RankTuple.rankProfile
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
           gfin := by

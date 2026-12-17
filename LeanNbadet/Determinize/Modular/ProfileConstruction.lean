@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.DirectProof
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 
 /-!
-# Arbitrary-start global profile analysis
+# Arbitrary-start global profile construction and analysis
 
 The shifted-run profile helpers: the global profile from an arbitrary
 macro-state, its boundedness and stabilization, one-step monotonicity, and the

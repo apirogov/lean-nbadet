@@ -44,7 +44,7 @@ lemma heuristicPrunedSliceLengthPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- Global rank profile of a tracked run in the heuristic family, indexed from
     the settling time `N`. -/
-noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+noncomputable def heuristicProfileConstruction [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -53,7 +53,7 @@ noncomputable def heuristicProfileFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
   ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple.rankProfileOf
     (u (N + m)) (htrack (N + m) (by omega))
 
-lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstruction_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
@@ -61,7 +61,7 @@ lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
     (m : ℕ) :
     ∃ pos : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
       ((heuristicRun nba dec σs w (N + m)).comps i).idxOf (u (N + m)) = some pos ∧
-      heuristicProfileFrom nba dec σs w i N htrack m
+      heuristicProfileConstruction nba dec σs w i N htrack m
         = RankTuple.rankProfile
             ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple pos := by
   let c := (heuristicRun nba dec σs w (N + m)).comps i
@@ -70,7 +70,7 @@ lemma heuristicProfileFrom_eq_rankProfile [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨pos, hpos⟩ := hmem
   refine ⟨pos, ?_, ?_⟩
   · exact RankTuple.idxOf_eq_some_of_mem (c := c.toRankTuple) hpos
-  · unfold heuristicProfileFrom
+  · unfold heuristicProfileConstruction
     exact RankTuple.rankProfileOf_eq_of_mem (c := c.toRankTuple) (u (N + m)) _ pos hpos
 
 /-- Uniform pool-size bound along the heuristic run. -/
@@ -92,21 +92,21 @@ lemma heuristicRun_poolSize_le_card [Fintype Q] (nba : NA.Buchi Q Symbol)
       (Nat.mul_le_mul_left _ (le_max_right 1 (Fintype.card Q)))
 
 /-- Boundedness of the family global profiles. -/
-lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstruction_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt)
     (k : ℕ) :
     ∃ bound : ℕ, ∀ m,
-      (Soundness.kcut k (heuristicProfileFrom nba dec σs w i N htrack m)).length ≤ bound ∧
-      ∀ r ∈ Soundness.kcut k (heuristicProfileFrom nba dec σs w i N htrack m),
+      (Soundness.kcut k (heuristicProfileConstruction nba dec σs w i N htrack m)).length ≤ bound ∧
+      ∀ r ∈ Soundness.kcut k (heuristicProfileConstruction nba dec σs w i N htrack m),
         r ≤ bound + k := by
   let B := (extSetup nba).m * max 1 (Fintype.card Q)
   refine ⟨max (k + 1) B, ?_⟩
   intro m
   obtain ⟨pos, _hidx, hprof⟩ :=
-    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+    heuristicProfileConstruction_eq_rankProfile nba dec σs w i N htrack m
   have hpool : (heuristicRun nba dec σs w (N + m)).poolSize ≤ B :=
     heuristicRun_poolSize_le_card nba dec σs w (N + m)
   constructor
@@ -124,14 +124,14 @@ lemma heuristicProfileFrom_hbounded [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 /-- The family profile at the next shifted step is the rank profile of the
     immediate successor position in the final component. -/
-lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicProfileConstruction_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N : ℕ)
     (htrack : ∀ n ≥ N, u n ∈ ((heuristicRun nba dec σs w n).comps i).Qt) (m : ℕ) :
     ∃ h : u (N + m + 1) ∈ (((heuristicRun nba dec σs w (N + m)).finalStepFam
         (heuristicFamily nba) nba (w (N + m)) dec σs).comps i).Qt,
-      heuristicProfileFrom nba dec σs w i N htrack (m + 1)
+      heuristicProfileConstruction nba dec σs w i N htrack (m + 1)
         = RankTuple.rankProfileOf
             (((heuristicRun nba dec σs w (N + m)).finalStepFam
               (heuristicFamily nba) nba (w (N + m)) dec σs).comps i).toRankTuple
@@ -139,7 +139,7 @@ lemma heuristicProfileFrom_succ_eq [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hstep : N + (m + 1) = (N + m) + 1 := by omega
   refine ⟨?_, ?_⟩
   · simpa [heuristicRun_succ] using htrack (N + m + 1) (by omega)
-  · unfold heuristicProfileFrom
+  · unfold heuristicProfileConstruction
     rfl
 
 /-- The final component of a tracked standard-tuple step has positive arity. -/
@@ -195,16 +195,16 @@ lemma heuristicHmonoStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hstep_mono : ∀ p : Fin ((heuristicRun nba dec σs w (N + m)).comps i).arity,
         u (N + m + 1) ∈ MComponent.reducedSucc nba
           ((heuristicRun nba dec σs w (N + m)).comps i) p (w (N + m)) →
-        Soundness.profileLEk k (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
+        Soundness.profileLEk k (heuristicProfileConstruction nba dec σs w i N htrack (m + 1))
           (RankTuple.rankProfile
             ((heuristicRun nba dec σs w (N + m)).comps i).toRankTuple p)) :
-    Soundness.profileLEk k (heuristicProfileFrom nba dec σs w i N htrack (m + 1))
-      (heuristicProfileFrom nba dec σs w i N htrack m) := by
+    Soundness.profileLEk k (heuristicProfileConstruction nba dec σs w i N htrack (m + 1))
+      (heuristicProfileConstruction nba dec σs w i N htrack m) := by
   let c := (heuristicRun nba dec σs w (N + m)).comps i
   have h_rc_i : u (N + m) ∈ c.Qt := htrack (N + m) (by omega)
   have h_tr := hrun (N + m)
   obtain ⟨pos_n, hidx_n, h_at_n⟩ :=
-    heuristicProfileFrom_eq_rankProfile nba dec σs w i N htrack m
+    heuristicProfileConstruction_eq_rankProfile nba dec σs w i N htrack m
   have h_pos_i : u (N + m) ∈ c.sets pos_n := by
     rw [MComponent.mem_Qt] at h_rc_i
     obtain ⟨j, hj⟩ := h_rc_i
