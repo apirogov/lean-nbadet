@@ -50,18 +50,19 @@ lemma heuristicLeftChildProfileLEkGe [Fintype Q] (nba : NA.Buchi Q Symbol)
       kdom hdense dlt
       p hrc hge q hqt hq hqW
   · have hqset : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
-        (heuristicMlpsiF nba s x dec σs i hstd p hne) :=
-      heuristicMlpsiF_subset nba s x dec σs i hstd p hne ⟨hq, hqW⟩
+        (heuristicMergedLeftChildFinalCompSlot nba s x dec σs i hstd p hne) :=
+      heuristicMergedLeftChildFinalCompSlot_subset nba s x dec σs i hstd p hne ⟨hq, hqW⟩
     have hprof : RankTuple.rankProfileOf
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple q hqt
         = RankTuple.rankProfile
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
-          (heuristicMlpsiF nba s x dec σs i hstd p hne) :=
+          (heuristicMergedLeftChildFinalCompSlot nba s x dec σs i hstd p hne) :=
       RankTuple.rankProfileOf_eq_of_mem
         (c := (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple)
-        q hqt (heuristicMlpsiF nba s x dec σs i hstd p hne) hqset
+        q hqt (heuristicMergedLeftChildFinalCompSlot nba s x dec σs i hstd p hne) hqset
     rw [hprof]
-    exact heuristicMlpsiF_profileLEk_ge nba s x dec σs i hstd hk kdom hdense dlt p hne hrc hge
+    exact heuristicMergedLeftChildFinalCompSlot_profileLEk_ge nba s x dec σs i hstd hk kdom hdense
+        dlt p hne hrc hge
 
 /-- **Family one-step successor profile monotonicity (`rank ≥ k`).** -/
 lemma heuristicStepProfileMonoSuccGe [Fintype Q] (nba : NA.Buchi Q Symbol)

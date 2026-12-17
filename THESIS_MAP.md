@@ -439,19 +439,17 @@ line in `preliminaries.tex`.
   unaffected.  `Examples.lean` documents the computation.
 
 - **Proof-stage and terminology labels.**  The thesis does not use `Hpsi`/`Hψ`;
-  the former `Correctness/Hpsi.lean` module is now
-  `Correctness/MacroStateSequence.lean`, describing the ranked-slice macro-state
-  sequence at `det:1428–1448`.  The former proof-stage labels `Completeness/E0`
-  and `Completeness/E2` are now `Completeness/EventualLowerBound.lean` and
-  `Completeness/SliceSources.lean`; `Soundness/RoomBound.lean` is
-  `Soundness/BoundedMinimum.lean`; and `Modular/TailEngine` is
-  `Modular/DirectProof`, the direct modular correctness analysis for
+  `Correctness/MacroStateSequence.lean` describes the ranked-slice macro-state
+  sequence at `det:1428–1448`.  `Completeness/EventualLowerBound.lean`,
+  `Completeness/SliceSources.lean`, `Soundness/BoundedMinimum.lean`, and
+  `Modular/DirectProof.lean` contain the direct modular analysis for
   `opt:273–276`.  `GoodPieces` is thesis-grounded, matching the good set of
-  `def:dpanbadefs` and `lem:goodpieces` (`det:1691–1874`).  The historical
-  declaration abbreviations `mergedRightChildSlot`/`mergedRightChildFinalCompSlot`/`mergedRightChildSlotOrDefault` and
-  `mergedLeftChildSlot`/`mlpsiF` (and their `heuristic*` versions) name the merge-spec
-  groups containing the surviving weakened right- and left-child entries; their
-  defining docstrings state this directly.  `TailSound`/`TailComplete` name the
+  `def:dpanbadefs` and `lem:goodpieces` (`det:1691–1874`).  The child-slot
+  declarations `mergedRightChildSlot`, `mergedRightChildFinalCompSlot`,
+  `mergedRightChildSlotOrDefault`, `mergedLeftChildSlot`, and
+  `mergedLeftChildFinalCompSlot` (and their `heuristic*` versions) name the
+  merge-spec groups containing the surviving weakened right- and left-child
+  entries.  `TailSound`/`TailComplete` (and their family versions) name the
   eventual soundness and completeness transfer conditions after a fixed start
   time.
 

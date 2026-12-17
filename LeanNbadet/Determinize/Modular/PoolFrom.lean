@@ -319,20 +319,20 @@ theorem mRun_kcutLast_ge_k_from_mK [Fintype Q] (nba : NA.Buchi Q Symbol)
     ⟨u (j + 1), hj_lc, huW⟩
   have hq_mem : u (j + 1) ∈
       (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).sets
-        (mlpsiF nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) :=
-    mlpsiF_subset nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p
+        (mergedLeftChildFinalCompSlot nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) :=
+    mergedLeftChildFinalCompSlot_subset nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p
       ⟨hj_lc, huW⟩
   obtain ⟨h', heq'⟩ :=
     profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i hQs hinit hrun hprt j
   have hprof_j1 : profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (j + 1)
       = RankTuple.rankProfile
         (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).toRankTuple
-        (mlpsiF nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) :=
+        (mergedLeftChildFinalCompSlot nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) :=
     heq'.trans
       (RankTuple.rankProfileOf_eq_of_mem
         (c := (finalComp nba (mRun nba σs dec s0 w j) (w j) dec σs i).toRankTuple)
         (u (j + 1)) h'
-        (mlpsiF nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) hq_mem)
+        (mergedLeftChildFinalCompSlot nba (mRun nba σs dec s0 w j) (w j) dec σs i p hne_p) hq_mem)
   have hk' : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1
       ≤ mK nba (mRun nba σs dec s0 w j) (w j) dec :=
     le_trans (Nat.succ_le_of_lt hqk) (hk j hj_i₀)

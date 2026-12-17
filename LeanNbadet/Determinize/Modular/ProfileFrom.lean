@@ -311,23 +311,23 @@ lemma mRun_left_visit_kcutLast_ge_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
     hQs hinit hrun hprt n
   have hqset : u (n + 1) ∈ (finalComp nba S (w n) dec σs i).sets
-      (mlpsiF nba S (w n) dec σs i p hne) :=
-    mlpsiF_subset nba S (w n) dec σs i p hne ⟨hl, huW⟩
+      (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne) :=
+    mergedLeftChildFinalCompSlot_subset nba S (w n) dec σs i p hne ⟨hl, huW⟩
   have hprof : RankTuple.rankProfileOf (finalComp nba S (w n) dec σs i).toRankTuple
         (u (n + 1)) h
       = RankTuple.rankProfile (finalComp nba S (w n) dec σs i).toRankTuple
-        (mlpsiF nba S (w n) dec σs i p hne) :=
+        (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne) :=
     RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba S (w n) dec σs i).toRankTuple)
-      (u (n + 1)) h (mlpsiF nba S (w n) dec σs i p hne) hqset
+      (u (n + 1)) h (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne) hqset
   have hge : k ≤ ((finalComp nba S (w n) dec σs i).rank
-      (mlpsiF nba S (w n) dec σs i p hne)).val :=
-    mlpsiF_rank_ge_of_pool nba S (w n) dec σs i hk kdom hdense p hne hpool
+      (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne)).val :=
+    mergedLeftChildFinalCompSlot_rank_ge_of_pool nba S (w n) dec σs i hk kdom hdense p hne hpool
   rw [heq, hprof]
   apply kcutLast_ge_of_exists_ge
   refine ⟨((finalComp nba S (w n) dec σs i).rank
-      (mlpsiF nba S (w n) dec σs i p hne)).val, ?_, hge⟩
+      (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne)).val, ?_, hge⟩
   have hl2 := RankTuple.rankProfile_last (finalComp nba S (w n) dec σs i).toRankTuple
-    (mlpsiF nba S (w n) dec σs i p hne)
+    (mergedLeftChildFinalCompSlot nba S (w n) dec σs i p hne)
   obtain ⟨ys, hys⟩ := List.getLast?_eq_some_iff.mp hl2
   rw [hys]
   exact List.mem_append_right _ (List.mem_singleton_self _)

@@ -454,7 +454,7 @@ noncomputable def mergedLeftChildSlot (nba : NA.Buchi Q Symbol)
 
 /-- **The `finalComp`-typed left-child group:** the final-component slot index
     of the merge group containing the surviving weakened left-child entry. -/
-noncomputable def mlpsiF (nba : NA.Buchi Q Symbol)
+noncomputable def mergedLeftChildFinalCompSlot (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
     (hne : (MComponent.leftChild nba (s.comps i) p x
