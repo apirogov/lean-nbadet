@@ -17,8 +17,9 @@ explicit-setup driver:
 * `ConcreteNBA` stores finite start/accept/successor tables and supplies the
   abstract `NA.Buchi` view used for correctness certification;
 * `MergeChoice` selects one of the three executable merge strategies;
-* `ConstructionParams` stores a user-supplied exact SCC map, a map from SCCs to
-  responsibility tuples, one `RuleKind` per tuple, and a merge choice.
+* `ConstructionParams` stores a user-supplied SCC map, a map from SCCs to
+  responsibility tuples, one `RuleKind` per tuple, and a merge choice.  Exactness
+  of that map is a separate certification hypothesis, not a computation check.
 
 The construction `ConstructionParams.build` computes the induced `SetupE` and
 uses `familyDPAEFaithfulStrategy` for every configuration.  This module imports
