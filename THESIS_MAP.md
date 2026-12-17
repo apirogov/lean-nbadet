@@ -438,14 +438,21 @@ line in `preliminaries.tex`.
   This follows the formal definition at `det:421–422`; the dominating rank is
   unaffected.  `Examples.lean` documents the computation.
 
-### 6.2 Local presentation exceptions
+### 6.2 Local elaboration and style exceptions
 
-The shipped libraries contain 22 file-scoped
-`attribute [local instance] Classical.propDecidable` declarations in 21 files,
-used for definitions such as `if h : ∃ …` and local elaboration.  They are not
-global instances.  Eight `linter.style.haveILetI` suppressions cover local
-elaboration cases.  There are no `@[nolint]` annotations or `maxHeartbeats`
-overrides in `LeanNbadet`, `LeanNbadetExec`, or `LeanNbadetTests`.
+These are presentation choices, not soundness assumptions:
+
+- The libraries contain 22 file-scoped
+  `attribute [local instance] Classical.propDecidable` declarations in 21 files.
+  They let noncomputable definitions branch on propositions such as `s.Nonempty`
+  or `if h : ∃ …`, for which no computable decision procedure exists.  File-local
+  scope avoids installing classical decidability globally.
+- Eight `linter.style.haveILetI` suppressions avoid mechanical rewrites of local
+  instance-registration proofs.  They are style conveniences, not requirements
+  for correctness, and should not be added without a reason.
+
+There are no `@[nolint]` annotations or `maxHeartbeats` overrides in
+`LeanNbadet`, `LeanNbadetExec`, or `LeanNbadetTests`.
 
 ## 7. Module ownership map
 
