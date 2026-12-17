@@ -5,12 +5,6 @@ functionality is documented in `README.md`; the current proof and module
 architecture is in `THESIS_MAP.md`.  Completed implementation plans and
 contributor workflow rules do not belong here.
 
-## Baseline
-
-As of December 17, 2026, the full `scripts/check-quality.sh` gate is green.
-The abstract library, executable companion, concrete driver, and regression
-suite described in `README.md` are all built and tested.
-
 ## Active: CSLib contribution packaging
 
 The remaining upstream work is a naming and review-packaging task, not a
