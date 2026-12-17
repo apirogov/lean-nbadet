@@ -59,7 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 1 | `Engine*` | `ProfileStabilization*` for profile engines, `RunAnalysis*` for general run engines | 23 references in 13 files; **S–M**, small per-directory commits |
 | 1 | `Regime*` | `RunAnalysis*` (or a more precise stabilized-run name where appropriate) | 95 references in 26 files; **M**, mechanical but cross-module |
 | 1 | `mhpsiR`, `mhpsiF`, `mhpsiFOr` | `mergedRightChildSlot`, a role-specific `mergedRightChild…`, and `mergedRightChildSlotOrDefault` (confirm exact roles) | 52, 347, and 108 references respectively; **L**, large but mechanical, split by module |
 | 1 | `mlpsiR`, `mlpsiF` | `mergedLeftChildSlot` and a role-specific `mergedLeftChild…` (confirm exact roles) | 24 and 120 references; **M–L**, split by module |

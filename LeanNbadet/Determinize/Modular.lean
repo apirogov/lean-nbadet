@@ -45,10 +45,10 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Compos
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Transfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Core
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Sigma
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Soundness
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis.Sigma
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis.Soundness
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.RightChildGroup
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Regime

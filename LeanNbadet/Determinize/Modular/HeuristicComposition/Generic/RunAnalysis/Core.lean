@@ -9,7 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
 
 /-!
-# Generic heuristic family: Engine
+# Generic heuristic run analysis: profile stabilization and never-red core
 
 Setup-generic continuation of the per-SCC heuristic-family development,
 parameterized by `HeuristicData` and importing the previous generic stage.
@@ -468,9 +468,9 @@ lemma heuristicKNeverRedDropSigma [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [hrankval]
   exact hdrop.trans (Nat.pred_le_pred hle)
 
-/-- **Landing engine (family):** any node `v'` strictly right of `pos_i1` with
+/-- **Landing lemma (family):** any node `v'` strictly right of `pos_i1` with
     rank below the old boundary forces a chain node `z` on the new σ-path (rank
-    `< k`), using `walkUp_landing` + the boundary engine. -/
+    `< k`), using `walkUp_landing` + the boundary analysis. -/
 lemma heuristicKNeverRedLanding [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)

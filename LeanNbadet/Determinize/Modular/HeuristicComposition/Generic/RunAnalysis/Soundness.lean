@@ -6,10 +6,10 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Sigma
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis.Sigma
 
 /-!
-# Generic engine: pool bounds and sound analysis
+# Generic run analysis: pool bounds and sound analysis
 
 Arity/pool bounds, the eventual pool bound, and the soundness analysis.
 -/
@@ -23,7 +23,7 @@ variable {Q Symbol : Type*}
 
 /-- **Global never-red pack from the pool bound (family):** the pool bound
     supplies density, profile stabilization, Step 3/4, and the global
-    never-red engine. -/
+    never-red analysis. -/
 lemma rawOffsetNatOf_eq_sum {σ : ModularSetup Q} {poolSize : ℕ}
     (comps : Fin σ.m → MComponent Q poolSize) :
     ∀ (n : ℕ) (hn : n ≤ σ.m),

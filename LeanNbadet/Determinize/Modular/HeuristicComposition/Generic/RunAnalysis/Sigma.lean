@@ -6,12 +6,12 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine.Core
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAnalysis.Core
 
 /-!
-# Generic engine: sigma configuration and global never-red
+# Generic run analysis: sigma configuration and global never-red
 
-The sigma-profile configuration and the global never-red engine.
+The sigma-profile configuration and the global never-red analysis.
 -/
 
 @[expose] public section
@@ -967,9 +967,9 @@ lemma heuristicKNeverRedSigmaLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     h_slot' h_case2 (fun t ht htle htne n_v hnv hnslt hrle hset =>
       h_res t ht (by omega) htne n_v hnv hnslt hrle hset)
 
-/-- **Global `k`-never-red engine (family):** a red event in any tuple disappears
+/-- **Global `k`-never-red analysis (family):** a red event in any tuple disappears
     from `allRanks`; rank disjointness excludes it from the run tuple's pruned
-    slice, so the σ engine applies to the run profile. -/
+    slice, so the σ analysis applies to the run profile. -/
 lemma heuristicKNeverRedGlobal [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)

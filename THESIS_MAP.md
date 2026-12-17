@@ -204,7 +204,7 @@ explicit in both the abstract and executable layers.  The generic hooks are
 `GenericHeuristic.HeuristicData` packages the setup, family, SCC preservation,
 obligations, and facts for the generic analysis.  Standard-rule tuples use the
 family-level analysis under `Modular/HeuristicComposition/Generic/{ProfileMono,
-RankStabilization,Engine,Composition,Soundness}`.  Optimized rules use their
+RankStabilization,RunAnalysis,Composition,Soundness}`.  Optimized rules use their
 respective transfer directories and the shared
 `Modular/HeuristicComposition/Generic/ChildSlot.lean` geometry.
 
