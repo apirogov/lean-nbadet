@@ -9,7 +9,6 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Engine
 public import LeanNbadet.Determinize.Modular.Admissibility
-public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic heuristic family: source, regime, and DAG facts

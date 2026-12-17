@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.SlotRanks
-public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic heuristic family: run entries, child slots, and left no-entry
@@ -361,8 +360,6 @@ private lemma heuristicMemPrtOfMemNextQt [Fintype Q] (nba : NA.Buchi Q Symbol)
   heuristicRunCompsQtSubsetPrt nba dec σs w i (t + 1)
     (by simpa [heuristicRun] using hqQt)
 
-set_option linter.style.haveILetI false in
--- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Left-side no-entry (family standard rule):** a successor entering the
 pruned slice from a position at or left of the bad-left boundary stays at or
 left of the next bad-left boundary. -/
@@ -403,7 +400,7 @@ theorem heuristicLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∃ l', heuristicGoodLeft nba dec σs w (t + 1) i k hk_t1 = some l'
       ∧ (j' : ℕ) ≤ l' := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let : ∀ (s : Set Q), Decidable s.Nonempty := dec
   let s := heuristicRun nba dec σs w t
   let x := w t
   let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice

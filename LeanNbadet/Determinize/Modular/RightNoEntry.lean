@@ -8,7 +8,6 @@ module
 
 public import LeanNbadet.Determinize.Modular.LineageStep
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
-public import Mathlib.Tactic.Linter.HaveILetI
 
 /-! # Right-side no-entry on the fixed tuple -/
 
@@ -22,9 +21,6 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
--- The local `letI` below is needed so that `prune` in the reused base lemma uses
--- `ambientDec`; the `haveILetI` linter misclassifies it as proof-irrelevant.
-set_option linter.style.haveILetI false
 
 /-- **Access lemma for the relocated pre-slice.**  Positions `n` below the
     step pre-slice length keep their rank; their set is the step set with the
@@ -184,8 +180,6 @@ lemma finProdFinEquiv_val_one {m : ℕ} (j : Fin m) :
     (finProdFinEquiv (m := m) (n := 2) (j, (1 : Fin 2))).val = 2 * (j : ℕ) + 1 := by
   simp [finProdFinEquiv]; omega
 
-set_option linter.style.haveILetI false in
--- reason: local `Decidable` instance must be `ambientDec` to match `mPruneOf`.
 /-- **The successor rank-`k` index is the merge group of the rank-`k` slot.** -/
 lemma mRankIdx_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
@@ -205,7 +199,7 @@ lemma mRankIdx_eq_grp_kSlot [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularS
             (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
             (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grp kSlot, hg⟩ := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
+  let : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
   let s : MacroState Q σ := mState nba σ σs w t
   let x : Symbol := w t
   let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
@@ -298,7 +292,7 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (((mR nba σ σs w (t + 1)).comps i).rank p).val = k) :
     mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' < j' := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
+  let : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
   let s : MacroState Q σ := mRun nba σs (ambientDec Q) (mInit nba σ) w t
   let x : Symbol := w t
   let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice

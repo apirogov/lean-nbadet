@@ -9,7 +9,6 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.TimeShift
-public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic deterministic-tuple transfer
@@ -456,8 +455,6 @@ lemma heuristicDetChildSlot (nba : NA.Buchi Q Symbol) [heuristicData : Heuristic
 
 
 
-set_option linter.style.haveILetI false in
--- reason: local `Decidable` instance must be `dec` to match `pruneCompFam`.
 theorem heuristicDetRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
@@ -484,7 +481,7 @@ theorem heuristicDetRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k) :
     heuristicRankIdx nba dec σs w (t + 1) i k hk' < j' := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let : ∀ (s : Set Q), Decidable s.Nonempty := dec
   let s := heuristicRun nba dec σs w t
   let x := w t
   obtain ⟨a, ha, haeq, harank, -⟩ :=

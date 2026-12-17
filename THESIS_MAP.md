@@ -447,9 +447,11 @@ These are presentation choices, not soundness assumptions:
   They let noncomputable definitions branch on propositions such as `s.Nonempty`
   or `if h : ∃ …`, for which no computable decision procedure exists.  File-local
   scope avoids installing classical decidability globally.
-- Eight `linter.style.haveILetI` suppressions avoid mechanical rewrites of local
-  instance-registration proofs.  They are style conveniences, not requirements
-  for correctness, and should not be added without a reason.
+- There are zero `linter.style.haveILetI` suppressions.  Local `Decidable`
+  instance registrations in proofs use `let`, which still registers the local
+  instance without inlining and preserves the explicit `ambientDec` or `dec`
+  choice.  The separate `attribute [local instance] Classical.propDecidable`
+  declarations above remain.
 
 There are no `@[nolint]` annotations or `maxHeartbeats` overrides in
 `LeanNbadet`, `LeanNbadetExec`, or `LeanNbadetTests`.

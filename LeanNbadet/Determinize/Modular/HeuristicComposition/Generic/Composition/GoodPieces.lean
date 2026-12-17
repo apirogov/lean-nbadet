@@ -7,7 +7,6 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core
-public import Mathlib.Tactic.Linter.HaveILetI
 
 /-!
 # Generic composition: good pieces
@@ -47,8 +46,6 @@ open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
 
-set_option linter.style.haveILetI false in
--- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Right-core engine (rule-generic).**  Given the rank-`k` source position
     `a` in the relocated pre-slice and *some* entry strictly right of it that
     carries the queried state, the successor rank index of the final component
@@ -83,7 +80,7 @@ lemma heuristicRightCoreOfSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicFamily nba) nba (w t) i).toPreSlice[pE]'hpE).s) :
     heuristicRankIdx nba dec σs w (t + 1) i k hk' < j' := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let : ∀ (s : Set Q), Decidable s.Nonempty := dec
   let s := heuristicRun nba dec σs w t
   let x := w t
   let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
@@ -211,8 +208,6 @@ lemma heuristicRightCoreOfSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨pE, hgt, hpE, hqE⟩ := hchild
   exact core pE hpE hgt hqE
 
-set_option linter.style.haveILetI false in
--- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **Right-side no-entry (family standard rule):** a successor of a position
 strictly right of the rank-`k` position lands strictly right of the rank-`k`
 position at the next level. -/
@@ -242,7 +237,7 @@ theorem heuristicRightCore [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k) :
     heuristicRankIdx nba dec σs w (t + 1) i k hk' < j' := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let : ∀ (s : Set Q), Decidable s.Nonempty := dec
   let s := heuristicRun nba dec σs w t
   let x := w t
   let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
@@ -634,8 +629,6 @@ lemma heuristicGoodLeft_none_iff [Fintype Q] (nba : NA.Buchi Q Symbol)
   · rw [dite_eq_right h]
     exact ⟨fun _ => Finset.not_nonempty_iff_eq_empty.mp h, fun _ => rfl⟩
 
-set_option linter.style.haveILetI false in
--- reason: the local `Decidable` instance must be `dec` to match `pruneCompFam`.
 /-- **The uniform unmarked bound (family standard rule).** -/
 theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -651,7 +644,7 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
       (∀ l, heuristicGoodLeft nba dec σs w t i k hk_t = some l → l < p 0) →
       ¬ heuristicUnmarkedRun nba dec σs w t S i p := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := dec
+  let : ∀ (s : Set Q), Decidable s.Nonempty := dec
   by_contra hcon
   push Not at hcon
   set S : ℕ → Set ℕ := fun s => {j | ∃ j₀ : ℕ,

@@ -8,7 +8,6 @@ module
 
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Correctness.Completeness.E2
-public import Mathlib.Tactic.Linter.HaveILetI
 
 /-! # Left-side no-entry on the fixed tuple -/
 
@@ -144,8 +143,6 @@ lemma mReloc_leftChild_subset_acceptN (nba : NA.Buchi Q Symbol) (σ : ModularSet
   rw [hentry]
   exact mReloc_leftChild_subset_accept nba σ s x i j hp
 
-set_option linter.style.haveILetI false in
--- reason: local `Decidable` instance must be `ambientDec` to match `mPruneOf`.
 /-- **Left-side no-entry** (thesis det:1878–1898, fixed tuple). -/
 theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
@@ -173,7 +170,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     ∃ l', mGoodLeft nba σ σs (ambientDec Q) w (t + 1) i k hk_t1 = some l'
       ∧ (j' : ℕ) ≤ l' := by
   classical
-  letI : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
+  let : ∀ (s : Set Q), Decidable s.Nonempty := (ambientDec Q)
   let s : MacroState Q σ := mState nba σ σs w t
   let x : Symbol := w t
   let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
