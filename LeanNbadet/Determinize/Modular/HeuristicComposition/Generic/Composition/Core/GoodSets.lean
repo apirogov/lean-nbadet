@@ -6,7 +6,8 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.SourceFacts
+public import
+    LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Core.SourceFacts
 
 /-!
 # Generic heuristic family: good sets and slots
@@ -332,7 +333,7 @@ lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).slice.length)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
       (heuristicFamily nba) nba (w t) dec σs) k = k)
     (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
@@ -343,21 +344,21 @@ lemma heuristicRankIdxEqGrpKSlot [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w (t + 1)).comps i).rank p).val = k) :
     ∃ (hg : (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
           (heuristicFamily nba) nba (w t) dec i).slice
-          ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+          ((heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
           ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec) hm).grp kSlot
         < ((heuristicRun nba dec σs w t).finalCompCFam
             (heuristicFamily nba) nba (w t) dec σs i).arity),
       heuristicRankIdx nba dec σs w (t + 1) i k hk'
         = ⟨(σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
               (heuristicFamily nba) nba (w t) dec i).slice
-              ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+              ((heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
               ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec) hm).grp
             kSlot, hg⟩ := by
   classical
   let s := heuristicRun nba dec σs w t
   let x := w t
   let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+  let σm := σs.choose sl (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   have hslot' : (sl.get kSlot).r = k := hslot
   have hgk_rank : (mergedEntry sl σm
@@ -419,7 +420,7 @@ lemma heuristicRankIdxLtGrpMaxOfSlotLt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).slice.length)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
       (heuristicFamily nba) nba (w t) dec σs) k = k)
     (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
@@ -433,14 +434,14 @@ lemma heuristicRankIdxLtGrpMaxOfSlotLt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ)
       < (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
           (heuristicFamily nba) nba (w t) dec i).slice
-          ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+          ((heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
           ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec)
           hm).grpMax := by
   classical
   let s := heuristicRun nba dec σs w t
   let x := w t
   let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+  let σm := σs.choose sl (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   obtain ⟨hgK, hmr⟩ := heuristicRankIdxEqGrpKSlot nba dec σs w i hm hk_le hfrozen
     kSlot hslot hk'
@@ -531,16 +532,16 @@ lemma heuristicFinalCompSetsMergedEntry [Fintype Q] (nba : NA.Buchi Q Symbol)
     (i : Fin (extSetup nba).m)
     (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
     (g : Fin ((σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-      (s.mKFam (heuristicFamily nba) nba x dec)
+      (s.dominantRankFam (heuristicFamily nba) nba x dec)
       (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax + 1)) {q : Q}
     (hq : q ∈ (mergedEntry (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
       (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.dominantRankFam (heuristicFamily nba) nba x dec)
         (s.greenFam (heuristicFamily nba) nba x dec) hm) g).s) :
     ∃ (hg : (g : ℕ) < (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity),
       q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets ⟨(g : ℕ), hg⟩ := by
   let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+  let σm := σs.choose sl (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hm
   have hlen : (s.mergedFam (heuristicFamily nba) nba x dec σs i).length

@@ -63,12 +63,12 @@ lemma mFinalComp_sets_eq_grp [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
     (hqmem : q ∈ ((mPruneOf nba s x dec i).slice.get u).s)
     (j' : Fin (finalComp nba s x dec σs i).arity)
     (hqj' : q ∈ (finalComp nba s x dec σs i).sets j') :
-    ∃ (hg : (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+    ∃ (hg : (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm).grp u < (finalComp nba s x dec σs i).arity),
-      j' = ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+      j' = ⟨(σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm).grp u, hg⟩ := by
   classical
-  let sp := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  let sp := σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
   have hq' := Completeness.mem_mergedEntry_of_mem sp hqmem
   have hg : (sp.grp u : ℕ) < (finalComp nba s x dec σs i).arity := by
@@ -146,7 +146,7 @@ lemma mReloc_leftChild_subset_acceptN (nba : NA.Buchi Q Symbol) (σ : ModularSet
 /-- **Left-side no-entry** (thesis det:1878–1898, fixed tuple). -/
 theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
-    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (_hk_pool : k ≤ (mState nba σ σs w t).poolSize)
     (_hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hnred : k ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
@@ -161,7 +161,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (j' : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
     (hqj' : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j')
     (hreg1 : ∀ n ≥ t + 1,
-      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+      k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
       ∧ k ≤ (mState nba σ σs w n).poolSize
       ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
       ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
@@ -178,7 +178,8 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨e, he, her⟩ :=
     exists_slice_entry_of_nred nba σ σs (ambientDec Q) w t i hk_t (by simpa only [s, x] using hnred)
   have hm : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length := List.length_pos_of_mem he
-  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+      Q))
     (mGreen nba s x (ambientDec Q)) hm
   have hk_mem : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e, he, her⟩
@@ -208,7 +209,7 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨hg_q, hj'_eq⟩ :=
     mFinalComp_sets_eq_grp nba σ σs (ambientDec Q) s x i hm u_q hqmem_q j' hqj'
   have hj'_le_grp : (j' : ℕ) ≤ (σs.choose (mPruneOf nba s x (ambientDec Q) i).slice
-      (mK nba s x (ambientDec Q)) (mGreen nba s x (ambientDec Q)) hm).grp u_q := by
+      (dominantRank nba s x (ambientDec Q)) (mGreen nba s x (ambientDec Q)) hm).grp u_q := by
     rw [hj'_eq]
   -- destruct the bad path from l and canonicalise
   have hl_bad : mBadFromSameN nba σ σs (ambientDec Q) w t i l :=
@@ -334,7 +335,7 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
     (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
@@ -344,17 +345,18 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
       by have := hm; omega⟩) :
     (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ)
       < (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
-          (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+          (dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
           (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
   classical
   let s : MacroState Q σ := mState nba σ σs w t
   let x : Symbol := w t
-  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+      Q))
     (mGreen nba s x (ambientDec Q)) hm
   obtain ⟨hgK, hmr⟩ := mRankIdx_eq_grp_kSlot nba σ σs w i hm
     (by simpa only [s, x] using hk_le) (by simpa only [s, x] using hfrozen)
     kSlot (by simpa only [s, x] using hslot) hk'
-  have hk_le' : k ≤ mK nba s x (ambientDec Q) := by simpa only [s, x] using hk_le
+  have hk_le' : k ≤ dominantRank nba s x (ambientDec Q) := by simpa only [s, x] using hk_le
   have hslotE : ((mPruneOf nba s x (ambientDec Q) i).slice[kSlot.val]'kSlot.isLt).r = k := by
     have h := hslot
     rw [List.get_eq_getElem] at h
@@ -422,7 +424,7 @@ lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
     (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)
@@ -433,7 +435,7 @@ lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
       (nba.setImage (mState nba σ σs w t).buffer (w t)) i).Nonempty) :
     (mRankIdx nba σ σs (ambientDec Q) w (t + 1) i k hk' : ℕ)
       < (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
-          (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+          (dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
           (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax :=
   mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk_le hfrozen kSlot hslot hk'
     (mKSlot_lt_last_of_Snew_hne nba σ (mState nba σ σs w t) (w t) i kSlot hslot hklt hne)
@@ -453,12 +455,13 @@ lemma mSnew_mem_implies_grpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).arity)
     (hqj : q ∈ (finalComp nba (mState nba σ σs w t) (w t) (ambientDec Q) σs i).sets j) :
     (j : ℕ) = (σs.choose (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice
-        (mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+        (dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
         (mGreen nba (mState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax := by
   classical
   let s : MacroState Q σ := mState nba σ σs w t
   let x : Symbol := w t
-  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+  let sp := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+      Q))
     (mGreen nba s x (ambientDec Q)) hm
   let ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice
   let e : PreEntry Q := ⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
@@ -517,7 +520,7 @@ lemma mGoodSet_not_Snew [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ}
     (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
-    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (kSlot : Fin (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.length)
     (hslot : ((mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).slice.get kSlot).r = k)

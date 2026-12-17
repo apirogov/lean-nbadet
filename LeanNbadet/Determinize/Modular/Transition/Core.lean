@@ -12,7 +12,7 @@ public import LeanNbadet.Determinize.Modular.Transition.PreSlice
 # Modular transition and priority
 
 The modular transition `mTransition`, its relocation/prune/merge/normalize
-components, global green/red events, dominating rank `mK`, and priority
+components, global green/red events, dominating rank `dominantRank`, and priority
 `mPrio`, together with their basic bounds and tracking facts.
 -/
 
@@ -57,7 +57,7 @@ noncomputable def mEvents (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : S
 /-- The global dominating rank `k = min (G ∪ R)`; `2|Q|+1` when there is no
     event (the thesis's `|Q|+1` sentinel in the 0-based model, cf.
     `Pipeline.prune`). -/
-noncomputable def mK (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+noncomputable def dominantRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
   exact if h : (mEvents nba s x dec).Nonempty then sInf (mEvents nba s x dec)
@@ -71,7 +71,7 @@ noncomputable def mergedSlices (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (
   fun i =>
     if h : 0 < (mPruneOf nba s x dec i).slice.length then
       mergeSlice (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) h)
     else []
 
@@ -80,7 +80,7 @@ lemma mergedSlices_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symb
     (hm : 0 < (mPruneOf nba s x dec i).slice.length) :
     mergedSlices nba s x dec σs i =
       mergeSlice (mPruneOf nba s x dec i).slice
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+        (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
           (mGreen nba s x dec) hm) := by
   unfold mergedSlices
   exact dite_eq_left hm
@@ -472,10 +472,10 @@ lemma mEvents_lt (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
 
 /-- The global dominating rank is bounded by the step pool plus `m` (or by the
     `s.stepPool + σ.m + 1` sentinel when there is no event). -/
-lemma mK_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+lemma dominantRank_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    mK nba s x dec ≤ s.stepPool + σ.m + 1 := by
-  unfold mK
+    dominantRank nba s x dec ≤ s.stepPool + σ.m + 1 := by
+  unfold dominantRank
   by_cases h : (mEvents nba s x dec).Nonempty
   · rw [dite_eq_left h]
     have hmem := Nat.sInf_mem h
@@ -539,7 +539,7 @@ lemma mTransition_totalArity_le (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
 noncomputable def mPrio (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
-  exact let k := mK nba s x dec
+  exact let k := dominantRank nba s x dec
     if k ∈ mGreen nba s x dec then 2 * k + 2 else 2 * k + 1
 
 end MacroState

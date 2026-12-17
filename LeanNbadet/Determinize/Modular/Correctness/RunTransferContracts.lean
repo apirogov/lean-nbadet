@@ -27,7 +27,7 @@ variable {Q Symbol : Type*}
 open MacroState
 
 /-- A uniform bound on the modular dominating rank along a run: it exceeds the
-    sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `mK_run_le`). -/
+    sentinel `s.stepPool + σ.m + 1` and every genuine event (cf. `dominantRank_run_le`). -/
 noncomputable def rankBound (Q : Type*) [Fintype Q] (σ : ModularSetup Q) : ℕ :=
   2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1
 
@@ -45,10 +45,10 @@ def SoundnessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype 
     (∀ n ≥ N, u n ∈ ((mRun nba σs dec (mInit nba σ) w n).comps i).Qt))
   ∧ ∃ k : ℕ,
       k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
+      (∀ᶠ n in atTop, k ≤ dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
       (∀ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+        dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
           k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
 

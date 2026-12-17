@@ -30,18 +30,19 @@ variable {Q Symbol : Type*} {σ : ModularSetup Q} [Fintype Q]
     the generic `merged_prelude_of_lt_k`. -/
 lemma mergedRightChildFinalCompSlot_slot_prelude (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ dominantRank nba s x dec)
     (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
     (hm : 0 < (mPruneOf nba s x dec i).slice.length)
     (j' : Fin (finalComp nba s x dec σs i).arity)
     (hj'k : ((finalComp nba s x dec σs i).rank j').val < k) :
     ∃ (l : ℕ) (hl : l < (mPruneOf nba s x dec i).slice.length),
-      (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm).grp
+      (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec)
+          hm).grp
           ⟨l, hl⟩ = (j' : ℕ)
       ∧ ((mPruneOf nba s x dec i).slice[l]'hl).r < k := by
   classical
-  let σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
-    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+  let σm : MergeSpec (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) :=
+    σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec) hm
   have hgtop : ∀ (g : Fin (finalComp nba s x dec σs i).arity), (g : ℕ) < σm.grpMax + 1 := by
     intro g; rw [← finalComp_arity_eq_grpMax nba s x dec σs i hm]; exact g.isLt
   have hget_me : ∀ (g : Fin (finalComp nba s x dec σs i).arity),
@@ -100,12 +101,13 @@ lemma mergedRightChildFinalCompSlot_slot_eq (nba : NA.Buchi Q Symbol)
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
     (mergedRightChildFinalCompSlot nba s x dec σs i p hneP).val
       = mergeSlotMapω
-          (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm)
+          (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec)
+              hm)
           ((((mReloc nba s x).comps i).toPreSlice.take (1 + 2 * (p : ℕ))).filter
             (·.s.Nonempty)).length := by
   classical
-  let σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
-    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+  let σm : MergeSpec (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) :=
+    σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec) hm
   set ps : PreSlice Q := ((mReloc nba s x).comps i).toPreSlice with hps
   let a := (rightChild_survivor_pos nba s x dec i p hneP).choose
   let ha := (rightChild_survivor_pos nba s x dec i p hneP).choose_spec.choose
@@ -142,11 +144,12 @@ lemma mergedRightChildFinalCompSlot_mergeSlotMapω_lt (nba : NA.Buchi Q Symbol)
     (hm : 0 < (mPruneOf nba s x dec i).slice.length)
     (m : ℕ) (hm_len : m < (mPruneOf nba s x dec i).slice.length) :
     mergeSlotMapω
-        (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm) m
+        (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec)
+            hm) m
       < (finalComp nba s x dec σs i).arity := by
   unfold mergeSlotMapω
   rw [dite_eq_left hm_len]
-  have h1 := (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  have h1 := (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm).grp_le_grpMax ⟨m, hm_len⟩
   have h2 := finalComp_arity_eq_grpMax nba s x dec σs i hm
   omega
@@ -169,14 +172,15 @@ lemma mergedRightChildFinalCompSlot_bundle_D_le (nba : NA.Buchi Q Symbol)
     (m : ℕ) (hm_len : m < (mPruneOf nba s x dec i).slice.length) :
     ((finalComp nba s x dec σs i).toPreSlice.get
         ⟨mergeSlotMapω
-            (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm)
+            (σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x
+                dec) hm)
             m,
           (by
             rw [MComponent.toPreSlice_length]
             exact mergedRightChildFinalCompSlot_mergeSlotMapω_lt nba s x dec σs i hm m hm_len)⟩).r
       ≤ ((mPruneOf nba s x dec i).slice[m]'hm_len).r := by
-  let σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
-    σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+  let σm : MergeSpec (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) :=
+    σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec) hm
   have hωgrp : mergeSlotMapω σm m = σm.grp ⟨m, hm_len⟩ := by
     unfold mergeSlotMapω; rw [dite_eq_left hm_len]
   have hωlt : mergeSlotMapω σm m < (finalComp nba s x dec σs i).arity :=
@@ -233,7 +237,7 @@ lemma mergedRightChildFinalCompSlot_bundle_D_le (nba : NA.Buchi Q Symbol)
     root / `parent<k` / parent-chain gap / all-`≥k` with the constructed slot-map bundle. -/
 theorem mergedRightChildFinalCompSlot_profileLEk_ge (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
+    (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ dominantRank nba s x dec)
     (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
     (hdense : ∀ v : ℕ, v < k → v ∈ allRanks nba s x dec σs)
     (dlt : Fin (finalComp nba s x dec σs i).arity)
@@ -258,8 +262,8 @@ theorem mergedRightChildFinalCompSlot_profileLEk_ge (nba : NA.Buchi Q Symbol)
           = RankTuple.rankProfile (s.comps i).toRankTuple q ++ [((s.comps i).rank p : ℕ)] from
         RankTuple.rankProfile_cons_parent (s.comps i).toRankTuple hq.symm]
       have hq_ge : k ≤ ((s.comps i).rank q : ℕ) := Nat.le_of_not_lt hqk
-      let σm : MergeSpec (mPruneOf nba s x dec i).slice (mK nba s x dec) :=
-        σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec) hm
+      let σm : MergeSpec (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) :=
+        σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec) hm
       let ωs : SlotMap (prune ((mReloc nba s x).comps i).toPreSlice).slice k :=
         mergeSlotMap σm hk
       let J := 1 + 2 * (p : ℕ)
@@ -439,16 +443,16 @@ noncomputable def mergedLeftChildSlot (nba : NA.Buchi Q Symbol)
     (σs : MergeStrategy Q) (i : Fin σ.m) (p : Fin (s.comps i).arity)
     (hne : (MComponent.leftChild nba (s.comps i) p x
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty) :
-    Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+    Fin ((σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec)
         (Nat.lt_of_le_of_lt (Nat.zero_le _)
           (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grpMax + 1) :=
-  ⟨(σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+  ⟨(σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec)
       (Nat.lt_of_le_of_lt (Nat.zero_le _)
         (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp
     ⟨(leftChild_survivor_pos nba s x dec i p hne).choose,
       (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose⟩,
     Nat.lt_succ_of_le
-      ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
+      ((σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec) (mGreen nba s x dec)
         (Nat.lt_of_le_of_lt (Nat.zero_le _)
           (leftChild_survivor_pos nba s x dec i p hne).choose_spec.choose)).grp_le_grpMax _)⟩
 

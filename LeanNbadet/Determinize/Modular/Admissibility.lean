@@ -269,11 +269,11 @@ lemma existsMKFamEventOfObligations [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∃ k : ℕ, k < 2 * σ.m * max 1 (Fintype.card Q) + σ.m + 2 ∧
       (∀ᶠ n in atTop,
         k ≤ (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec) ∧
       (∃ᶠ n in atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) :=
-  runFam_exists_mKFam_event p nba dec σs w (signalsBoundedOfObligations nba h)
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k) :=
+  runFam_exists_dominantRankFam_event p nba dec σs w (signalsBoundedOfObligations nba h)
 
 /-- Generic terminal-transfer constructor: a tracked accepting run plus an
 eventually minimal green rank yields `SoundnessConditionFam`. -/
@@ -289,13 +289,13 @@ lemma soundnessConditionFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol �
     (k : ℕ)
     (hdom : ∀ᶠ n in atTop,
       k ≤ (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec)
+        (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec)
     (hhits : ∃ᶠ n in atTop,
       (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k)
+        (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k)
     (hgreen : ∀ᶠ n in atTop,
       (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
+        (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k →
       k ∈ (RawState.runFam p nba dec σs
         (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec) :
     SoundnessConditionFam p nba dec σs w i N :=

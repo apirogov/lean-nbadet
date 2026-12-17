@@ -307,7 +307,7 @@ lemma mergedStrategy_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
     (hσ : Packaging.StrategyCorr σsE σsAbs)
     (hreloc : SliceCorr (sAbs.relocCompFam p nba x i)
       (s.reloc kinds (fun q x => δ q x) F i x))
-    (hmK : s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hmK : s.dominantRank kinds (fun q x => δ q x) F x = sAbs.dominantRankFam p nba x dec)
     (hgreen : {n : ℕ | n ∈ s.green kinds (fun q x => δ q x) F x} =
       sAbs.greenFam p nba x dec) :
     (s.mergedStrategy kinds (fun q x => δ q x) F σsE i x).map toPre =
@@ -317,7 +317,7 @@ lemma mergedStrategy_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
     (s.reloc kinds (fun q x => δ q x) F i x) hreloc dec
   change (mergeSliceGEOpt
       (pruneE (s.reloc kinds (fun q x => δ q x) F i x)).slice
-      (s.mK kinds (fun q x => δ q x) F x)
+      (s.dominantRank kinds (fun q x => δ q x) F x)
       (s.green kinds (fun q x => δ q x) F x) σsE).map toPre =
     sAbs.mergedFam p nba x dec σsAbs i
   by_cases hmE : 0 < (pruneE
@@ -332,7 +332,7 @@ lemma mergedStrategy_map_eq {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Fin
       RawState.mergedPosFam sAbs p nba x dec σsAbs i hmA]
     rw [mergeSlice_bridge_gen]
     exact (hσ.compat _ _ _ hmE _
-      (sAbs.mKFam p nba x dec) (sAbs.greenFam p nba x dec) hmA
+      (sAbs.dominantRankFam p nba x dec) (sAbs.greenFam p nba x dec) hmA
       hpr.symm hmK.symm hgreen.symm).symm
   · have hmA : ¬ 0 < (sAbs.pruneCompFam p nba x dec i).slice.length := by
       change ¬ 0 < (LeanNbadet.Determinize.prune
@@ -487,7 +487,7 @@ theorem transitionStrategy_corr {nba : NA.Buchi Q Symbol}
     (hreloc : ∀ i : Fin σ.m,
       SliceCorr (sAbs.relocCompFam p nba x i)
         (s.reloc kinds (fun q x => δ q x) F i x))
-    (hmK : s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hmK : s.dominantRank kinds (fun q x => δ q x) F x = sAbs.dominantRankFam p nba x dec)
     (hgreen : {n : ℕ | n ∈ s.green kinds (fun q x => δ q x) F x} =
       sAbs.greenFam p nba x dec)
     (hstore : (sAbs.finalStepFam p nba x dec σsAbs).store =
@@ -521,7 +521,7 @@ lemma prioFaithful_corr_gen {nba : NA.Buchi Q Symbol}
     (sAbs : RawState Q σ.toSetup) (p : PluginFamily Q Symbol σ.toSetup)
     (F : Finset Q) (kinds : Fin σ.m → RuleKind) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (hmK : s.mK kinds (fun q x => δ q x) F x = sAbs.mKFam p nba x dec)
+    (hmK : s.dominantRank kinds (fun q x => δ q x) F x = sAbs.dominantRankFam p nba x dec)
     (hgreen : {n : ℕ | n ∈ s.green kinds (fun q x => δ q x) F x} =
       sAbs.greenFam p nba x dec) :
     s.prioFaithful kinds (fun q x => δ q x) F x =
@@ -529,7 +529,7 @@ lemma prioFaithful_corr_gen {nba : NA.Buchi Q Symbol}
   unfold FamStateE.prioFaithful RawState.prioFamFaithful
   dsimp only
   rw [hmK]
-  let k := sAbs.mKFam p nba x dec
+  let k := sAbs.dominantRankFam p nba x dec
   by_cases hg : k ∈ s.green kinds (fun q x => δ q x) F x
   · have hg' : k ∈ sAbs.greenFam p nba x dec := (Set.ext_iff.mp hgreen k).mp hg
     simp [k, hg, hg']
@@ -691,7 +691,7 @@ theorem transitionStrategy_corr_kindFamily {nba : NA.Buchi Q Symbol}
   have hgreen := green_corr_kindFamily δ s sAbs F hF kinds x dec hreloc
   have hred := red_corr_kindFamily δ s sAbs F kinds x dec hreloc
   have hevents := events_corr_kindFamily δ s sAbs F kinds x dec hgreen hred
-  have hmK := mK_corr_kindFamily δ s sAbs F kinds x dec hcorr.stepPool_eq.symm hevents
+  have hmK := dominantRank_corr_kindFamily δ s sAbs F kinds x dec hcorr.stepPool_eq.symm hevents
   have hstore := store_corr_kindFamily δ hδ s sAbs hcorr F kinds x dec σsE σsAbs
     (fun i => (hrelocStore i).2.1) (fun i => (hrelocStore i).2.2)
   exact transitionStrategy_corr δ s sAbs (kindFamily (Symbol := Symbol) σ kinds) F
@@ -756,7 +756,7 @@ theorem runStrategyPrio_corr_kindFamily {nba : NA.Buchi Q Symbol}
   have hgreen := green_corr_kindFamily δ sE sA F hF kinds (w n) dec hreloc
   have hred := red_corr_kindFamily δ sE sA F kinds (w n) dec hreloc
   have hevents := events_corr_kindFamily δ sE sA F kinds (w n) dec hgreen hred
-  have hmK := mK_corr_kindFamily δ sE sA F kinds (w n) dec hcorr.stepPool_eq.symm hevents
+  have hmK := dominantRank_corr_kindFamily δ sE sA F kinds (w n) dec hcorr.stepPool_eq.symm hevents
   exact prioFaithful_corr_gen δ sE sA (kindFamily (Symbol := Symbol) σ kinds) F
     kinds (w n) dec hmK hgreen
 

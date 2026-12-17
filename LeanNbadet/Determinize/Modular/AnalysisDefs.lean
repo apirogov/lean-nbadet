@@ -38,13 +38,13 @@ def SoundnessConditionFam [Fintype Q] (p : PluginFamily Q Symbol σ)
   ∧ ∃ k : ℕ,
       (∀ᶠ n in Filter.atTop,
         k ≤ (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec) ∧
       (∃ᶠ n in Filter.atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) ∧
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k) ∧
       (∀ᶠ n in Filter.atTop,
         (RawState.runFam p nba dec σs
-          (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k →
+          (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k →
           k ∈ (RawState.runFam p nba dec σs
             (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec)
 

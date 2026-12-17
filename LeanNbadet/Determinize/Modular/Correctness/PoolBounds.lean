@@ -52,10 +52,10 @@ lemma mRun_poolSize_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 /-- **A uniform bound on the dominating rank along the run** (the finite
     priority range used by the soundness transfer). -/
-theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+theorem dominantRank_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (n : ℕ) :
-    mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+    dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
       ≤ 2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) := by
   rcases n with _ | k
   · have hpool : (mInit nba σ).poolSize = σ.m := rfl
@@ -68,7 +68,7 @@ theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       have htot' : (mInit nba σ).totalArity ≤ σ.m * (Fintype.card Q + 1) :=
         htot.trans (Nat.mul_le_mul_left _ hN)
       nlinarith
-    exact (mK_le nba (mInit nba σ) (w 0) dec).trans (by omega)
+    exact (dominantRank_le nba (mInit nba σ) (w 0) dec).trans (by omega)
   · have hpool : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).poolSize
         ≤ Fintype.card Q := mTransition_poolSize_le_card nba _ (w k) dec σs
     have htot : (mTransition nba (mRun nba σs dec (mInit nba σ) w k) (w k) dec σs).totalArity
@@ -80,7 +80,7 @@ theorem mK_run_le (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
           ≤ σ.m * (Fintype.card Q + 1) := htot.trans (Nat.mul_le_mul_left _ (Nat.le_succ _))
       nlinarith
     rw [MacroState.mRun_succ]
-    exact (mK_le nba _ (w (k + 1)) dec).trans (by omega)
+    exact (dominantRank_le nba _ (w (k + 1)) dec).trans (by omega)
 
 end MacroState
 

@@ -41,7 +41,7 @@ lemma finalComp_sets_subset_prt [Fintype Q] (nba : NA.Buchi Q Symbol)
 lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
@@ -55,7 +55,7 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   classical
   let s : MacroState Q σ := mState nba σ σs w n
   let x : Symbol := w n
-  have hk_le' : k ≤ mK nba s x (ambientDec Q) := hk_le
+  have hk_le' : k ≤ dominantRank nba s x (ambientDec Q) := hk_le
   have hno' : ∀ v < k, v ∉ mEvents nba s x (ambientDec Q) := hno
   have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
   have hk_dom : k ≤ (mPruneOf nba s x (ambientDec Q) i).domRank :=
@@ -120,7 +120,8 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [← hidx']
       rw [List.get_eq_getElem, hidx_eq]
     rw [hge]; exact he'_s.symm ▸ hq_e
-  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+      Q))
     (mGreen nba s x (ambientDec Q)) hpos
   have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hpos
   have hjltM : σg.grp sl < (mergedSlices nba s x (ambientDec Q) σs i).length := by
@@ -159,10 +160,10 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
 unmarked edge out of the rank-`k` set lands on the rank-`k` set at the next
 level and keeps `k` from being green.  Together the two halves are the thesis
 `k_lineage_step` under the run-tracking restriction for `S_new`. -/
-lemma mK_runTrackingStep_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma dominantRank_runTrackingStep_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ)
     (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hk_pool : k ≤ (mState nba σ σs w n).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
@@ -191,7 +192,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol)
     {k t0 : ℕ} (ht0 : 0 < t0) (i : Fin σ.m)
     (hreg : ∀ n ≥ t0,
-      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+      k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
       ∧ k ≤ (mState nba σ σs w n).poolSize
       ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
       ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
@@ -220,7 +221,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
           ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
         ⟨hqred, hqna⟩
       obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
-      exact (mK_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
+      exact (dominantRank_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
         hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
   have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
@@ -233,7 +234,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
         ((mState nba σ σs w (t0 + s)).comps i) ⟨j s, hj s⟩ (w (t0 + s)) :=
       ⟨hqred, hqna⟩
     obtain ⟨hreg1, hreg2, hreg3, hfrozen⟩ := hreg (t0 + s) (by omega)
-    exact (mK_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
+    exact (dominantRank_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
       hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) (hrank s) q hqr
       (⟨j (s + 1), hj (s + 1)⟩) hqfc).2
   obtain ⟨n, hgn, hnge⟩ :=

@@ -155,7 +155,7 @@ theorem mUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modular
     rw [hf0] at hle
     exact absurd hle (not_le.mpr (hj₀l l hl))
   · rw [heq] at hbad
-    have hregNot : ∀ n ≥ t, k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+    have hregNot : ∀ n ≥ t, k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
         ∧ k ≤ (mState nba σ σs w n).poolSize
         ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
         ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by

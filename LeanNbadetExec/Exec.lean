@@ -231,14 +231,14 @@ def eventsE (δ : Q → Symbol → Finset Q) (F : Finset Q)
 
 /-- Executable global dominating rank, with the same empty-event sentinel as
     the abstract construction. -/
-def mKE (δ : Q → Symbol → Finset Q) (F : Finset Q)
+def dominantRankE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (x : Symbol) : ℕ :=
   (s.eventsE δ F x).minD (s.stepPoolE + σ.m + 1)
 
 /-- Per-tuple merge at the global executable dominating rank. -/
 def mergedCompE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (σs : EMergeStrategy Q) (s : MacroStateE Q σ) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
-  mergeSliceGEOpt (s.pruneCompE δ F i x).slice (s.mKE δ F x) (s.greenE δ F x) σs
+  mergeSliceGEOpt (s.pruneCompE δ F i x).slice (s.dominantRankE δ F x) (s.greenE δ F x) σs
 
 /-- All raw merged ranks, in tuple order. -/
 def allRanksE (δ : Q → Symbol → Finset Q) (F : Finset Q)
@@ -277,7 +277,7 @@ def mTransitionE (δ : Q → Symbol → Finset Q) (F : Finset Q)
 /-- Executable modular priority (mirror of `mPrio`). -/
 def mPrioE (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (s : MacroStateE Q σ) (x : Symbol) : ℕ :=
-  let k := s.mKE δ F x
+  let k := s.dominantRankE δ F x
   if k ∈ s.greenE δ F x then 2 * k + 2 else 2 * k + 1
 
 /-- The executable modular initial macro-state (mirror of `mInit`). -/
@@ -799,14 +799,14 @@ lemma eventsE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
         simp only [List.mem_append, Set.mem_union, Set.mem_ofPred_eq]]
   rw [greenE_eq h δ hδ F hF dec x, redE_eq h δ hδ F hF dec x]
 
-/-- The executable dominating rank equals the abstract `mK`. -/
-lemma mKE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
+/-- The executable dominating rank equals the abstract `dominantRank`. -/
+lemma dominantRankE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     {s : MacroState Q σ.toSetup} {sE : MacroStateE Q σ} (h : MacroStateECorr σ s sE)
     {nba : NA.Buchi Q Symbol} (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
-    sE.mKE δ F x = MacroState.mK nba s x dec := by
+    sE.dominantRankE δ F x = MacroState.dominantRank nba s x dec := by
   have hne : sE.eventsE δ F x ≠ [] ↔ (MacroState.mEvents nba s x dec).Nonempty := by
     rw [← eventsE_eq h δ hδ F hF dec x]
     constructor
@@ -816,7 +816,7 @@ lemma mKE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     · rintro ⟨a, ha⟩ hnil
       rw [hnil] at ha
       simp at ha
-  unfold MacroStateE.mKE MacroState.mK
+  unfold MacroStateE.dominantRankE MacroState.dominantRank
   by_cases hl : sE.eventsE δ F x = []
   · have hset : ¬ (MacroState.mEvents nba s x dec).Nonempty := fun hc => (hne.mpr hc) hl
     rw [dite_eq_right hset, hl]
@@ -846,7 +846,8 @@ lemma mergedCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
   have hlen : (sE.pruneCompE δ F i x).slice.length =
       (MacroState.mPruneOf nba s x dec i).slice.length := by
     simpa only [List.length_map] using congrArg List.length hslice
-  have hk : MacroState.mK nba s x dec = sE.mKE δ F x := (mKE_eq h δ hδ F hF dec x).symm
+  have hk : MacroState.dominantRank nba s x dec = sE.dominantRankE δ F x := (dominantRankE_eq h δ hδ
+      F hF dec x).symm
   have hG : MacroState.mGreen nba s x dec = {n : ℕ | n ∈ sE.greenE δ F x} :=
     (greenE_eq h δ hδ F hF dec x).symm
   unfold MacroStateE.mergedCompE mergeSliceGEOpt MacroState.mergedSlices
@@ -991,9 +992,9 @@ lemma mPrioE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (x : Symbol) :
     sE.mPrioE δ F x = MacroState.mPrio nba s x dec := by
   unfold MacroStateE.mPrioE MacroState.mPrio
-  rw [mKE_eq h δ hδ F hF dec x, ← greenE_eq h δ hδ F hF dec x]
+  rw [dominantRankE_eq h δ hδ F hF dec x, ← greenE_eq h δ hδ F hF dec x]
   dsimp only
-  by_cases hk : MacroState.mK nba s x dec ∈ sE.greenE δ F x
+  by_cases hk : MacroState.dominantRank nba s x dec ∈ sE.greenE δ F x
   · simp only [hk, Set.mem_ofPred_eq, ite_true]
   · simp only [hk, Set.mem_ofPred_eq, ite_false]
 

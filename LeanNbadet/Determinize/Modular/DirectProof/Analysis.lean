@@ -62,19 +62,19 @@ lemma mPrio_pos (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : 0 < mPrio nba s x dec := by
   unfold mPrio
   dsimp only
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  by_cases hg : dominantRank nba s x dec ∈ mGreen nba s x dec
   · rw [ite_eq_left hg]; omega
   · rw [ite_eq_right hg]; omega
 
-/-- **`mK` is at least `k` from the emitted priority:** if `2k+2 ≤ mPrio`
-    then `k ≤ mK`.  The `+2` is the faithful green offset at the dominating
-    rank; the red branch is `2·mK + 1`, which is even stronger. -/
-lemma le_mK_of_mPrio_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+/-- **`dominantRank` is at least `k` from the emitted priority:** if `2k+2 ≤ mPrio`
+    then `k ≤ dominantRank`.  The `+2` is the faithful green offset at the dominating
+    rank; the red branch is `2·dominantRank + 1`, which is even stronger. -/
+lemma le_dominantRank_of_mPrio_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
-    (h : 2 * k + 2 ≤ mPrio nba s x dec) : k ≤ mK nba s x dec := by
+    (h : 2 * k + 2 ≤ mPrio nba s x dec) : k ≤ dominantRank nba s x dec := by
   unfold mPrio at h
   dsimp only at h
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  by_cases hg : dominantRank nba s x dec ∈ mGreen nba s x dec
   · rw [ite_eq_left hg] at h; omega
   · rw [ite_eq_right hg] at h; omega
 
@@ -112,11 +112,11 @@ lemma mRun_shift (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) [Fintype Q]
     exact congrArg w (Nat.add_comm N t)
 
 /-- **The dominating rank is time-shift invariant.** -/
-lemma mK_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma dominantRank_shift (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (s0 : MacroState Q σ) (w : ωSequence Symbol) (N t : ℕ) :
-    mK nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
-      = mK nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
+    dominantRank nba (mRun nba σs dec s0 w (N + t)) (w (N + t)) dec
+      = dominantRank nba (mRun nba σs dec (mRun nba σs dec s0 w N) (ωSequence.drop N w) t)
           ((ωSequence.drop N w) t) dec := by
   rw [mRun_shift]
   simp [ωSequence.drop, Nat.add_comm]
@@ -257,26 +257,26 @@ lemma mState_comps_sets_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   exact finalComp_sets_nonempty nba (mState nba σ σs w m) (w m) (ambientDec Q) σs i j
 
-/-- **`mK` is the minimum event** when the event set is nonempty (so it is a
+/-- **`dominantRank` is the minimum event** when the event set is nonempty (so it is a
     green or red rank of some tuple's prune). -/
-lemma mK_mem_mEvents (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma dominantRank_mem_mEvents (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (h : (mEvents nba s x dec).Nonempty) :
-    mK nba s x dec ∈ mEvents nba s x dec := by
-  unfold mK
+    dominantRank nba s x dec ∈ mEvents nba s x dec := by
+  unfold dominantRank
   rw [dite_eq_left h]
   exact Nat.sInf_mem h
 
-/-- **Green step of `SoundnessCondition`:** if the minimum event `mK` equals `k` and `k`
+/-- **Green step of `SoundnessCondition`:** if the minimum event `dominantRank` equals `k` and `k`
     is not red, then `k` is green (the event set is nonempty).  Generalizes the
     `hgen` step of `soundnessCondition_single`. -/
-lemma mem_mGreen_of_mK_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma mem_mGreen_of_dominantRank_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    {k : ℕ} (hmk : mK nba s x dec = k) (hred : k ∉ mRed nba s x dec)
+    {k : ℕ} (hmk : dominantRank nba s x dec = k) (hred : k ∉ mRed nba s x dec)
     (hev : (mEvents nba s x dec).Nonempty) :
     k ∈ mGreen nba s x dec := by
   have hmem : k ∈ mEvents nba s x dec := by
-    rw [← hmk]; exact mK_mem_mEvents nba σ s x dec hev
+    rw [← hmk]; exact dominantRank_mem_mEvents nba σ s x dec hev
   rw [mEvents, Set.mem_union] at hmem
   rcases hmem with hg | hr
   · exact hg
@@ -344,23 +344,23 @@ variable [Fintype Q]
     `k` is green. -/
 lemma mPrio_even_iff (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) :
-    Even (mPrio nba s x dec) ↔ mK nba s x dec ∈ mGreen nba s x dec := by
+    Even (mPrio nba s x dec) ↔ dominantRank nba s x dec ∈ mGreen nba s x dec := by
   unfold mPrio
   dsimp only
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  by_cases hg : dominantRank nba s x dec ∈ mGreen nba s x dec
   · rw [ite_eq_left hg]
-    exact ⟨fun _ => hg, fun _ => ⟨mK nba s x dec + 1, by omega⟩⟩
+    exact ⟨fun _ => hg, fun _ => ⟨dominantRank nba s x dec + 1, by omega⟩⟩
   · rw [ite_eq_right hg]
     refine ⟨fun he => absurd he ?_, fun h => absurd h hg⟩
     obtain ⟨m, hm⟩ := he
-    have hge : 1 ≤ max 1 (mK nba s x dec) := Nat.le_max_left 1 _
+    have hge : 1 ≤ max 1 (dominantRank nba s x dec) := Nat.le_max_left 1 _
     omega
 
 /-- The modular priority when `k` is green: `2k+2`. -/
 lemma mPrio_eq_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h : mK nba s x dec ∈ mGreen nba s x dec) :
-    mPrio nba s x dec = 2 * mK nba s x dec + 2 := by
+    (h : dominantRank nba s x dec ∈ mGreen nba s x dec) :
+    mPrio nba s x dec = 2 * dominantRank nba s x dec + 2 := by
   unfold mPrio
   dsimp only
   rw [ite_eq_left h]
@@ -416,21 +416,21 @@ lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroStat
 
 /-- The global dominating rank is at most any event rank (it is the infimum of
     the event set). -/
-lemma mK_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
+lemma dominantRank_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
     (h : r ∈ mEvents nba s x dec) :
-    mK nba s x dec ≤ r := by
-  unfold mK
+    dominantRank nba s x dec ≤ r := by
+  unfold dominantRank
   rw [dite_eq_left ⟨r, h⟩]
   exact Nat.sInf_le h
 
 /-- The global dominating rank is at most tuple `i`'s own dominating rank
     (a genuine event, i.e. the `A ≠ ∅` regime). -/
-lemma mK_le_mPruneOf_domRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+lemma dominantRank_le_mPruneOf_domRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
     (hA : pruneA ((mReloc nba s x).comps i).toPreSlice ≠ []) :
-    mK nba s x dec ≤ (mPruneOf nba s x dec i).domRank := by
-  apply mK_le_of_mem_events
+    dominantRank nba s x dec ≤ (mPruneOf nba s x dec i).domRank := by
+  apply dominantRank_le_of_mem_events
   rw [mEvents, Set.mem_union, mGreen, mRed]
   have hmem : (mPruneOf nba s x dec i).domRank
       ∈ (mPruneOf nba s x dec i).green ∪ (mPruneOf nba s x dec i).red := by
@@ -451,12 +451,12 @@ lemma mPrio_le_two_mul_add_two_of_mem_events (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     {r : ℕ} (h : r ∈ mEvents nba s x dec) :
     mPrio nba s x dec ≤ 2 * r + 2 := by
-  have hk := mK_le_of_mem_events nba s x dec h
-  have hm : max 1 (mK nba s x dec) ≤ max 1 r := max_le_max_left _ hk
+  have hk := dominantRank_le_of_mem_events nba s x dec h
+  have hm : max 1 (dominantRank nba s x dec) ≤ max 1 r := max_le_max_left _ hk
   have hr : max 1 r ≤ r + 1 := by omega
   unfold mPrio
   dsimp only
-  by_cases hg : mK nba s x dec ∈ mGreen nba s x dec
+  by_cases hg : dominantRank nba s x dec ∈ mGreen nba s x dec
   · rw [ite_eq_left hg]
     omega
   · rw [ite_eq_right hg]
@@ -465,8 +465,8 @@ lemma mPrio_le_two_mul_add_two_of_mem_events (nba : NA.Buchi Q Symbol)
 /-- The modular priority when `k` is not green: `2k+1` (odd). -/
 lemma mPrio_eq_of_not_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (h : mK nba s x dec ∉ mGreen nba s x dec) :
-    mPrio nba s x dec = 2 * mK nba s x dec + 1 := by
+    (h : dominantRank nba s x dec ∉ mGreen nba s x dec) :
+    mPrio nba s x dec = 2 * dominantRank nba s x dec + 1 := by
   unfold mPrio
   dsimp only
   rw [ite_eq_right h]
@@ -549,15 +549,15 @@ theorem mRun_Qs_nonempty (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
 /-- **Soundness-analysis reduction:** under SCC preservation, `SoundnessCondition` reduces
     to the event conjunct (the accepting run supplies tracking via
     `mRun_final_tuple`).  This isolates `Accepts nba w → ∃ i N, SoundnessCondition` to
-    producing the `mK`/`mGreen` event facts. -/
+    producing the `dominantRank`/`mGreen` event facts. -/
 lemma soundnessCondition_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (hSCC : SCCPreserving nba σ)
     (haccept : ωAcceptor.Accepts nba w)
     (hevent : ∃ k : ℕ, k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
-      (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      (∀ᶠ n in atTop, k ≤ dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
+      (∀ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
         k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)) :
     ∃ i : Fin σ.m, ∃ N : ℕ, SoundnessCondition nba σ dec σs w i N := by
   obtain ⟨N, i, htrack⟩ := mRun_final_tuple nba σ σs dec hSCC
@@ -570,53 +570,53 @@ lemma soundnessCondition_of_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
 
 /-- **Event-conjunct, first half:** the modular dominating-rank sequence has an
     eventual lower bound `k < rankBound` that it attains infinitely often
-    (`exists_smallest_io_of_bounded` on the bounded `mK` sequence). -/
-lemma exists_mK_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+    (`exists_smallest_io_of_bounded` on the bounded `dominantRank` sequence). -/
+lemma exists_dominantRank_event (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) :
     ∃ k : ℕ, k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) := by
-  have hlt : ∀ n, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec < rankBound Q σ :=
-    fun n => Nat.lt_succ_of_le (mK_run_le nba σ σs dec w n)
+      (∀ᶠ n in atTop, k ≤ dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) := by
+  have hlt : ∀ n, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec < rankBound Q σ :=
+    fun n => Nat.lt_succ_of_le (dominantRank_run_le nba σ σs dec w n)
   obtain ⟨k, hdom, hhits⟩ := LeanNbadet.Determinize.Soundness.exists_smallest_io_of_bounded
-    (fun n => mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) (rankBound Q σ) hlt
+    (fun n => dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) (rankBound Q σ) hlt
   refine ⟨k, ?_, (Filter.eventually_atTop).2 hdom, (Filter.frequently_atTop).2 hhits⟩
   obtain ⟨N, hN⟩ := hdom
   exact lt_of_le_of_lt (hN N le_rfl) (hlt N)
 
 /-- **Event conjunct from eventual non-redness.**  Given that the minimum event
-    `mK` is eventually not red and the event set is nonempty at its `k`-hits,
-    the whole event conjunct follows from `exists_mK_event` and
-    `mem_mGreen_of_mK_eq`.  Event nonemptiness is needed only at hits. -/
+    `dominantRank` is eventually not red and the event set is nonempty at its `k`-hits,
+    the whole event conjunct follows from `exists_dominantRank_event` and
+    `mem_mGreen_of_dominantRank_eq`.  Event nonemptiness is needed only at hits. -/
 lemma hEvent_of_eventually_not_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (k : ℕ)
     (hklt : k < rankBound Q σ)
-    (hdom : ∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (hhits : ∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k)
-    (hnred : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+    (hdom : ∀ᶠ n in atTop, k ≤ dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
+    (hhits : ∃ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k)
+    (hnred : ∀ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
         ∉ mRed nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
-    (hev : ∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+    (hev : ∀ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
       (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec).Nonempty) :
     ∃ k : ℕ, k < rankBound Q σ ∧
-      (∀ᶠ n in atTop, k ≤ mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
-      (∃ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
-      (∀ᶠ n in atTop, mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
+      (∀ᶠ n in atTop, k ≤ dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
+      (∃ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k) ∧
+      (∀ᶠ n in atTop, dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k →
         k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) := by
   refine ⟨k, hklt, hdom, hhits, ?_⟩
   refine (hnred.and hev).mono ?_
   rintro n ⟨hnr, hnev⟩ hmk
-  exact mem_mGreen_of_mK_eq nba σ _ (w n) dec hmk (hmk ▸ (hnr hmk)) (hnev hmk)
+  exact mem_mGreen_of_dominantRank_eq nba σ _ (w n) dec hmk (hmk ▸ (hnr hmk)) (hnev hmk)
 
 /-- If the emitted priority is `2r+2`, the dominating rank is exactly `r`
     (and green). -/
-lemma mK_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma dominantRank_eq_of_mPrio_eq (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
     (h : mPrio nba s x dec = 2 * r + 2) :
-    mK nba s x dec = r ∧ mK nba s x dec ∈ mGreen nba s x dec := by
+    dominantRank nba s x dec = r ∧ dominantRank nba s x dec ∈ mGreen nba s x dec := by
   have heven : Even (mPrio nba s x dec) := ⟨r + 1, by omega⟩
   have hg := (mPrio_even_iff nba s x dec).mp heven
   have h2 := mPrio_eq_of_green nba s x dec hg
@@ -632,8 +632,8 @@ theorem exists_green_frequently_of_accepts (nba : NA.Buchi Q Symbol)
     (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w) :
     ∃ r : ℕ,
       (∃ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+        dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
+        dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
           ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) ∧
       (∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
         mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) := by
@@ -656,7 +656,7 @@ theorem exists_green_frequently_of_accepts (nba : NA.Buchi Q Symbol)
   refine ⟨r, ?_, ?_⟩
   · apply hfreq.mono
     intro n hn
-    exact mK_eq_of_mPrio_eq nba σ _ (w n) dec hn
+    exact dominantRank_eq_of_mPrio_eq nba σ _ (w n) dec hn
   · intro p hp hf
     apply hemin p (by omega)
     apply hf.mono
@@ -691,7 +691,7 @@ theorem accepts_of_soundnessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSet
   refine ⟨2 * k + 2, ⟨k + 1, by omega⟩, ?_, ?_⟩
   · -- the even priority `2k+2` occurs infinitely often
     have hfreq2 : ∃ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
+        dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
           ∧ k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
       (hhits.and_eventually hgen).mono (fun n hn => ⟨hn.1, hn.2 hn.1⟩)
     refine hfreq2.mono ?_
@@ -705,12 +705,12 @@ theorem accepts_of_soundnessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSet
       refine (hdom.and hgen).mono ?_
       rintro n ⟨hdomn, hgenn⟩ hpeq
       rw [MacroState.mDPA_prioSeq] at hpeq
-      by_cases hkg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+      by_cases hkg : dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
           ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
       · rw [MacroState.mPrio_eq_of_green nba _ (w n) dec hkg] at hpeq
         omega
       · rw [MacroState.mPrio_eq_of_not_green nba _ (w n) dec hkg] at hpeq
-        by_cases hmk : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
+        by_cases hmk : dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = k
         · rw [hmk] at hkg
           exact absurd (hgenn hmk) hkg
         · omega
@@ -776,12 +776,12 @@ lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
     have hmem : r ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
       rw [mEvents, Set.mem_union]
       exact Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩)
-    have hmkeq : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r := by
-      unfold mK
+    have hmkeq : dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r := by
+      unfold dominantRank
       rw [dite_eq_left (show (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n)
           dec).Nonempty from ⟨r, hmem⟩)]
       exact le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨r, hmem⟩ (fun b hb => hna b hb))
-    have hnotg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+    have hnotg : dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
         ∉ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
       rw [hmkeq]
       intro hg
@@ -806,7 +806,7 @@ theorem completenessCondition_of_green_pos (nba : NA.Buchi Q Symbol) (σ : Modul
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') {r : ℕ} (hrpos : 0 < r)
     (hgreen_io : ∃ᶠ n in atTop,
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
+      dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
       r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
     (hno : ∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
@@ -821,7 +821,7 @@ theorem completenessCondition_of_green_pos (nba : NA.Buchi Q Symbol) (σ : Modul
   obtain ⟨i, hi⟩ := Filter.frequently_exists.mp hfreq
   have hr_lt : r < rankBound Q σ := by
     obtain ⟨n, hn⟩ := hgreen_io.exists
-    have hle := mK_run_le nba σ σs dec w n
+    have hle := dominantRank_run_le nba σ σs dec w n
     rw [hn.1] at hle
     have hb : rankBound Q σ
         = 2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1 := rfl
@@ -836,7 +836,7 @@ theorem completenessCondition_of_green_pos (nba : NA.Buchi Q Symbol) (σ : Modul
   exact ⟨i, 0, hr_lt, fun n _ => hQs n, hred, hi, hprio, hno⟩
 
 /-- **General obligation #3, green-witness case `r = 0`**: if rank `0` is green
-    in tuple `i` infinitely often (with `mK = 0`) and rank `0` is red in tuple
+    in tuple `i` infinitely often (with `dominantRank = 0`) and rank `0` is red in tuple
     `i` only finitely often, then `CompletenessCondition` holds for `i`, `r = 0`.  The
     red-finite hypothesis is the part not derivable from DPA acceptance alone
     (see the PLAN note); it is supplied by the settled-tuple argument. -/
@@ -846,7 +846,7 @@ theorem completenessCondition_of_green_zero_of_settled (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
     (hgreen_i : ∃ᶠ n in atTop,
-      mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
+      dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
       0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
     (hred : ∀ᶠ n in atTop,
       0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red)
@@ -856,7 +856,7 @@ theorem completenessCondition_of_green_zero_of_settled (nba : NA.Buchi Q Symbol)
   classical
   have hr_lt : 0 < rankBound Q σ := by
     obtain ⟨n, hn⟩ := hgreen_i.exists
-    have hle := mK_run_le nba σ σs dec w n
+    have hle := dominantRank_run_le nba σ σs dec w n
     rw [hn.1] at hle
     have hb : rankBound Q σ
         = 2 * Fintype.card Q + 1 + 3 * (σ.m + 1) * (Fintype.card Q + 1) + 1 := rfl
@@ -869,7 +869,7 @@ theorem completenessCondition_of_green_zero_of_settled (nba : NA.Buchi Q Symbol)
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * 0 + 2 := by
     refine hgreen_i.mono ?_
     rintro n ⟨hmk, hg⟩
-    have hmg : mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
+    have hmg : dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec
         ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
       rw [hmk]; exact Set.mem_iUnion.mpr ⟨i, hg⟩
     rw [mPrio_eq_of_green nba _ (w n) dec hmg, hmk]
@@ -902,7 +902,7 @@ theorem completenessCondition_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (�
     obtain ⟨i, hgi⟩ := exists_tuple_green_frequently nba σ σs dec w hgreen0
     have hri := hzero_red i hgi
     have hgi' : ∃ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
+        dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
         0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
       refine hgi.mono ?_
       intro n hg
@@ -910,7 +910,7 @@ theorem completenessCondition_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (�
       have hmem : 0 ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
         rw [mEvents, Set.mem_union]
         exact Or.inl (Set.mem_iUnion.mpr ⟨i, hg⟩)
-      unfold mK
+      unfold dominantRank
       rw [dite_eq_left (show (mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n)
         dec).Nonempty from ⟨0, hmem⟩)]
       exact le_antisymm (Nat.sInf_le hmem) (Nat.zero_le _)
@@ -919,7 +919,7 @@ theorem completenessCondition_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (�
         (by simpa using hno)
     exact ⟨i, j, 0, hT⟩
   · have hgreen_io' : ∃ᶠ n in atTop,
-        mK nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
+        dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = r ∧
         r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
       hgreen_io.mono (fun _ hn => ⟨hn.1, hn.1 ▸ hn.2⟩)
     obtain ⟨i, j, hT⟩ :=
@@ -957,20 +957,20 @@ variable [Fintype Q]
 end
 
 /-- **Existence of the rank-`r` successor position**: a rank-`r` entry of the
-pruned slice yields a `finalComp` position of rank `r`, provided `r ≤ mK`
+pruned slice yields a `finalComp` position of rank `r`, provided `r ≤ dominantRank`
 (the merge threshold) and `r` is frozen (`rankShift … r = r`). -/
 lemma finalComp_exists_rank_of_slice [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
     (hm : 0 < (mPruneOf nba s x dec i).slice.length) {r : ℕ}
-    (hk_le : r ≤ mK nba s x dec)
+    (hk_le : r ≤ dominantRank nba s x dec)
     (hfrozen : rankShift (allRanks nba s x dec σs) r = r)
     (sl : Fin (mPruneOf nba s x dec i).slice.length)
     (hsl : ((mPruneOf nba s x dec i).slice.get sl).r = r) :
     ∃ p : Fin (finalComp nba s x dec σs i).arity,
       ((finalComp nba s x dec σs i).rank p).val = r := by
   classical
-  let sp := σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
+  let sp := σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
   have hsl' : ((mPruneOf nba s x dec i).slice[sl.val]'sl.isLt).r = r := by
     have h := hsl; rw [List.get_eq_getElem] at h; exact h
@@ -1020,7 +1020,7 @@ lemma mem_reloc_preSlice_of_comp_rank (nba : NA.Buchi Q Symbol)
 
 /-- **Existence persists across a step:** if rank `r` is a component rank at
 state `s` and `r` is not red at the step (`r ∉ red_i`), then rank `r` is again a
-component rank of `finalComp` (the successor component), using `r ≤ mK` and
+component rank of `finalComp` (the successor component), using `r ≤ dominantRank` and
 frozenness.  (The right child inherits the rank `r`; `r ∉ red` keeps it in the
 pruned slice.) -/
 lemma exists_comp_rank_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -1028,7 +1028,7 @@ lemma exists_comp_rank_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
     (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
     (hred : r ∉ (mPruneOf nba s x dec i).red)
-    (hk_le : r ≤ mK nba s x dec)
+    (hk_le : r ≤ dominantRank nba s x dec)
     (hfrozen : rankShift (allRanks nba s x dec σs) r = r) :
     ∃ p : Fin (finalComp nba s x dec σs i).arity,
       ((finalComp nba s x dec σs i).rank p).val = r := by
@@ -1139,14 +1139,14 @@ lemma mReloc_preSlice_rank_mem [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modul
       rw [Nat.add_comm]; exact Nat.sub_add_cancel hvsnew
 
 /-- **Density of `allRanks` below `r` from "no event below `r`"** (the
-stabilization argument): if `r ≤ mK` and no rank `< r` is an event, then every
+stabilization argument): if `r ≤ dominantRank` and no rank `< r` is an event, then every
 `v < r` is a present global rank.  Unlike `allRanks_dense_below_k` this needs no
 `r ≤ poolSize` hypothesis (fresh and `S_new` ranks are covered by
 `mReloc_preSlice_rank_mem`). -/
 lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n r : ℕ}
     (hn : 0 < n) (hrB : r < (mState nba σ σs w n).stepPool + σ.m)
-    (hk_le : r ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hk_le : r ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
     ∀ v < r, v ∈ allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs := by
   intro v hv
@@ -1168,9 +1168,11 @@ lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hsl_e]; exact her
   have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
     List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
-  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (mK nba s x (ambientDec Q))
+  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+      Q))
     (mGreen nba s x (ambientDec Q)) hpos
-  have hvk : v < mK nba s x (ambientDec Q) := lt_of_lt_of_le hv (by simpa only [s, x] using hk_le)
+  have hvk : v < dominantRank nba s x (ambientDec Q) := lt_of_lt_of_le hv (by simpa only [s, x]
+      using hk_le)
   have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
       ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
     mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
@@ -1183,12 +1185,12 @@ lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
   rw [allRanks, List.mem_flatten]
   exact ⟨_, List.mem_ofFn.mpr ⟨i, rfl⟩, hmm⟩
 
-/-- **The important rank is stabilized:** if `r ≤ mK` and no rank `< r` is an
+/-- **The important rank is stabilized:** if `r ≤ dominantRank` and no rank `< r` is an
 event, then the global renumbering fixes `r` (`rankShift (allRanks) r = r`). -/
 lemma rankShift_allRanks_eq_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (w : ωSequence Symbol) {n r : ℕ}
     (hn : 0 < n) (hrB : r < (mState nba σ σs w n).stepPool + σ.m)
-    (hk_le : r ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q))
+    (hk_le : r ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q))
     (hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q)) :
     rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) r = r :=
   rankShift_allRanks_eq_of_density nba _ (w n) (ambientDec Q) σs

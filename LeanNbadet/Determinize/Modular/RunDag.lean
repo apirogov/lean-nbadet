@@ -50,7 +50,7 @@ lemma mem_reducedSucc_or_buffer_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q S
     have har : (finalComp nba s x dec σs i2).arity = 0 := by
       simp [finalComp, mergedSlices, hnil]
     exact Fin.elim0 (har ▸ j')
-  let σm := σs.choose (mPruneOf nba s x dec i2).slice (mK nba s x dec)
+  let σm := σs.choose (mPruneOf nba s x dec i2).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
   have hms : mergedSlices nba s x dec σs i2
       = mergeSlice (mPruneOf nba s x dec i2).slice σm :=
@@ -132,7 +132,7 @@ lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol
     have har : (finalComp nba s x dec σs i2).arity = 0 := by
       simp [finalComp, mergedSlices, hnil]
     exact Fin.elim0 (har ▸ j')
-  let σm := σs.choose (mPruneOf nba s x dec i2).slice (mK nba s x dec)
+  let σm := σs.choose (mPruneOf nba s x dec i2).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
   have hms : mergedSlices nba s x dec σs i2
       = mergeSlice (mPruneOf nba s x dec i2).slice σm :=

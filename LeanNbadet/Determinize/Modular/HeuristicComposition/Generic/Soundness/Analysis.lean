@@ -477,14 +477,14 @@ noncomputable def heuristicRun [Fintype Q] (nba : NA.Buchi Q Symbol)
           nba (w n) dec σs := rfl
 
 /-- A dominating rank below the empty-event sentinel is a genuine event. -/
-lemma mKFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
+lemma dominantRankFam_mem_events_of_le [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {R : ℕ}
-    (hle : s.mKFam p nba x dec ≤ R)
+    (hle : s.dominantRankFam p nba x dec ≤ R)
     (hR : R < s.stepPool + σ.m + 1) :
-    s.mKFam p nba x dec ∈ s.eventsFam p nba x dec := by
+    s.dominantRankFam p nba x dec ∈ s.eventsFam p nba x dec := by
   classical
-  unfold RawState.mKFam at hle ⊢
+  unfold RawState.dominantRankFam at hle ⊢
   by_cases hne : (s.eventsFam p nba x dec).Nonempty
   · rw [dite_eq_left hne]
     exact Nat.sInf_mem hne
@@ -662,12 +662,12 @@ lemma eventGreenFromStableRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hinf : ∃ᶠ n in Filter.atTop, u n ∈ nba.accept)
     {k : ℕ}
     (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec)
+      k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec)
     (hred : ∀ n ≥ M, ∀ k' : ℕ,
       k' ∈ (heuristicRun nba dec σs w n).redFam (heuristicFamily nba) nba (w n) dec →
       r n < k') :
     ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k →
       k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
   let R : ℕ := r M
   have hrconst : ∀ n ≥ M, r n = R := by
@@ -687,9 +687,9 @@ lemma eventGreenFromStableRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     have h := hgreen (m - 1) hnM hacc
     rwa [hrconst (m - 1) hnM] at h
   have hRfreq : ∃ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec ≤ R :=
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec ≤ R :=
     hgreenfreq.mono fun n hn =>
-      RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba
+      RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba
         (heuristicRun nba dec σs w n) (w n) dec (Set.mem_union_left _ hn)
   have hkR : k ≤ R := by
     by_contra hlt
@@ -697,7 +697,8 @@ lemma eventGreenFromStableRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     obtain ⟨M', hM'⟩ := Filter.eventually_atTop.mp hdom
     rw [Filter.frequently_atTop] at hRfreq
     obtain ⟨n, hnM', hle⟩ := hRfreq (max M' M)
-    have hdomn : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec :=
+    have hdomn : k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n)
+        dec :=
       hM' n (le_trans (le_max_left _ _) hnM')
     omega
   refine Filter.eventually_atTop.2 ⟨M, fun n hn hmk => ?_⟩
@@ -709,9 +710,10 @@ lemma eventGreenFromStableRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     simpa [heuristicRun] using runFam_poolSize_le_stepPool (heuristicFamily nba) nba dec σs w n
   have hRlt : R < (heuristicRun nba dec σs w n).stepPool + (extSetup nba).m + 1 := by
     omega
-  have hmemKF : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+  have hmemKF : (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
       ∈ (heuristicRun nba dec σs w n).eventsFam (heuristicFamily nba) nba (w n) dec :=
-    mKFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n) dec
+    dominantRankFam_mem_events_of_le (heuristicFamily nba) nba (heuristicRun nba dec σs w n) (w n)
+        dec
       (by rw [hmk]; exact hkR) hRlt
   rw [hmk] at hmemKF
   rw [RawState.eventsFam_eq, Set.mem_union] at hmemKF
@@ -738,9 +740,9 @@ lemma detEventGreenFromOfStable [Fintype Q] (nba : NA.Buchi Q Symbol)
     {M : ℕ} (hM : M ≥ N) (hconst : ∀ n ≥ M, r (n + 1) = r n)
     {k : ℕ}
     (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+      k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec) :
     ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k →
       k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
   refine eventGreenFromStableRank nba dec σs w hconst ?_ ?_ hinf hdom ?_
   · intro n hn
@@ -765,9 +767,9 @@ lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j)
     {k : ℕ}
     (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+      k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec) :
     ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k →
       k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
   obtain ⟨r, M, hM, hr, hconst⟩ :=
     detRunRankEventuallyConstantFromOfRule nba dec σs w j hrule N htrack hrun hprt
@@ -1003,9 +1005,9 @@ lemma heuristicBreakpointEventGreenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     {M : ℕ} (hM : M ≥ N) (hconst : ∀ n ≥ M, r (n + 1) = r n)
     {k : ℕ}
     (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+      k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec) :
     ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k →
       k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
   refine eventGreenFromStableRank nba dec σs w hconst ?_ ?_ hinf hdom ?_
   · intro n hn
@@ -1037,9 +1039,9 @@ lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbo
     (hprt : ∀ n ≥ N, u n ∈ (extSetup nba).prt j)
     {k : ℕ}
     (hdom : ∀ᶠ n in Filter.atTop,
-      k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec) :
+      k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec) :
     ∀ᶠ n in Filter.atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k →
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k →
       k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
   obtain ⟨r, M, hM, hr, hconst⟩ :=
     heuristicBreakpointRankFrom nba dec σs w j N hbrk hprt_acc htrack hrun hprt

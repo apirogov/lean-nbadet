@@ -85,14 +85,14 @@ lemma pluginDPAFam_accepts_of_soundnessConditionFam [Fintype Q]
   have hgreenn := hNg n hNgn
   rw [pluginDPAFamFaithfulWithDec_prioSeq] at hqn
   by_cases hg : (RawState.runFam p nba dec σs
-      (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
+      (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec
         ∈ (RawState.runFam p nba dec σs
           (RawState.initFam p.store nba σ) w n).greenFam p nba (w n) dec
   · simp [RawState.prioFamFaithful, hg] at hqn
     omega
   · simp [RawState.prioFamFaithful, hg] at hqn
     by_cases hmk : (RawState.runFam p nba dec σs
-        (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k
+        (RawState.initFam p.store nba σ) w n).dominantRankFam p nba (w n) dec = k
     · have hkg := hgreenn hmk
       rw [← hmk] at hkg
       exact hg hkg

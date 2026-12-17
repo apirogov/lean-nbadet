@@ -49,7 +49,7 @@ lemma single_mPrio_base (nba : NA.Buchi Q Symbol) (c : Component Q ps)
     mPrio nba (MacroState.single ps c) x dec
       = (prune (LeanNbadet.Determinize.step nba c x)).priority := by
   unfold mPrio
-  rw [single_mK nba c x (dec := dec) hnd, single_mGreen nba c x (dec := dec),
+  rw [single_dominantRank nba c x (dec := dec) hnd, single_mGreen nba c x (dec := dec),
     prune_priority]
   have hnil : pruneA (LeanNbadet.Determinize.step nba c x) ≠ [] := by
     intro h
@@ -67,13 +67,13 @@ lemma single_mPrio_base (nba : NA.Buchi Q Symbol) (c : Component Q ps)
   · rw [ite_eq_left hg, ite_eq_left (hmem.mpr hg)]
   · rw [ite_eq_right hg, ite_eq_right (fun h => hg (hmem.mp h))]
 
-/-- **Single-setup `mK` in the `A = ∅` regime**: when the base transition has no
-    genuine event (`pruneA = []`), the modular global `mK` is the fresh rank
+/-- **Single-setup `dominantRank` in the `A = ∅` regime**: when the base transition has no
+    genuine event (`pruneA = []`), the modular global `dominantRank` is the fresh rank
     `ps + arity` left in red by `relocate`'s appended empty set. -/
-lemma single_mK_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
+lemma single_dominantRank_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
     (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hA : pruneA (LeanNbadet.Determinize.step nba c x) = []) :
-    mK nba (MacroState.single ps c) x dec = ps + c.arity := by
+    dominantRank nba (MacroState.single ps c) x dec = ps + c.arity := by
   classical
   have hg : (prune (LeanNbadet.Determinize.step nba c x)).green = ∅ := by
     rw [← not_nonempty_iff_eq_empty]
@@ -92,7 +92,7 @@ lemma single_mK_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q ps)
   have hset : mEvents nba (MacroState.single ps c) x dec = {ps + c.arity} := by
     rw [mEvents, hgreen, hred, hg, hr]
     simp
-  rw [mK]
+  rw [dominantRank]
   rw [dite_eq_left (show (mEvents nba (MacroState.single ps c) x dec).Nonempty from
       ⟨ps + c.arity, by rw [hset]; simp⟩)]
   rw [hset, csInf_singleton]
@@ -114,7 +114,7 @@ lemma single_mergedSlices_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q 
   have hm : 0 < (mPruneOf nba (MacroState.single ps c) x dec 0).slice.length := by
     rw [hslice]
     exact hne
-  have hmk := single_mK_of_A_empty nba c x (dec := dec) hA
+  have hmk := single_dominantRank_of_A_empty nba c x (dec := dec) hA
   have hleft : mergedSlices nba (MacroState.single ps c) x dec σs 0
       = (mPruneOf nba (MacroState.single ps c) x dec 0).slice := by
     rw [mergedSlices_pos nba (MacroState.single ps c) x dec σs 0 hm]
@@ -356,7 +356,7 @@ lemma single_mPrio_base_all_any (nba : NA.Buchi Q Symbol) [Fintype Q] (σsAbs : 
     have hgreen : mGreen nba (MacroState.single base.poolSize c) (w n) (singleDec Q) = ∅ := by
       rw [hgreenEq, hstep]
       exact prune_green_eq_empty_of_A_empty nba _ _ hA'
-    have hmk := single_mK_of_A_empty nba c (w n) (dec := singleDec Q) hA
+    have hmk := single_dominantRank_of_A_empty nba c (w n) (dec := singleDec Q) hA
     unfold mPrio
     rw [hmk]
     have hnotgreen : base.poolSize + c.arity

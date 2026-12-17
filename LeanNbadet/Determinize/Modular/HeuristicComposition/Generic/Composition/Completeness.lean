@@ -59,10 +59,10 @@ lemma heuristicPrioFamLeOfMemEvents [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {r : ℕ}
     (h : r ∈ s.eventsFam (heuristicFamily nba) nba x dec) :
     s.prioFamFaithful (heuristicFamily nba) nba x dec ≤ 2 * (r + 1) := by
-  have hk := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec h
+  have hk := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba s x dec h
   unfold RawState.prioFamFaithful
   dsimp only
-  by_cases hg : s.mKFam (heuristicFamily nba) nba x dec
+  by_cases hg : s.dominantRankFam (heuristicFamily nba) nba x dec
       ∈ s.greenFam (heuristicFamily nba) nba x dec
   · rw [ite_eq_left hg]
     omega
@@ -167,13 +167,13 @@ lemma heuristicRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [RawState.redFam_eq]
       refine Set.mem_iUnion.mpr ⟨i, ?_⟩
       rwa [heuristicSignalRedEq nba i]
-    have hmkeq : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+    have hmkeq : (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
         = k := by
-      unfold RawState.mKFam
+      unfold RawState.dominantRankFam
       rw [dite_eq_left (show ((heuristicRun nba dec σs w n).eventsFam
           (heuristicFamily nba) nba (w n) dec).Nonempty from ⟨k, hmem⟩)]
       exact le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨k, hmem⟩ (fun b hb => hna b hb))
-    have hnotg : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+    have hnotg : (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
         ∉ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
       rw [hmkeq]
       intro hg
@@ -243,7 +243,7 @@ theorem heuristicCompletenessConditionOfGreenPos [Fintype Q] (nba : NA.Buchi Q S
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') {k : ℕ} (hkpos : 0 < k)
     (hgreen_io : ∃ᶠ n in atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = k ∧
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = k ∧
       k ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec)
     (hno : ∀ p < 2 * (k + 1), ¬ ∃ᶠ n in atTop,
       (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec = p) :
@@ -293,7 +293,7 @@ theorem heuristicCompletenessConditionOfGreenZeroOfSettled [Fintype Q]
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (i : Fin (extSetup nba).m)
     (hgreen_i : ∃ᶠ n in atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = 0 ∧
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = 0 ∧
       0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
         ((heuristicRun nba dec σs w n).pruneCompFam
           (heuristicFamily nba) nba (w n) dec i)).1)
@@ -315,7 +315,7 @@ theorem heuristicCompletenessConditionOfGreenZeroOfSettled [Fintype Q]
         = 2 * (0 + 1) := by
     refine hgreen_i.mono ?_
     rintro n ⟨hmk, hg⟩
-    have hmg : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+    have hmg : (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
         ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
       rw [hmk]
       exact Set.mem_iUnion.mpr ⟨i, hg⟩
@@ -372,15 +372,15 @@ theorem heuristicCompletenessConditionOfAccepts [Fintype Q] (nba : NA.Buchi Q Sy
       split <;> omega
     omega
   have hgreen_io : ∃ᶠ n in atTop,
-      (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = r - 1 ∧
+      (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = r - 1 ∧
       (r - 1) ∈ (heuristicRun nba dec σs w n).greenFam
         (heuristicFamily nba) nba (w n) dec := by
     refine hfreq.mono ?_
     intro n hn
-    by_cases hg : (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec
+    by_cases hg : (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec
         ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec
     · rw [RawState.prioFamFaithful, ite_eq_left hg] at hn
-      have hk : (heuristicRun nba dec σs w n).mKFam
+      have hk : (heuristicRun nba dec σs w n).dominantRankFam
           (heuristicFamily nba) nba (w n) dec = r - 1 := by omega
       exact ⟨hk, hk ▸ hg⟩
     · rw [RawState.prioFamFaithful, ite_eq_right hg] at hn
@@ -394,11 +394,11 @@ theorem heuristicCompletenessConditionOfAccepts [Fintype Q] (nba : NA.Buchi Q Sy
   by_cases hr1 : r = 1
   · subst hr1
     have hgreen_io0 : ∃ᶠ n in atTop,
-        (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = 0 ∧
+        (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = 0 ∧
         0 ∈ (heuristicRun nba dec σs w n).greenFam (heuristicFamily nba) nba (w n) dec := by
       simpa using hgreen_io
     have hfreqG : ∃ᶠ n in atTop, ∃ i : Fin (extSetup nba).m,
-        (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec = 0 ∧
+        (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec = 0 ∧
         0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
           ((heuristicRun nba dec σs w n).pruneCompFam
             (heuristicFamily nba) nba (w n) dec i)).1 := by

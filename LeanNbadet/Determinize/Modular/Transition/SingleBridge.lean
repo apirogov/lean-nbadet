@@ -593,11 +593,11 @@ lemma single_mRed (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
 /-- **The single setup's dominating rank is the base `domRank`** (when the base
     transition has a genuine event, i.e. is not in the `A = ∅` sentinel
     regime). -/
-lemma single_mK (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
+lemma single_dominantRank (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol)
     [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (hnd : (prune (LeanNbadet.Determinize.step nba c x)).domRank
       < 2 * Fintype.card Q + 1) :
-    mK nba (MacroState.single poolSize c) x dec
+    dominantRank nba (MacroState.single poolSize c) x dec
         = (prune (LeanNbadet.Determinize.step nba c x)).domRank := by
   classical
   have hgreen := single_mGreen nba c x (dec := dec)
@@ -648,7 +648,7 @@ lemma single_mK (nba : NA.Buchi Q Symbol) (c : Component Q poolSize) (x : Symbol
             rw [← hxe]
             exact step_ranks_lt nba c x e' he'
       exact le_of_lt (lt_of_le_of_lt (List.minD_le_of_mem _ _ _ ha0) hlt0)
-  rw [mK]
+  rw [dominantRank]
   rw [dite_eq_left hne]
   apply le_antisymm
   · exact Nat.sInf_le hmem
@@ -682,7 +682,7 @@ theorem single_mergedSlices (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
             (prune (LeanNbadet.Determinize.step nba c x)).green hne) := by
   have hslice := (single_mPruneOf_slice_green nba c x (dec := dec)).1
   have hgreen := single_mGreen nba c x (dec := dec)
-  have hk := single_mK nba c x (dec := dec) hnd
+  have hk := single_dominantRank nba c x (dec := dec) hnd
   have hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length := by
     rw [hslice]; exact hne
   rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec σs 0 hm]

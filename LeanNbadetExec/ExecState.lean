@@ -148,7 +148,7 @@ def events (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
   s.green kinds δ F x ++ s.red kinds δ F x
 
 /-- The global dominating rank, including the empty-event sentinel. -/
-def mK (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
+def dominantRank (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
   (s.events kinds δ F x).minD (s.stepPool + σ.m + 1)
 
@@ -156,14 +156,14 @@ def mK (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
 `2k+2` and red `2k+1`. -/
 def prioFaithful (s : FamStateE Q σ) (kinds : Fin σ.m → RuleKind)
     (δ : Q → Symbol → Finset Q) (F : Finset Q) (x : Symbol) : ℕ :=
-  let k := s.mK kinds δ F x
+  let k := s.dominantRank kinds δ F x
   if k ∈ s.green kinds δ F x then 2 * k + 2 else 2 * k + 1
 
 /-- The merged slice under an arbitrary executable merge strategy. -/
 def mergedStrategy (s : FamStateE Q σ)
     (kinds : Fin σ.m → RuleKind) (δ : Q → Symbol → Finset Q) (F : Finset Q)
     (σs : EMergeStrategy Q) (i : Fin σ.m) (x : Symbol) : ESlice Q :=
-  mergeSliceGEOpt (s.prune kinds δ F i x).slice (s.mK kinds δ F x)
+  mergeSliceGEOpt (s.prune kinds δ F i x).slice (s.dominantRank kinds δ F x)
     (s.green kinds δ F x) σs
 
 /-- All merged ranks under an arbitrary executable merge strategy. -/

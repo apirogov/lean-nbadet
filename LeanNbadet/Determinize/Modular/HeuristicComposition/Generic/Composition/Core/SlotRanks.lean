@@ -40,11 +40,11 @@ lemma heuristicLastMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
     (hqj : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j) :
     (j : ℕ) = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.dominantRankFam (heuristicFamily nba) nba x dec)
         (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax := by
   classical
   let sl := (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-  let σm := σs.choose sl (s.mKFam (heuristicFamily nba) nba x dec)
+  let σm := σs.choose sl (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   let ps : PreSlice Q := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice
   let front : PreSlice Q := ((s.stepCompFam (heuristicFamily nba) nba x i).toPreSlice).map
@@ -142,7 +142,7 @@ lemma heuristicGoodSetNotLastOfRelocLast [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) {t k : ℕ} (i : Fin (extSetup nba).m)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).slice.length)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
       (heuristicFamily nba) nba (w t) dec σs) k = k)
     (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
@@ -192,7 +192,7 @@ lemma heuristicSnewMemImpliesGrpMax [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j : Fin (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).arity)
     (hqj : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets j) :
     (j : ℕ) = (σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-        (s.mKFam (heuristicFamily nba) nba x dec)
+        (s.dominantRankFam (heuristicFamily nba) nba x dec)
         (s.greenFam (heuristicFamily nba) nba x dec) hm).grpMax := by
   let e : PreEntry Q := ⟨s.SnewFam (heuristicFamily nba) nba x i, s.stepPool + (i : ℕ)⟩
   exact heuristicLastMemImpliesGrpMax nba s x dec σs i hm
@@ -215,7 +215,7 @@ lemma heuristicRankIdxLtGrpMaxOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).slice.length)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
       (heuristicFamily nba) nba (w t) dec σs) k = k)
     (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
@@ -229,7 +229,7 @@ lemma heuristicRankIdxLtGrpMaxOfSnewHne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (heuristicRankIdx nba dec σs w (t + 1) i k hk' : ℕ)
       < (σs.choose ((heuristicRun nba dec σs w t).pruneCompFam
           (heuristicFamily nba) nba (w t) dec i).slice
-          ((heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+          ((heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
           ((heuristicRun nba dec σs w t).greenFam (heuristicFamily nba) nba (w t) dec)
           hm).grpMax := by
   have hlt := heuristicKSlotLtLastOfSnewHne nba (heuristicRun nba dec σs w t) (w t) dec i
@@ -244,7 +244,7 @@ lemma heuristicGoodSetNotSnew [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (hm : 0 < ((heuristicRun nba dec σs w t).pruneCompFam
       (heuristicFamily nba) nba (w t) dec i).slice.length)
-    (hk_le : k ≤ (heuristicRun nba dec σs w t).mKFam (heuristicFamily nba) nba (w t) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w t).dominantRankFam (heuristicFamily nba) nba (w t) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w t).allRanksFam
       (heuristicFamily nba) nba (w t) dec σs) k = k)
     (kSlot : Fin (((heuristicRun nba dec σs w t).pruneCompFam
@@ -279,7 +279,7 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w n).allRanksFam
       (heuristicFamily nba) nba (w n) dec σs) k = k)
     (hk_pool : k ≤ (heuristicRun nba dec σs w n).poolSize)
@@ -301,7 +301,7 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
   let s := heuristicRun nba dec σs w n
   let x := w n
   have hjlt : (j : ℕ) < (s.comps i).arity := j.isLt
-  have hk_le' : k ≤ s.mKFam (heuristicFamily nba) nba x dec := hk_le
+  have hk_le' : k ≤ s.dominantRankFam (heuristicFamily nba) nba x dec := hk_le
   have hno' : ∀ v < k, v ∉ s.eventsFam (heuristicFamily nba) nba x dec := hno
   have hqprt : q ∈ (extSetup nba).prt i := by
     have hqQt : q ∈ ((heuristicRun nba dec σs w (n + 1)).comps i).Qt := by
@@ -417,7 +417,7 @@ lemma heuristicFinalCompRankEqKOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
       rw [List.get_eq_getElem, hidx_eq]
     rw [hge]; exact he'_s.symm ▸ hq_e
   let σg := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hpos
   have hms := RawState.mergedPosFam s (heuristicFamily nba) nba x dec σs i hpos
   have hjltM : (σg.grp sl : ℕ) < (s.mergedFam (heuristicFamily nba) nba x dec σs i).length := by
@@ -573,7 +573,7 @@ lemma heuristicKRunTrackingStepOfRightChild [Fintype Q] (nba : NA.Buchi Q Symbol
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) (hn : 0 < n) {k : ℕ}
-    (hk_le : k ≤ (heuristicRun nba dec σs w n).mKFam (heuristicFamily nba) nba (w n) dec)
+    (hk_le : k ≤ (heuristicRun nba dec σs w n).dominantRankFam (heuristicFamily nba) nba (w n) dec)
     (hfrozen : rankShift ((heuristicRun nba dec σs w n).allRanksFam
       (heuristicFamily nba) nba (w n) dec σs) k = k)
     (hk_pool : k ≤ (heuristicRun nba dec σs w n).poolSize)

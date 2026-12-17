@@ -25,7 +25,7 @@ variable {Q Symbol : Type*}
 has a predecessor in `mGoodSet(i)` at `t` connected by a run edge. -/
 theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t k : ℕ} (i : Fin σ.m)
-    (hk_le : k ≤ mK nba (mState nba σ σs w t) (w t) (ambientDec Q))
+    (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hk_pool : k ≤ (mState nba σ σs w t).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hnred : k ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
@@ -35,7 +35,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk_t1 : ∃ p : Fin ((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).arity,
       (((mRun nba σs (ambientDec Q) (mInit nba σ) w (t + 1)).comps i).rank p).val = k)
     (hreg1 : ∀ n ≥ t + 1,
-      k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+      k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
       ∧ k ≤ (mState nba σ σs w n).poolSize
       ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
       ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
@@ -141,7 +141,7 @@ theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     obtain ⟨hk, hk_pool, hno, hnred, hfrozen, -, hklt⟩ := hreg.1 (t + r) (by omega)
     have hk_t1 := hkAt (r + 1)
     have hreg1 : ∀ n ≥ (t + r) + 1,
-        k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+        k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
         ∧ k ≤ (mState nba σ σs w n).poolSize
         ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
         ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k := by

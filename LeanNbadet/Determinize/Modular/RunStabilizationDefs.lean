@@ -29,7 +29,7 @@ variable {Q Symbol : Type*}
 /-- The per-step good run-stabilization condition at time `n` (see `mRunStabilization`). -/
 def mRunStabilizationStep [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k : ℕ) (n : ℕ) (i : Fin σ.m) : Prop :=
-  k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
+  k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
   ∧ k ≤ (mState nba σ σs w n).poolSize
   ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
   ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red

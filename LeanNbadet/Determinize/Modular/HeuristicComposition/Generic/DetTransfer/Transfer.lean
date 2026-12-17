@@ -115,7 +115,7 @@ lemma heuristicFinalCompExistsRankShiftOfSlice [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m) {r : ℕ}
     (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
-    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hk_le : r ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kSlot : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length))
     (hslot : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = r)) :
     ∃ p : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).arity,
@@ -123,7 +123,7 @@ lemma heuristicFinalCompExistsRankShiftOfSlice [Fintype Q]
         rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r := by
   classical
   let σm := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   let g : Fin (σm.grpMax + 1) :=
     ⟨σm.grp kSlot, Nat.lt_succ_of_le (σm.grp_le_grpMax kSlot)⟩
@@ -199,7 +199,7 @@ lemma heuristicFrozenCountLtOfNormalizedRank [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q) {r : ℕ}
     (hr : r ∈ s.allRanksFam (heuristicFamily nba) nba xstep dec σs)
     (hKr : rankShift (s.allRanksFam (heuristicFamily nba) nba xstep dec σs) r < r)
-    (hK' : r ≤ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).mKFam
+    (hK' : r ≤ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).dominantRankFam
       (heuristicFamily nba) nba xnext dec)
     (hnotEv' : ∀ v : ℕ, v < r →
       v ∉ (s.finalStepFam (heuristicFamily nba) nba xstep dec σs).eventsFam
@@ -231,13 +231,13 @@ lemma heuristicRankMemAllRanksOfSlice [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin (extSetup nba).m) {r : ℕ}
     (hm : 0 < (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length)
-    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hk_le : r ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (kSlot : Fin ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length))
     (hslot : (((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.get kSlot).r = r)) :
     r ∈ s.allRanksFam (heuristicFamily nba) nba x dec σs := by
   classical
   let σm := σs.choose (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice
-    (s.mKFam (heuristicFamily nba) nba x dec)
+    (s.dominantRankFam (heuristicFamily nba) nba x dec)
     (s.greenFam (heuristicFamily nba) nba x dec) hm
   let g : Fin (σm.grpMax + 1) :=
     ⟨σm.grp kSlot, Nat.lt_succ_of_le (σm.grp_le_grpMax kSlot)⟩
@@ -280,15 +280,15 @@ theorem heuristicDetRunStabilizationOfCompletenessConditionFam [Fintype Q]
         (heuristicFamily nba) nba (w n) dec i).red :=
     hT.2.1.mono (fun n hn => by simpa only [heuristicSignalRedEq nba i, heuristicRun] using hn)
   obtain ⟨T, hT'⟩ := Filter.eventually_atTop.mp (hprio.and hredEv)
-  have hmin : ∀ n ≥ T, r ≤ (heuristicRun nba dec σs w n).mKFam
+  have hmin : ∀ n ≥ T, r ≤ (heuristicRun nba dec σs w n).dominantRankFam
       (heuristicFamily nba) nba (w n) dec := by
     intro n hn
-    exact le_mKFam_of_prioFamFaithful_ge nba _ _ _ (hT' n hn).1
+    exact le_dominantRankFam_of_prioFamFaithful_ge nba _ _ _ (hT' n hn).1
   have hnotEv : ∀ n ≥ T, ∀ v : ℕ, v < r →
       v ∉ (heuristicRun nba dec σs w n).eventsFam
         (heuristicFamily nba) nba (w n) dec := by
     intro n hn v hv hmem
-    have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
+    have hle := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
     have hge := hmin n hn
     omega
   obtain ⟨M, hM⟩ := heuristicFrozenCountStabilizes nba dec σs w T hmin hnotEv
@@ -323,7 +323,7 @@ theorem heuristicDetRunStabilizationOfCompletenessConditionFam [Fintype Q]
     have hKlt : rankShift ((heuristicRun nba dec σs w n).allRanksFam
         (heuristicFamily nba) nba (w n) dec σs) r < r := by omega
     have hnext : r ≤ ((heuristicRun nba dec σs w n).finalStepFam
-        (heuristicFamily nba) nba (w n) dec σs).mKFam
+        (heuristicFamily nba) nba (w n) dec σs).dominantRankFam
         (heuristicFamily nba) nba (w (n + 1)) dec := by
       rw [← heuristicRun_succ]
       exact hmin (n + 1) (by omega)
@@ -426,11 +426,11 @@ theorem heuristicZeroRedFinOfNoSmaller [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicFamily nba) nba (w n) dec := by
       rw [RawState.eventsFam_eq, Set.mem_union]
       exact Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩)
-    have hmk0 : (heuristicRun nba dec σs w n).mKFam
+    have hmk0 : (heuristicRun nba dec σs w n).dominantRankFam
         (heuristicFamily nba) nba (w n) dec = 0 := by
-      have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hev
+      have hle := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hev
       omega
-    have hng : (heuristicRun nba dec σs w n).mKFam
+    have hng : (heuristicRun nba dec σs w n).dominantRankFam
         (heuristicFamily nba) nba (w n) dec ∉
         (heuristicRun nba dec σs w n).greenFam
           (heuristicFamily nba) nba (w n) dec := by

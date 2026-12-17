@@ -46,11 +46,11 @@ theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q
       (((mState nba σ σs w (n0 + 1)).comps i).rank p).val = r := by
     let s := mState nba σ σs w n0
     let x := w n0
-    have hk_le : r ≤ mK nba s x (ambientDec Q) :=
-      le_mK_of_mPrio_ge nba s x (ambientDec Q) (hN n0 hn0N).1
+    have hk_le : r ≤ dominantRank nba s x (ambientDec Q) :=
+      le_dominantRank_of_mPrio_ge nba s x (ambientDec Q) (hN n0 hn0N).1
     have hno : ∀ v < r, v ∉ mEvents nba s x (ambientDec Q) := by
       intro v hv hmem
-      exact absurd (mK_le_of_mem_events nba s x (ambientDec Q) hmem) (by omega)
+      exact absurd (dominantRank_le_of_mem_events nba s x (ambientDec Q) hmem) (by omega)
     have hrB : r < s.stepPool + σ.m :=
       mEvents_lt nba s x (ambientDec Q) (by
         rw [mEvents, Set.mem_union]
@@ -77,13 +77,13 @@ theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q
     | succ d ih =>
       have hN' : N ≤ (n0 + 1) + d := le_trans hn0N (by omega)
       have hNd := hN ((n0 + 1) + d) hN'
-      have hk_le : r ≤ mK nba (mState nba σ σs w ((n0 + 1) + d))
+      have hk_le : r ≤ dominantRank nba (mState nba σ σs w ((n0 + 1) + d))
           (w ((n0 + 1) + d)) (ambientDec Q) :=
-        le_mK_of_mPrio_ge nba _ _ (ambientDec Q) hNd.1
+        le_dominantRank_of_mPrio_ge nba _ _ (ambientDec Q) hNd.1
       have hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w ((n0 + 1) + d))
           (w ((n0 + 1) + d)) (ambientDec Q) := by
         intro v hv hmem
-        exact absurd (mK_le_of_mem_events nba _ _ (ambientDec Q) hmem) (by omega)
+        exact absurd (dominantRank_le_of_mem_events nba _ _ (ambientDec Q) hmem) (by omega)
       have ⟨p, hp⟩ := ih
       have hrB : r < (mState nba σ σs w ((n0 + 1) + d)).stepPool + σ.m := by
         have h1 : r < (mState nba σ σs w ((n0 + 1) + d)).poolSize := by
@@ -105,11 +105,11 @@ theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q
     intro n hn
     have hidx : (n0 + 1) + (n - (n0 + 1)) = n := by omega
     have hNd := hN n (le_trans hn0N (by omega))
-    have hk_le : r ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
-      le_mK_of_mPrio_ge nba _ _ (ambientDec Q) hNd.1
+    have hk_le : r ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
+      le_dominantRank_of_mPrio_ge nba _ _ (ambientDec Q) hNd.1
     have hno : ∀ v < r, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q) := by
       intro v hv hmem
-      exact absurd (mK_le_of_mem_events nba _ _ (ambientDec Q) hmem) (by omega)
+      exact absurd (dominantRank_le_of_mem_events nba _ _ (ambientDec Q) hmem) (by omega)
     obtain ⟨p, hp⟩ := hidx ▸ hex (n - (n0 + 1))
     have hpool : r < (mState nba σ σs w n).poolSize := by
       rw [← hp]; exact (((mState nba σ σs w n).comps i).rank p).isLt

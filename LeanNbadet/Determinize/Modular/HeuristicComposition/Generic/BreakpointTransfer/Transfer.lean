@@ -97,7 +97,7 @@ lemma heuristicBreakpointExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol
       = acceptingBreakpointComponentRule ((extSetup nba).prt i)) {r : ℕ}
     (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
     (hred : r ∉ (s.pruneCompFam (heuristicFamily nba) nba x dec i).red)
-    (hk_le : r ≤ s.mKFam (heuristicFamily nba) nba x dec)
+    (hk_le : r ≤ s.dominantRankFam (heuristicFamily nba) nba x dec)
     (hfrozen : rankShift (s.allRanksFam (heuristicFamily nba) nba x dec σs) r = r) :
     ∃ p : Fin ((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).arity,
       (((s.finalStepFam (heuristicFamily nba) nba x dec σs).comps i).rank p).val = r := by
@@ -324,13 +324,13 @@ lemma heuristicBreakpointRunStabilizationFromExists [Fintype Q] (nba : NA.Buchi 
       have hd' := hd
       obtain ⟨p, hp⟩ := hd'
       have hstep := hT' (n0 + d) (by omega)
-      have hk_le : r ≤ (heuristicRun nba dec σs w (n0 + d)).mKFam
+      have hk_le : r ≤ (heuristicRun nba dec σs w (n0 + d)).dominantRankFam
           (heuristicFamily nba) nba (w (n0 + d)) dec :=
-        le_mKFam_of_prioFamFaithful_ge nba _ _ _ hstep.1
+        le_dominantRankFam_of_prioFamFaithful_ge nba _ _ _ hstep.1
       have hno : ∀ v < r, v ∉ (heuristicRun nba dec σs w (n0 + d)).eventsFam
           (heuristicFamily nba) nba (w (n0 + d)) dec := by
         intro v hv hmem
-        have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
+        have hle := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
         omega
       have hk_pool : r ≤ (heuristicRun nba dec σs w (n0 + d)).poolSize := by
         rw [← hp]
@@ -354,13 +354,13 @@ lemma heuristicBreakpointRunStabilizationFromExists [Fintype Q] (nba : NA.Buchi 
   have hexn' := hexn
   obtain ⟨p, hp⟩ := hexn'
   have hstep := hT' n hn
-  have hk_le : r ≤ (heuristicRun nba dec σs w n).mKFam
+  have hk_le : r ≤ (heuristicRun nba dec σs w n).dominantRankFam
       (heuristicFamily nba) nba (w n) dec :=
-    le_mKFam_of_prioFamFaithful_ge nba _ _ _ hstep.1
+    le_dominantRankFam_of_prioFamFaithful_ge nba _ _ _ hstep.1
   have hno : ∀ v < r, v ∉ (heuristicRun nba dec σs w n).eventsFam
       (heuristicFamily nba) nba (w n) dec := by
     intro v hv hmem
-    have hle := RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
+    have hle := RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba _ _ dec hmem
     omega
   have hk_pool : r ≤ (heuristicRun nba dec σs w n).poolSize := by
     rw [← hp]
@@ -382,7 +382,7 @@ lemma heuristicPrioLtOfMKLt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {v : ℕ}
-    (hv : s.mKFam (heuristicFamily nba) nba x dec < v) :
+    (hv : s.dominantRankFam (heuristicFamily nba) nba x dec < v) :
     s.prioFamFaithful (heuristicFamily nba) nba x dec < 2 * (v + 1) := by
   unfold RawState.prioFamFaithful
   dsimp only
@@ -397,13 +397,13 @@ lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
         (s.pruneCompFam (heuristicFamily nba) nba x dec i)).1
       ∨ v ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
         (s.pruneCompFam (heuristicFamily nba) nba x dec i)).2) :
-    s.mKFam (heuristicFamily nba) nba x dec ≤ v := by
+    s.dominantRankFam (heuristicFamily nba) nba x dec ≤ v := by
   have hev : v ∈ s.eventsFam (heuristicFamily nba) nba x dec := by
     rw [RawState.eventsFam_eq, Set.mem_union]
     rcases hv with h | h
     · exact Or.inl (Set.mem_iUnion.mpr ⟨i, h⟩)
     · exact Or.inr (Set.mem_iUnion.mpr ⟨i, h⟩)
-  exact RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec hev
+  exact RawState.dominantRankFam_le_of_mem_events (heuristicFamily nba) nba s x dec hev
 
 /-- **The accepting-breakpoint completeness transfer.**  An all-accepting
 breakpoint tuple with a `CompletenessConditionFam` witness yields an accepting NBA run,
@@ -442,13 +442,13 @@ theorem heuristicBreakpointCompletenessConditionTransferFam [Fintype Q]
     hT.2.2.1.and_eventually hprio
   obtain ⟨n, ⟨hg, hge⟩, hnT⟩ := (hwit.and_eventually
     (Filter.eventually_atTop.2 ⟨T, fun m hm => hm⟩)).exists
-  have hmk_le : (heuristicRun nba dec σs w n).mKFam
+  have hmk_le : (heuristicRun nba dec σs w n).dominantRankFam
       (heuristicFamily nba) nba (w n) dec ≤ r :=
     heuristicMKLeOfTupleEvent nba _ (w n) dec i (Or.inl hg)
-  have hmk : (heuristicRun nba dec σs w n).mKFam
+  have hmk : (heuristicRun nba dec σs w n).dominantRankFam
       (heuristicFamily nba) nba (w n) dec = r := by
     by_contra hne
-    have hlt : (heuristicRun nba dec σs w n).mKFam
+    have hlt : (heuristicRun nba dec σs w n).dominantRankFam
         (heuristicFamily nba) nba (w n) dec < r := by omega
     have hlt' := heuristicPrioLtOfMKLt nba _ (w n) dec hlt
     omega
@@ -487,7 +487,7 @@ theorem heuristicBreakpointCompletenessConditionTransferFam [Fintype Q]
       have hev := heuristicBreakpointEventOfCompRank nba _ (w (n + 1)) dec i hbrk hacc
         ⟨pK', hpK'⟩
       have hmk_le_K := heuristicMKLeOfTupleEvent nba _ (w (n + 1)) dec i hev
-      have hlt : (heuristicRun nba dec σs w (n + 1)).mKFam
+      have hlt : (heuristicRun nba dec σs w (n + 1)).dominantRankFam
           (heuristicFamily nba) nba (w (n + 1)) dec < r := by omega
       have hprio_lt := heuristicPrioLtOfMKLt nba _ (w (n + 1)) dec hlt
       have hge' := (hT' (n + 1) (by omega)).1

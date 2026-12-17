@@ -233,7 +233,7 @@ noncomputable def eventsFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA
   eventsOf (s.greenFam p nba x dec) (s.redFam p nba x dec)
 
 /-- Global dominating rank. -/
-noncomputable def mKFam [Fintype Q] (p : PluginFamily Q Symbol σ)
+noncomputable def dominantRankFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
@@ -248,17 +248,17 @@ noncomputable def prioFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) : ℕ := by
   classical
-  exact let k := s.mKFam p nba x dec
+  exact let k := s.dominantRankFam p nba x dec
     if k ∈ s.greenFam p nba x dec then 2 * k + 2 else 2 * k + 1
 
 /-- The global dominating rank is at most any event rank. -/
-lemma mKFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)
+lemma dominantRankFam_le_of_mem_events [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (s : RawState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) {k : ℕ}
     (h : k ∈ s.eventsFam p nba x dec) :
-    s.mKFam p nba x dec ≤ k := by
+    s.dominantRankFam p nba x dec ≤ k := by
   classical
-  unfold mKFam
+  unfold dominantRankFam
   rw [dite_eq_left ⟨k, h⟩]
   exact Nat.sInf_le h
 
@@ -272,7 +272,7 @@ noncomputable def mergedFam [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) : PreSlice Q :=
-  mergedOf (s.pruneCompFam p nba x dec i) (s.mKFam p nba x dec)
+  mergedOf (s.pruneCompFam p nba x dec i) (s.dominantRankFam p nba x dec)
     (s.greenFam p nba x dec) σs
 
 /-- The family merge unfolds to the generic merge constructor. -/
@@ -281,7 +281,7 @@ lemma mergedFam_eq [Fintype Q] (p : PluginFamily Q Symbol σ)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (i : Fin σ.m) :
     s.mergedFam p nba x dec σs i =
-      mergedOf (s.pruneCompFam p nba x dec i) (s.mKFam p nba x dec)
+      mergedOf (s.pruneCompFam p nba x dec i) (s.dominantRankFam p nba x dec)
         (s.greenFam p nba x dec) σs := rfl
 
 /-- All merged ranks, in tuple order. -/
@@ -304,7 +304,7 @@ lemma mergedPosFam [Fintype Q] (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q 
     (i : Fin σ.m) (hm : 0 < (s.pruneCompFam p nba x dec i).slice.length) :
     s.mergedFam p nba x dec σs i =
       mergeSlice (s.pruneCompFam p nba x dec i).slice
-        (σs.choose (s.pruneCompFam p nba x dec i).slice (s.mKFam p nba x dec)
+        (σs.choose (s.pruneCompFam p nba x dec i).slice (s.dominantRankFam p nba x dec)
           (s.greenFam p nba x dec) hm) := by
   rw [mergedFam_eq]
   exact mergedPosOf _ _ _ _ hm
