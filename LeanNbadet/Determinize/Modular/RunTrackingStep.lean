@@ -105,9 +105,9 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       omega
   have hk_slice : k ∈ (pruneTuple nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e', he'_mem', he'_r⟩
-  let sl := mSlot nba σ σs (ambientDec Q) w n i k hk_slice
+  let sl := rankSlot nba σ σs (ambientDec Q) w n i k hk_slice
   have hsl_r : ((pruneTuple nba s x (ambientDec Q) i).slice.get sl).r = k :=
-    mSlot_spec nba σ σs (ambientDec Q) w n i k hk_slice
+    rankSlot_spec nba σ σs (ambientDec Q) w n i k hk_slice
   have hpos : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length :=
     List.length_pos_iff_exists_mem.mpr ⟨e', he'_mem'⟩
   obtain ⟨idx, hidx, hidx_eq⟩ := List.mem_iff_getElem.mp he'_mem'

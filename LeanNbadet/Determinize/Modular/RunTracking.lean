@@ -74,7 +74,7 @@ lemma pruneTuple_not_green_of_rightChild_nonempty (nba : NA.Buchi Q Symbol) (σ 
 
 /-- The position of the rank-`r` entry in the pruned slice of tuple `i'` at
     step `t` (the modular analogue of `kSlot`). -/
-noncomputable def mSlot (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+noncomputable def rankSlot (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ)
     (hr : r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
@@ -84,13 +84,13 @@ noncomputable def mSlot (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype
     by simpa [List.length_map] using (Classical.choose_spec (List.mem_iff_getElem.mp hr)).1⟩
 
 /-- The slot's rank is `r`. -/
-lemma mSlot_spec (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+lemma rankSlot_spec (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (t : ℕ) (i' : Fin σ.m) (r : ℕ)
     (hr : r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.map
       (·.r)) :
     ((pruneTuple nba (mRun nba σs dec (mInit nba σ) w t) (w t) dec i').slice.get
-      (mSlot nba σ σs dec w t i' r hr)).r = r := by
+      (rankSlot nba σ σs dec w t i' r hr)).r = r := by
   have h := (Classical.choose_spec (List.mem_iff_getElem.mp hr)).2
   rw [List.getElem_map] at h
   rw [List.get_eq_getElem]

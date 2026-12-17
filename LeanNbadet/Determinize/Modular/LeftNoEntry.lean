@@ -183,12 +183,12 @@ theorem mLeftNoEntry [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (mGreen nba s x (ambientDec Q)) hm
   have hk_mem : k ∈ (pruneTuple nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e, he, her⟩
-  let kSlot := mSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
+  let kSlot := rankSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
   have hkSl_lt : (kSlot : ℕ) < (pruneTuple nba s x (ambientDec Q) i).slice.length := by
     simpa only [s, x] using kSlot.isLt
   have hslot : ((pruneTuple nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt⟩).r = k := by
     simpa only [s, x] using
-      mSlot_spec nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
+      rankSlot_spec nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
   have hkSl_lt' : (kSlot : ℕ) < (prune ps).slice.length := by
     change (kSlot : ℕ) < (pruneTuple nba s x (ambientDec Q) i).slice.length; exact hkSl_lt
   have hslot' : ((prune ps).slice.get ⟨(kSlot : ℕ), hkSl_lt'⟩).r = k := by
@@ -377,7 +377,7 @@ lemma mRankIdx_lt_grpMax_of_slot_lt [Fintype Q] (nba : NA.Buchi Q Symbol)
 /-- **The rank-`k` slot is strictly before the last slot when `S_new` is
 nonempty.**  The trailing `S_new` pre-entry survives as the last slice entry
 with rank `mStep.poolSize + i > k`, so the rank-`k` slot cannot be the last. -/
-lemma mKSlot_lt_last_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma rankKSlot_lt_last_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {k : ℕ}
     (kSlot : Fin (pruneTuple nba s x (ambientDec Q) i).slice.length)
     (hslot : ((pruneTuple nba s x (ambientDec Q) i).slice.get kSlot).r = k)
@@ -441,7 +441,7 @@ lemma mRankIdx_lt_grpMax_of_Snew_hne [Fintype Q] (nba : NA.Buchi Q Symbol)
           (dominantRank nba (runMacroState nba σ σs w t) (w t) (ambientDec Q))
           (mGreen nba (runMacroState nba σ σs w t) (w t) (ambientDec Q)) hm).grpMax :=
   mRankIdx_lt_grpMax_of_slot_lt nba σ σs w i hm hk_le hfrozen kSlot hslot hk'
-    (mKSlot_lt_last_of_Snew_hne nba σ (runMacroState nba σ σs w t) (w t) i kSlot hslot hklt hne)
+    (rankKSlot_lt_last_of_Snew_hne nba σ (runMacroState nba σ σs w t) (w t) i kSlot hslot hklt hne)
 
 /-- **A state of `S_new` lies in the last merge group.**  If `S_new` is
 nonempty, it is the last slice entry, hence its merge group is `grpMax`; so any

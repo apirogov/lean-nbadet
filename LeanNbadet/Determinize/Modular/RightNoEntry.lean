@@ -318,11 +318,11 @@ theorem mRightCore [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     List.mem_map.mpr ⟨e, he, her⟩
   have hk_mem' : k ∈ (pruneTuple nba (runMacroState nba σ σs w t) (w t) (ambientDec Q) i).slice.map
       (·.r) := by simpa only [s, x] using hk_mem
-  let kSlot := mSlot nba σ σs (ambientDec Q) w t i k hk_mem'
+  let kSlot := rankSlot nba σ σs (ambientDec Q) w t i k hk_mem'
   have hkSl_lt : (kSlot : ℕ) < (pruneTuple nba s x (ambientDec Q) i).slice.length := by
     simpa only [s, x] using kSlot.isLt
   have hslot : ((pruneTuple nba s x (ambientDec Q) i).slice.get ⟨(kSlot : ℕ), hkSl_lt⟩).r = k := by
-    simpa only [s, x] using mSlot_spec nba σ σs (ambientDec Q) w t i k hk_mem'
+    simpa only [s, x] using rankSlot_spec nba σ σs (ambientDec Q) w t i k hk_mem'
   have hpos : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) hkSl_lt
   have hk_le' : k ≤ dominantRank nba s x (ambientDec Q) := by

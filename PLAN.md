@@ -59,7 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 3 | `mSlot` | `rankSlot` | 6 references in 5 files; **S** |
 | 3 | `macroStateSeqσ` | `macroStateSequence` | 32 references in 4 files; **M** |
 | 3 | `PoolFrom` | `ModularCorrectness` | 4 references in 3 files; **S** |
 | 3 | `EngineFrom` | `RunAnalysisConstruction` | 10 references in 6 files; **S** |

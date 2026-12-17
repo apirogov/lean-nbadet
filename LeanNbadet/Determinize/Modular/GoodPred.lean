@@ -64,10 +64,10 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     exists_slice_entry_of_nred nba σ σs (ambientDec Q) w t i hk_t (by simpa only [s, x] using hnred)
   have hk_mem : k ∈ (pruneTuple nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e, he, her⟩
-  let kSlot := mSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
+  let kSlot := rankSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
   have hslot : ((pruneTuple nba s x (ambientDec Q) i).slice.get kSlot).r = k := by
     simpa only [s, x] using
-      mSlot_spec nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
+      rankSlot_spec nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
   have hnotSnew := mGoodSet_not_Snew nba σ σs w i hm
     (by simpa only [s, x] using hk_le) (by simpa only [s, x] using hfrozen) kSlot hslot hk_t1
     (by simpa only [s, x] using hklt) j' (by simpa only [s, x] using hj'r)
