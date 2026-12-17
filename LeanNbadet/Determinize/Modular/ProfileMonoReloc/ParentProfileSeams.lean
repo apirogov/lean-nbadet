@@ -9,10 +9,11 @@ module
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RightChild
 
 /-!
-# Relocate-aware regime gap facts
+# Relocate-aware parent-profile seams
 
-The generalized event/rank (`gek`) regime gap and all-`≥k` facts for the
-modular profile analysis at the global rank scale.
+Slice-abstract and relocate-aware parent-profile monotonicity seams: the
+all-`≥k` parent-profile seam and the parent-chain gap seam for the modular
+profile analysis at the global rank scale.
 -/
 
 @[expose] public section
@@ -71,13 +72,13 @@ lemma survivor_slot_witness_ps {Q : Type*} [Fintype Q]
       _ ≤ ((prune ps).slice[m]'ha).r := hD
       _ = e'.r := by rw [hme'2]
 
-/-- **Regime-(ii) seam, slice-abstract form.**  If every rank of
+/-- **All-`≥k` parent-profile seam, slice-abstract form.**  If every rank of
     `rankProfile c parent_p` is `≥ k` and `c.rank p ≥ k`, then a slot-mapped
     child profile below `c₁` is `profileLEk`-dominated by
     `rankProfile c parent_p ++ [c.rank p]`.  The only geometry input is the
     relocated pre-slice together with its odd (right-child) entry equation, so
     both the base pipeline and the setup-generic heuristic family reuse it. -/
-lemma gekRegimeAllGeOfSlice {poolSize poolSizeN : ℕ}
+lemma parentProfileAllGeOfSlice {poolSize poolSizeN : ℕ}
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (nba : NA.Buchi Q Symbol) {c : MComponent Q poolSize} {x : Symbol} {wi : Set Q}
     {ps : PreSlice Q} {k : ℕ} {c₁ : RankTuple Q poolSizeN}
@@ -174,11 +175,11 @@ lemma gekRegimeAllGeOfSlice {poolSize poolSizeN : ℕ}
       omega)]
     rw [heq]
 
-/-- **Regime-(ii) seam (`parent` profile all `≥ k`), modular port.**  If every rank
-    in `rankProfile c parent_p` is `≥ k` and `c.rank p ≥ k`, then
+/-- **All-`≥k` parent-profile seam (`parent` profile all `≥ k`), modular port.**  If every
+    rank in `rankProfile c parent_p` is `≥ k` and `c.rank p ≥ k`, then
     `profileLEk k (RankTuple.rankProfile c₁ u) (rankProfile c parent_p ++ [c.rank p])`.
-    Adapts the base `gek_regime_all_ge` to the relocate-aware pre-slice. -/
-lemma gek_regime_all_ge_mod {poolSizeN : ℕ}
+    This is the relocate-aware port of the all-`≥k` parent-profile seam. -/
+lemma parentProfileAllGeMod {poolSizeN : ℕ}
     (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) (k : ℕ)
@@ -209,7 +210,7 @@ lemma gek_regime_all_ge_mod {poolSizeN : ℕ}
       (fun a b => Disjoint a.s b.s) :=
     toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
   let := dec
-  refine gekRegimeAllGeOfSlice nba (c := (s.comps i)) (x := x)
+  refine parentProfileAllGeOfSlice nba (c := (s.comps i)) (x := x)
     (wi := Relocate.Wi σ (mStep nba s x).comps i) (ps := ((mReloc nba s x).comps i).toPreSlice)
     (k := k) (c₁ := c₁) (p := p) (parent_p := parent_p) (u := u) (J := J)
     harity hdisj_ps ?_ ωs ?_ D hD_len hrk ?_ hpar_p hall_ge hge hslot_ω hJ hJne hJp₁ hJp₂
@@ -265,7 +266,7 @@ lemma mhpsiF_rc_survivor_rank_at_count (nba : NA.Buchi Q Symbol)
         hcnt' ▸ ha⟩ : Fin (mPruneOf nba s x dec i).slice.length) = ⟨a, ha⟩ := Fin.ext hcnt'.symm
   rw [hFin, List.get_eq_getElem, hae]
   exact he'r
-private lemma gekRegimeGapOfSliceExclC1 {poolSize poolSizeN : ℕ}
+private lemma parentProfileGapOfSliceExclC1 {poolSize poolSizeN : ℕ}
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {c : MComponent Q poolSize}
     {ps : PreSlice Q} {k : ℕ} {c₁ : RankTuple Q poolSizeN}
@@ -393,7 +394,7 @@ private lemma gekRegimeGapOfSliceExclC1 {poolSize poolSizeN : ℕ}
       lt_of_le_of_lt hfresh' (lt_of_lt_of_le hl_r hge)
     exact absurd hthis (not_lt.mpr (le_of_lt h1))
 
-private lemma gekRegimeGapOfSliceCrux {poolSize poolSizeN : ℕ}
+private lemma parentProfileGapOfSliceCrux {poolSize poolSizeN : ℕ}
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     {c : MComponent Q poolSize} {ps : PreSlice Q} {k : ℕ} {c₁ : RankTuple Q poolSizeN}
     (harity : ps.length = c.arity * 2 + 1)
@@ -520,13 +521,13 @@ private lemma gekRegimeGapOfSliceCrux {poolSize poolSizeN : ℕ}
         RankTuple.rankProfile_elems_le c₁ u b hb_mem
       omega
 
-/-- **Regime-(i) seam, slice-abstract form.**  If the parent chain descends
+/-- **Parent-chain gap seam, slice-abstract form.**  If the parent chain descends
     below `k` through an interval of `≥ k` ranks, then the child profile is
     `profileLEk`-dominated.  The only pipeline inputs are the relocated
     pre-slice (`arity` and pairwise disjointness) and the right-child survivor
     rank at each odd filter-count, so the base pipeline and the setup-generic
     heuristic family share one proof. -/
-lemma gekRegimeGapOfSlice {poolSize poolSizeN : ℕ}
+lemma parentProfileGapOfSlice {poolSize poolSizeN : ℕ}
     [dec : ∀ (s : Set Q), Decidable s.Nonempty]
     (nba : NA.Buchi Q Symbol) {c : MComponent Q poolSize} {x : Symbol} {wi : Set Q}
     {ps : PreSlice Q} {k : ℕ} {c₁ : RankTuple Q poolSizeN}
@@ -628,7 +629,7 @@ lemma gekRegimeGapOfSlice {poolSize poolSizeN : ℕ}
   -- slot map's image) and the shared classify/pinning core
   have hexcl_c1 : ∀ j' : Fin c₁.arity, (u : ℕ) < (j':ℕ) →
       (j':ℕ) < (ψ t₀ : ℕ) → k ≤ (c₁.rank j' : ℕ) :=
-    gekRegimeGapOfSliceExclC1 harity hanchor p parent_p t₀ u J ψ h_inj ωs
+    parentProfileGapOfSliceExclC1 harity hanchor p parent_p t₀ u J ψ h_inj ωs
       hclassify hpar_p hq_ge ht₀_k hexcl_t₀ hge hpre_lt_k hslot_ω hψ_img hJ hJp₁
   -- (η) old side: parent_p's chain down to t₀; child lies on the chain
   obtain ⟨tail₀, hsplit₀, htail₀_k⟩ :=
@@ -694,7 +695,7 @@ lemma gekRegimeGapOfSlice {poolSize poolSizeN : ℕ}
   have hb_mem : b ∈ RankTuple.rankProfile c₁ u := by
     rw [hsplitN]; simp
   have hcrux : b ≤ (c.rank child : ℕ) :=
-    gekRegimeGapOfSliceCrux harity
+    parentProfileGapOfSliceCrux harity
       (fun j₀ h => congrArg PreEntry.r (hentry j₀ h))
       child t₀ u J b hchild_lt hJ_lt ψ ωs hω_lt D hD_len hrk hD_le hdisj_ps
       hψt0_sigma hct₀ ht₀rank ht₀_k hslot_ω hJ hJne hexcl_c1 hb_mem hhead_bound
@@ -704,11 +705,11 @@ lemma gekRegimeGapOfSlice {poolSize poolSizeN : ℕ}
   exact profileLT_append_boundaries hA1_lt hA0_lt hb_k hchild_k hkc_chain
     hcrux
 
-/-- **Regime-(i) seam (`parent` chain descends below `k`), modular port.**  Adapts
-    the base `gek_regime_gap` to the relocate-aware pre-slice (uses
+/-- **Parent-chain gap seam (`parent` chain descends below `k`), modular port.**
+    This is the relocate-aware port (uses
     `relocated_entry_rightChild`, `survivor_slot_witness_ps`,
     `mhpsiF_rc_survivor_rank_at_count`; the chain/kcut core is generic). -/
-lemma gek_regime_gap_mod {poolSizeN : ℕ}
+lemma parentProfileGapMod {poolSizeN : ℕ}
     (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) (k : ℕ)
@@ -779,7 +780,7 @@ lemma gek_regime_gap_mod {poolSizeN : ℕ}
       (fun a b => Disjoint a.s b.s) :=
     toPreSlice_pairwise_disjoint ((mReloc nba s x).comps i)
   let := dec
-  refine gekRegimeGapOfSlice nba (c := (s.comps i)) (x := x)
+  refine parentProfileGapOfSlice nba (c := (s.comps i)) (x := x)
     (wi := Relocate.Wi σ (mStep nba s x).comps i)
     (ps := ((mReloc nba s x).comps i).toPreSlice) (k := k) (c₁ := c₁)
     harity hdisj_ps ?_ ?_ p parent_p t₀ child u J h_inj ωs hω_lt D hD_len hrk hD_le

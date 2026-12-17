@@ -9,9 +9,9 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.RightChildGroup
 
 /-!
-# Generic profile monotonicity: regime seams
+# Generic profile monotonicity: parent-profile seams
 
-Regime-(i)/(ii) seams and the final `mhpsiF` profile domination.
+The parent-chain gap and all-`≥k` seams and the final `mhpsiF` profile domination.
 -/
 
 @[expose] public section
@@ -21,10 +21,10 @@ open Set Cslib Automata
 open LeanNbadet.Determinize.Soundness
 variable {Q Symbol : Type*}
 
-/-- **Regime-(ii) seam (`all` profile entries `≥ k`), family port.**  If the
+/-- **All-`≥k` parent-profile seam (`all` profile entries `≥ k`), family port.**  If the
     parent's source profile is entirely `≥ k`, then the slot-mapped profile of
     the ψ-position dominates the source profile extended by `rank p`. -/
-lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
+lemma heuristicParentProfileAllGe {poolSizeN : ℕ} [Fintype Q]
     (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -68,7 +68,7 @@ lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
   have hdisj_ps : ps.Pairwise (fun a b => Disjoint a.s b.s) :=
     toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
   let := dec
-  refine gekRegimeAllGeOfSlice nba (c := (s.comps i)) (x := x)
+  refine parentProfileAllGeOfSlice nba (c := (s.comps i)) (x := x)
     (wi := s.WiFam (heuristicFamily nba) nba x i) (ps := ps) (k := k) (c₁ := c₁)
     (p := p) (parent_p := parent_p) (u := u) (J := J)
     harity hdisj_ps ?_ ωs ?_ D hD_len hrk ?_ hpar_p hall_ge hge hslot_ω hJ hJne hJp₁ hJp₂
@@ -81,8 +81,8 @@ lemma heuristicGekRegimeAllGe {poolSizeN : ℕ} [Fintype Q]
   · intro m hm
     exact hD_le m hm
 
-/-- **Regime-(i) seam (`parent` chain descends below `k`), family port.** -/
-lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
+/-- **Parent-chain gap seam (`parent` chain descends below `k`), family port.** -/
+lemma heuristicParentProfileGap {poolSizeN : ℕ} [Fintype Q]
     (nba : NA.Buchi Q Symbol) [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin (extSetup nba).m)
@@ -165,7 +165,7 @@ lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
       (fun a b => Disjoint a.s b.s) :=
     toPreSlice_pairwise_disjoint (s.relocCompFam (heuristicFamily nba) nba x i)
   let := dec
-  refine gekRegimeGapOfSlice nba (c := (s.comps i)) (x := x)
+  refine parentProfileGapOfSlice nba (c := (s.comps i)) (x := x)
     (wi := s.WiFam (heuristicFamily nba) nba x i)
     (ps := (s.relocCompFam (heuristicFamily nba) nba x i).toPreSlice)
     (k := k) (c₁ := c₁) harity hdisj_ps ?_ ?_ p parent_p t₀ child u J h_inj ωs hω_lt
@@ -184,7 +184,7 @@ lemma heuristicGekRegimeGap {poolSizeN : ℕ} [Fintype Q]
     simpa [Nat.add_comm] using hψ_img j' hjk'
 
 /-- **Full right-child `rank ≥ k` seam (family).**  Dispatches root /
-    `parent<k` / regime-i / regime-ii with the constructed slot-map bundle. -/
+    `parent<k` / parent-chain gap / all-`≥k` with the constructed slot-map bundle. -/
 lemma heuristicMhpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol)
@@ -325,7 +325,7 @@ lemma heuristicMhpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
       rcases RankTuple.chain_descent_lt_split (s.comps i).toRankTuple k q hq_ge with
           ⟨t₀, child, ht₀_ge, ht₀_k, hexcl_t₀, hchild_ge, hchild_lt, hchild_par, hchild_k,
             hchild_chain⟩ | hall_ge
-      · exact heuristicGekRegimeGap nba s x dec i hstd k
+      · exact heuristicParentProfileGap nba s x dec i hstd k
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
           p q t₀ child (heuristicMhpsiF nba s x dec σs i hstd p hneP) J kdom h_inj ωs hωlt
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toPreSlice hDlen hrk
@@ -334,7 +334,7 @@ lemma heuristicMhpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (heuristicMhpsiF_rank_ge nba s x dec σs i hstd hk kdom hdense p hneP hge) hpre_lt_k
           hslot_ω hψ_img hJ hJne hJp₁ hJp₂
-      · exact heuristicGekRegimeAllGe nba s x dec i hstd k
+      · exact heuristicParentProfileAllGe nba s x dec i hstd k
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
           p q (heuristicMhpsiF nba s x dec σs i hstd p hneP) J ωs hωlt
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toPreSlice hDlen hrk

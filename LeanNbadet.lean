@@ -76,7 +76,7 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTra
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Transfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Core
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.Regime
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.ParentProfileSeams
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ProfileMono.RightChildGroup
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RankStabilization.Core
@@ -100,7 +100,7 @@ public import LeanNbadet.Determinize.Modular.PoolFrom
 public import LeanNbadet.Determinize.Modular.ProfileFrom
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
-public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RegimeGap
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.ParentProfileSeams
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RightChild
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.Slot
 public import LeanNbadet.Determinize.Modular.Relocate

@@ -1540,7 +1540,7 @@ lemma heuristicMlpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
       rcases RankTuple.chain_descent_lt_split (s.comps i).toRankTuple k q hq_ge with
           ⟨t₀, child, ht₀_ge, ht₀_k, hexcl_t₀, hchild_ge, hchild_lt, hchild_par, hchild_k,
             hchild_chain⟩ | hall_ge
-      · exact heuristicGekRegimeGap nba s x dec i hstd k
+      · exact heuristicParentProfileGap nba s x dec i hstd k
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
           p q t₀ child (heuristicMlpsiF nba s x dec σs i hstd p hne) J kdom h_inj ωs hωlt
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toPreSlice hDlen hrk
@@ -1549,7 +1549,7 @@ lemma heuristicMlpsiF_profileLEk_ge [Fintype Q] (nba : NA.Buchi Q Symbol)
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (heuristicMlpsiF_rank_ge nba s x dec σs i hstd hk kdom hdense p hne hge) hpre_lt_k
           hslot_ω hψ_img hJ hJne hJp₁ hJp₂
-      · exact heuristicGekRegimeAllGe nba s x dec i hstd k
+      · exact heuristicParentProfileAllGe nba s x dec i hstd k
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toRankTuple
           p q (heuristicMlpsiF nba s x dec σs i hstd p hne) J ωs hωlt
           (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).toPreSlice hDlen hrk

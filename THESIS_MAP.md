@@ -159,7 +159,7 @@ the hypotheses required by their correctness arguments:
 |---|---|
 | Deterministic successor geometry and shrinking tracked sets | `Modular/DeterministicSCC.lean` |
 | No-split component rule and acceptance signal | `Modular/Plugin.lean`, `Modular/DeterministicCorrectness.lean` |
-| Completeness/regime transfer | `Modular/HeuristicComposition/Generic/DetTransfer/*` |
+| Completeness-condition transfer | `Modular/HeuristicComposition/Generic/DetTransfer/*` |
 | Tail-soundness analysis | `Modular/HeuristicComposition/Generic/Soundness/Analysis.lean` |
 
 The proof uses the fixed-tracked-set/König argument.  Frozen-rank counting
@@ -174,7 +174,7 @@ events.  The generic hooks are `heuristicDetTailSoundFamOfSettles` and
 | Breakpoint rule and background store | `Modular/Plugin.lean` |
 | Relocation wall, tracking, and infrastructure | `Modular/BreakpointCorrectness/Infrastructure.lean` |
 | Merge/rank monotonicity, prune, and priority plumbing | `Modular/BreakpointCorrectness/Assembly.lean` |
-| Completeness/regime transfer | `Modular/HeuristicComposition/Generic/BreakpointTransfer/*` |
+| Completeness-condition transfer | `Modular/HeuristicComposition/Generic/BreakpointTransfer/*` |
 | Tail-soundness analysis | `Modular/HeuristicComposition/Generic/Soundness/Analysis.lean` |
 
 At a breakpoint, stored states in the responsibility are released while states

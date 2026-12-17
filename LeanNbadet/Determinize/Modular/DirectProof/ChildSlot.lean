@@ -1018,7 +1018,7 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
       rcases RankTuple.chain_descent_lt_split (s.comps i).toRankTuple k q hq_ge with
           ⟨t₀, child, ht₀_ge, ht₀_k, hexcl_t₀, hchild_ge, hchild_lt, hchild_par, hchild_k,
             hchild_chain⟩ | hall_ge
-      · exact gek_regime_gap_mod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
+      · exact parentProfileGapMod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
           p q t₀ child (mlpsiF nba s x dec σs i p hne) J kdom h_inj ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
           (mhpsiF_bundle_D_le nba s x dec σs i hm)
@@ -1026,7 +1026,7 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (mlpsiF_rank_ge nba s x dec σs i hk kdom hdense p hne hge) hpre_lt_k
           hslot_ω hψ_img hJ hJne hJp₁ hJp₂
-      · exact gek_regime_all_ge_mod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
+      · exact parentProfileAllGeMod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
           p q (mlpsiF nba s x dec σs i p hne) J ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
           (mhpsiF_bundle_D_le nba s x dec σs i hm) hq.symm hall_ge hge hslot_ω hJ hJne hJp₁ hJp₂

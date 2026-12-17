@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RegimeGap
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.ParentProfileSeams
 
 /-!
 # Relocate-aware slot equality and left-child profile seams
@@ -229,7 +229,7 @@ lemma mhpsiF_bundle_D_le (nba : NA.Buchi Q Symbol)
 
 /-- **Full right-child `≥k` seam:** for `c.rank p ≥ k`,
     `profileLEk k (rankProfile finalComp (mhpsiF p)) (rankProfile c p)`.  Dispatches
-    root / `parent<k` / regime-i / regime-ii with the constructed slot-map bundle. -/
+    root / `parent<k` / parent-chain gap / all-`≥k` with the constructed slot-map bundle. -/
 theorem mhpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
@@ -347,7 +347,7 @@ theorem mhpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
       rcases RankTuple.chain_descent_lt_split (s.comps i).toRankTuple k q hq_ge with
           ⟨t₀, child, ht₀_ge, ht₀_k, hexcl_t₀, hchild_ge, hchild_lt, hchild_par, hchild_k,
             hchild_chain⟩ | hall_ge
-      · exact gek_regime_gap_mod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
+      · exact parentProfileGapMod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
           p q t₀ child (mhpsiF nba s x dec σs i p hneP) J kdom h_inj ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
           (mhpsiF_bundle_D_le nba s x dec σs i hm)
@@ -355,7 +355,7 @@ theorem mhpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (mhpsiF_rank_ge nba s x dec σs i hk kdom hdense p hneP hge) hpre_lt_k
           hslot_ω hψ_img hJ hJne hJp₁ hJp₂
-      · exact gek_regime_all_ge_mod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
+      · exact parentProfileAllGeMod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
           p q (mhpsiF nba s x dec σs i p hneP) J ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
           (mhpsiF_bundle_D_le nba s x dec σs i hm) hq.symm hall_ge hge hslot_ω hJ hJne hJp₁ hJp₂
