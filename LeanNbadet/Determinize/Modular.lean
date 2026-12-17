@@ -69,6 +69,9 @@ public import LeanNbadet.Determinize.Modular.PoolFrom
 public import LeanNbadet.Determinize.Modular.ProfileFrom
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RegimeGap
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RightChild
+public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.Slot
 public import LeanNbadet.Determinize.Modular.Regime
 public import LeanNbadet.Determinize.Modular.RegimeDefs
 public import LeanNbadet.Determinize.Modular.Relocate

@@ -132,7 +132,7 @@ merge strategy (`opt:273–276`).
 
 | Proof layer | Modules |
 |---|---|
-| Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc` |
+| Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc/*` |
 | Run and buffer analysis | `Lineage*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
 | Shared priority, pool, and tail contracts | `Modular/Correctness/*` |
 | Tail contracts and stabilization | `TailEngine/*`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |

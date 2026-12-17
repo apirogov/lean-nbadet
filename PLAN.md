@@ -90,8 +90,7 @@ Each item should be a separate work package with its own regression capstones.
 
 - Split large modules when it improves review without disturbing the proof
   architecture.  The largest remaining files currently include
-  `Modular/ProfileMonoReloc.lean` (about 2,700),
-  `Generic/Composition/Core.lean` (about 2,300), and `Modular/Transition.lean`
+  `Generic/Composition/Core.lean` (about 2,300) and `Modular/Transition.lean`
   (about 2,000).
 - Keep local lint and classical-decidability exceptions documented in
   `THESIS_MAP.md` §6.2.
