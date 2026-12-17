@@ -6,15 +6,14 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadetExec.HeuristicSoundness.Core
+public import LeanNbadetExec.ExecutableFamily.Core
 
 /-!
-# Executable strategy correspondence
+# Executable family strategy correspondence
 
-The second half of the heuristic soundness development: the executable step/
-run/strategy correspondence and the kind-generic DPA bridge.  The rule kinds,
-`FamStateE`, and the executable mirror definitions are in
-`HeuristicSoundness/Core.lean`.
+The executable step/run/strategy correspondence and the kind-generic DPA bridge
+for `FamStateE`.  The family-state mirror, rule-kind dispatch helpers, and
+per-rule-family correspondence lemmas are in `ExecutableFamily/Core.lean`.
 -/
 
 @[expose] public section

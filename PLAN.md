@@ -93,10 +93,6 @@ Each item should be a separate work package with its own regression capstones.
   (about 3,000 lines), `Modular/ProfileMonoReloc.lean` (about 2,700),
   `Generic/Composition/Core.lean` (about 2,300), and `Modular/Transition.lean`
   (about 2,000).
-- Consider a more descriptive name for
-  `LeanNbadetExec/HeuristicSoundness`: it owns executable rule-kind data and
-  correspondence, while abstract heuristic soundness lives in
-  `HeuristicComposition/Generic`.
 - Keep local lint and classical-decidability exceptions documented in
   `THESIS_MAP.md` §6.2.
 

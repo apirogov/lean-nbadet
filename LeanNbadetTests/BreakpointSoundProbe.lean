@@ -6,12 +6,12 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadetExec.HeuristicSoundness
+public import LeanNbadetExec.ExecutableFamily
 
 /-!
 # Probe: the sound breakpoint rule with the background store
 
-`LeanNbadetExec/HeuristicSoundness.lean` equips the executable family mirror
+`LeanNbadetExec/ExecutableFamily.lean` equips the executable family mirror
 `FamStateE` with the deferred-only store of `emptyStoreRule`: the store is
 overwritten by the current step's deferred sets, so a deferred accepting state
 can be lost while its tuple stays nonempty.  That produced a kernel-checked

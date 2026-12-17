@@ -13,68 +13,16 @@ public import LeanNbadetExec.Rule
 public import LeanNbadetExec.ExecState
 
 /-!
-# Soundness of the deterministic and breakpoint component heuristics
+# Executable heuristic family: state mirror and rule correspondence
 
-This module investigates the two per-tuple rule families of
-`Modular/PluginFamily.lean`:
+The executable family-state mirror `FamStateE` and the per-rule-family
+correspondence facts: slice/state correspondence, relocation and store updates,
+prune signals and events, and the kind-generic priority correspondence.  The
+step/run/strategy correspondence and the DPA bridge are in
+`ExecutableFamily/Correspondence.lean`.
 
-* the deterministic-SCC rule (`deterministicComponentRule`), and
-* the accepting-SCC breakpoint rule (`breakpointComponentRule`) with the
-  unranked store of `emptyStoreRule`.
-
-## Result
-
-The breakpoint rule is **unsound as currently formalized**, in two independent
-ways.  Under either reading of "accepting SCC" (non-rejecting, i.e. containing
-an accepting state, or all-accepting), one of the two witnesses applies.
-
-1. **Wrong class.**  `breakpointComponentRule.signals` marks *every surviving
-   pruned rank* green, without inspecting the tracked states.  If the rule is
-   used for a non-rejecting SCC that is not all-accepting (an SCC containing
-   both accepting and rejecting states), a tuple can survive forever in a
-   rejecting cycle and nevertheless emit green.  The two-state-SCC witness
-   (removed with the legacy machine)
-   (`NonRejecting`) accepts a word whose only run stays in a rejecting state.
-
-2. **Unstepped store release.**  With the packaged `emptyStoreRule`, a
-   breakpoint tuple that becomes empty releases the *current* store into its
-   freshly appended rightmost set.  The abstract relocation passes `s.store`
-   (the store of the current macro-state) to the rule, not the result of
-   `StoreRule.step`; the released states therefore miss one letter.  The
-   four-state witness (`StoreRelease`, now in
-   the removed legacy module used only all-accepting SCCs plus
-   one ranked rejecting buffer tuple, and still accepts a word with no
-   accepting NBA run.
-
-The deterministic rule is not refuted here.  An exhaustive check of all
-two-state NBAs (two letters, all periodic words of period at most four) and a
-random search on up to four-state NBAs (two letters, period at most four) found
-no mismatch when the rule is restricted to SCCs that are deterministic (that
-is, every state has at most one successor inside the SCC).  The abstract
-deterministic transfer in the composed family is now proved by
-`heuristicDetTailCompleteTransferFam` / `heuristicDPAFam_language`
-(`Modular/HeuristicComposition/Generic/DetTransfer.lean`).  The executable
-`FamStateE` bridge is mechanized below for arbitrary per-tuple rule kinds; the
-legacy empty-store det/std bridge and breakpoint witnesses are regression
-material was removed with the legacy machine.
-
-## Executable mirror
-
-The abstract transition is stated over `Set` and an arbitrary merge strategy,
-so it cannot be `#eval`ed.  `FamStateE` is the verbatim `Finset` mirror of
-`RawState`/`PluginFamily` with per-tuple rule kinds.  Two transition functions
-coexist: `transition` is the legacy empty-store mirror used only by the moved
-regression witnesses, while `transitionStrategy` is the production mirror with
-the stepped background store and an arbitrary executable merge strategy.  The
-moved test module checks its periodic orbits and priorities by `by decide`.
-
-The kind-generic bridge from `transitionStrategy` to the abstract
-`pluginDPAFam` is mechanized by `transitionStrategy_corr_kindFamily`,
-`runStrategy_corr_kindFamily`, and `runStrategyPrio_corr_kindFamily`; the
-legacy breakpoint counterexamples were
-regressions for the legacy empty-store transition.  The abstract release
-mechanism is proved unconditionally
-(`breakpointRelocateStoreQtOfEmpty`, `relocStateFamStoreOfEmptyStore`).
+The abstract per-rule analysis lives in the `Modular/HeuristicComposition`
+chain.
 -/
 
 @[expose] public section

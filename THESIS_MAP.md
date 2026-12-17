@@ -229,7 +229,7 @@ use finite tables and prove correspondence with the abstract construction.
 | Base correspondence | `Correctness/ExecCorr.lean` | transition/run/priority bridges and `StrategyCorr` |
 | Modular executable DPA | `LeanNbadetExec/Exec.lean` | `SetupE`, `MacroStateE`, `mDPAE`, `mDPAE_language` |
 | Executable SCC gate | `LeanNbadetExec/ExecGate.lean` | `sccSetupE`, `mDPAE_language_sccE`, base/modular comparison |
-| Executable family | `LeanNbadetExec/Rule.lean`, `LeanNbadetExec/ExecState.lean`, `LeanNbadetExec/HeuristicSoundness/*` | `RuleKind`, `FamStateE`, rule dispatch, run correspondence |
+| Executable family | `LeanNbadetExec/Rule.lean`, `LeanNbadetExec/ExecState.lean`, `LeanNbadetExec/ExecutableFamily/*` | `RuleKind`, `FamStateE`, rule dispatch, run correspondence |
 | Executable heuristic theorem | `LeanNbadetExec/HeuristicComposition/Executable.lean` | `executableHeuristic_language_generic[_total_any]` |
 | Totalization | `Modular/TotalizeStart.lean` | `totalizeStart`, rejecting sink, arbitrary-start packaging |
 | Canonical consumer API | `LeanNbadetExec/NbaToDpa.lean` | `nbaToDpa`, `nbaToDpaWithOptions`, language theorems |

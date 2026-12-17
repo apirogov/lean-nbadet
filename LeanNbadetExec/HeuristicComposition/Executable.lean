@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.HeuristicFamilyDefs
-public import LeanNbadetExec.HeuristicSoundness
+public import LeanNbadetExec.ExecutableFamily
 public import LeanNbadet.Determinize.Modular.Admissibility
 public import LeanNbadet.Determinize.Modular.AdmissibleLanguage
 

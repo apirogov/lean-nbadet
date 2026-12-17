@@ -7,10 +7,10 @@ public import LeanNbadetExec.Concrete.View
 public import LeanNbadetExec.Exec
 public import LeanNbadetExec.ExecGate
 public import LeanNbadetExec.ExecState
+public import LeanNbadetExec.ExecutableFamily
+public import LeanNbadetExec.ExecutableFamily.Core
+public import LeanNbadetExec.ExecutableFamily.Correspondence
 public import LeanNbadetExec.HeuristicComposition.Executable
-public import LeanNbadetExec.HeuristicSoundness
-public import LeanNbadetExec.HeuristicSoundness.Core
-public import LeanNbadetExec.HeuristicSoundness.Correspondence
 public import LeanNbadetExec.NbaToDpa
 public import LeanNbadetExec.Rule
 public import LeanNbadetExec.ZeroRedBuffer
