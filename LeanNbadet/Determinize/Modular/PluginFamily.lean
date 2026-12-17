@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.PluginCore
+public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Automata.Dpa
 
 /-!
@@ -450,33 +451,59 @@ end RawState
 
 
 
-/-- The family DPA with the thesis-faithful parity encoding. -/
-noncomputable def pluginDPAFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
+/-- The family DPA with the thesis-faithful parity encoding, using an explicit
+    set-nonemptiness decision procedure.  This is the refinement-level form;
+    public theorem statements use `pluginDPAFamFaithful` with `ambientDec`. -/
+noncomputable def pluginDPAFamFaithfulWithDec [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) : DPA (RawState Q σ) Symbol where
   tr := fun s x => s.finalStepFam p nba x dec σs
   start := RawState.initFam p.store nba σ
   prio := fun s x => s.prioFamFaithful p nba x dec
 
-@[simp] theorem pluginDPAFamFaithful_run_apply [Fintype Q]
+/-- The family DPA with the thesis-faithful parity encoding, using the canonical
+    `ambientDec` decision procedure. -/
+noncomputable def pluginDPAFamFaithful [Fintype Q] (p : PluginFamily Q Symbol σ)
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) : DPA (RawState Q σ) Symbol :=
+  pluginDPAFamFaithfulWithDec p nba (ambientDec Q) σs
+
+@[simp] theorem pluginDPAFamFaithfulWithDec_run_apply [Fintype Q]
     (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) :
-    (pluginDPAFamFaithful p nba dec σs).run w n
+    (pluginDPAFamFaithfulWithDec p nba dec σs).run w n
       = RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n := by
   induction n with
   | zero => rfl
   | succ n ih => rw [DA.run_succ, RawState.runFam_succ, ih]; rfl
 
-@[simp] theorem pluginDPAFamFaithful_prioSeq [Fintype Q]
+@[simp] theorem pluginDPAFamFaithful_run_apply [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPAFamFaithful p nba σs).run w n
+      = RawState.runFam p nba (ambientDec Q) σs
+          (RawState.initFam p.store nba σ) w n :=
+  pluginDPAFamFaithfulWithDec_run_apply p nba (ambientDec Q) σs w n
+
+@[simp] theorem pluginDPAFamFaithfulWithDec_prioSeq [Fintype Q]
     (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (n : ℕ) :
-    (pluginDPAFamFaithful p nba dec σs).prioSeq w n
+    (pluginDPAFamFaithfulWithDec p nba dec σs).prioSeq w n
       = RawState.prioFamFaithful
           ((RawState.runFam p nba dec σs (RawState.initFam p.store nba σ) w n))
           p nba (w n) dec := by
-  rw [DPA.prioSeq, pluginDPAFamFaithful_run_apply]
+  rw [DPA.prioSeq, pluginDPAFamFaithfulWithDec_run_apply]
   rfl
+
+@[simp] theorem pluginDPAFamFaithful_prioSeq [Fintype Q]
+    (p : PluginFamily Q Symbol σ) (nba : NA.Buchi Q Symbol)
+    (σs : MergeStrategy Q) (w : ωSequence Symbol) (n : ℕ) :
+    (pluginDPAFamFaithful p nba σs).prioSeq w n
+      = RawState.prioFamFaithful
+          ((RawState.runFam p nba (ambientDec Q) σs
+            (RawState.initFam p.store nba σ) w n))
+          p nba (w n) (ambientDec Q) :=
+  pluginDPAFamFaithfulWithDec_prioSeq p nba (ambientDec Q) σs w n
 
 end LeanNbadet.Determinize

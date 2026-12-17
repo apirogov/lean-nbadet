@@ -39,6 +39,27 @@ construction and inspect the resulting DPA**.  The canonical wrappers remain
 useful when the goal is a theorem about an arbitrary NBA without supplying SCC
 data.
 
+### Merge strategies and public wrappers
+
+Identity, Safra, and max-collapse are the primary named strategy choices.
+Use the specialized corollaries when one of those three strategies is needed:
+`nbaToDpa_identity`, `nbaToDpa_safra`, and `nbaToDpa_maxCollapse` (plus the
+`*_language_eq_*` set-level forms) for the canonical construction;
+`nbaToDpaWithOptions_identity`, `nbaToDpaWithOptions_safra`, and
+`nbaToDpaWithOptions_maxCollapse` for the optional-heuristic wrapper; and the
+corresponding `*_identity`, `*_safra`, and `*_maxCollapse` corollaries for the
+abstract heuristic family, modular, and executable heuristic theorems.  These
+wrappers select the paired executable/abstract strategy and its
+`StrategyCorr` proof internally.  The generic `*_language` theorems taking a
+strategy pair and `StrategyCorr` remain available for custom refinement proofs.
+
+Public abstract and executable theorem entry points use `ambientDec` and do
+not expose the set-nonemptiness decision argument.  For example,
+`heuristicDPAFam_language nba σs w hne htotal` and
+`pluginDPAFamFaithful p nba σs` require no `dec` parameter.  The explicit
+`*_withDec` theorem variants and `pluginDPAFamFaithfulWithDec` remain available
+for refinement-level proofs.
+
 ## Build and test
 
 ```bash

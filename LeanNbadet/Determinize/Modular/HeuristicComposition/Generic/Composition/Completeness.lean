@@ -338,7 +338,7 @@ theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (hacc : ωAcceptor.Accepts
-      (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w)
+      (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w)
     (hzero_red : ∀ i : Fin (extSetup nba).m,
       (∃ᶠ n in atTop,
         0 ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
@@ -358,7 +358,7 @@ theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)
       (heuristicRun nba dec σs w n).prioFamFaithful (heuristicFamily nba) nba (w n) dec
         = 2 * r := by
     exact hefreq.mono (fun n hn => by
-      simpa only [pluginDPAFamFaithful_prioSeq, heuristicRun, two_mul] using hn)
+      simpa only [pluginDPAFamFaithfulWithDec_prioSeq, heuristicRun, two_mul] using hn)
   have hrpos : 0 < r := by
     by_contra h
     push Not at h
@@ -390,7 +390,7 @@ theorem heuristicTailCompleteOfAccepts [Fintype Q] (nba : NA.Buchi Q Symbol)
     intro p hp hf
     apply hemin p (by omega)
     exact hf.mono (fun n hn => by
-      simpa only [pluginDPAFamFaithful_prioSeq, heuristicRun] using hn)
+      simpa only [pluginDPAFamFaithfulWithDec_prioSeq, heuristicRun] using hn)
   by_cases hr1 : r = 1
   · subst hr1
     have hgreen_io0 : ∃ᶠ n in atTop,

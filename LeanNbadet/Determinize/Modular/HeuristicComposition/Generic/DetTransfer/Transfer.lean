@@ -452,7 +452,7 @@ theorem heuristicTailCompleteOfAcceptsUnconditional [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     (hacc : ωAcceptor.Accepts
-      (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w) :
+      (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w) :
     ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
       TailCompleteFam (heuristicFamily nba) nba dec σs w i j r := by
   classical
@@ -475,12 +475,12 @@ theorem heuristicTailCompleteOfAcceptsUnconditional [Fintype Q]
         split <;> omega
       have hn' : (heuristicRun nba dec σs w n).prioFamFaithful
           (heuristicFamily nba) nba (w n) dec = 0 := by
-        simpa only [pluginDPAFamFaithful_prioSeq, heuristicRun, two_mul] using hn
+        simpa only [pluginDPAFamFaithfulWithDec_prioSeq, heuristicRun, two_mul] using hn
       omega
     intro p hp hf
     apply hemin p (by omega)
     exact hf.mono (fun n hn => by
-      simpa only [pluginDPAFamFaithful_prioSeq, heuristicRun] using hn)
+      simpa only [pluginDPAFamFaithfulWithDec_prioSeq, heuristicRun] using hn)
   exact heuristicTailCompleteOfAccepts nba dec σs w hne htotal hacc
     (fun i _ => heuristicZeroRedFinOfNoSmaller nba dec σs w i hno2)
 
@@ -495,7 +495,7 @@ theorem heuristicDPAFam_language [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
     ωAcceptor.Accepts
-        (pluginDPAFamFaithful (heuristicFamily nba) nba dec σs) w ↔
+        (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
   refine heuristicDPAFam_language_of_analyses nba dec σs w ?_ ?_ ?_
   · intro hacc

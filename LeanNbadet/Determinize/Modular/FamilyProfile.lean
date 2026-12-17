@@ -40,13 +40,13 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
       ∃ i : Fin σ.m, ∃ N : ℕ, TailSoundFam p nba dec σs w i N)
     (hSoundTransfer : ∀ (i : Fin σ.m) (N : ℕ),
       TailSoundFam p nba dec σs w i N →
-        ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w)
+        ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w)
     (hCompleteAnalysis : ωAcceptor.Accepts
-        (pluginDPAFamFaithful p nba dec σs) w →
+        (pluginDPAFamFaithfulWithDec p nba dec σs) w →
       ∃ (i : Fin σ.m) (j r : ℕ), TailCompleteFam p nba dec σs w i j r)
     (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
       TailCompleteFam p nba dec σs w i j r → ωAcceptor.Accepts nba w) :
-    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w ↔
+    ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
   constructor
   · intro hacc
@@ -61,13 +61,13 @@ lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (N : ℕ)
     (h : TailSoundFam p nba dec σs w i N) :
-    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w := by
+    ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w := by
   obtain ⟨_hRun, k, hdom, hhits, hgreen⟩ := h
   have hfreq : ∃ᶠ n in atTop,
-      (pluginDPAFamFaithful p nba dec σs).prioSeq w n = 2 * k + 2 := by
+      (pluginDPAFamFaithfulWithDec p nba dec σs).prioSeq w n = 2 * k + 2 := by
     refine (hhits.and_eventually hgreen).mono ?_
     intro n hn
-    rw [pluginDPAFamFaithful_prioSeq]
+    rw [pluginDPAFamFaithfulWithDec_prioSeq]
     obtain ⟨hmk, hg⟩ := hn
     have hg' := hg hmk
     simp [RawState.prioFamFaithful, hmk, hg']
@@ -83,7 +83,7 @@ lemma pluginDPAFam_accepts_of_tailSoundFam [Fintype Q]
   have hNgn : Ng ≤ n := by omega
   have hdomn := hNd n hNdn
   have hgreenn := hNg n hNgn
-  rw [pluginDPAFamFaithful_prioSeq] at hqn
+  rw [pluginDPAFamFaithfulWithDec_prioSeq] at hqn
   by_cases hg : (RawState.runFam p nba dec σs
       (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec
         ∈ (RawState.runFam p nba dec σs

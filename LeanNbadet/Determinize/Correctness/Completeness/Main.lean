@@ -104,6 +104,48 @@ theorem determinizeG_language [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symb
   ext w
   exact determinizeG_accepts_iff_any nba σs σsAbs hσ w hne htotal
 
+/-- Identity-merge specialization of `determinizeG_language`. -/
+theorem determinizeG_language_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.language
+        (determinizeG nba (identityEMergeStrategy (Q := Q))
+          (startSlice nba) (startSlice_rank_lt nba))
+      = ωAcceptor.language nba :=
+  determinizeG_language nba (identityEMergeStrategy (Q := Q))
+    (identityMergeStrategy Q) strategyCorr_identity hne htotal
+
+/-- Safra-merge specialization of `determinizeG_language`. -/
+theorem determinizeG_language_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.language
+        (determinizeG nba (safraEMergeStrategy Q)
+          (startSlice nba) (startSlice_rank_lt nba))
+      = ωAcceptor.language nba :=
+  determinizeG_language nba (safraEMergeStrategy Q) (safraStrategy Q)
+    strategyCorr_safra hne htotal
+
+/-- Max-collapse specialization of `determinizeG_language`. -/
+theorem determinizeG_language_maxCollapse [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol)
+    [decTr : ∀ (q : Q) (x : Symbol) (q' : Q), Decidable (nba.Tr q x q')]
+    [decAcc : ∀ q : Q, Decidable (q ∈ nba.accept)]
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.language
+        (determinizeG nba (maxCollapseEMergeStrategy (Q := Q))
+          (startSlice nba) (startSlice_rank_lt nba))
+      = ωAcceptor.language nba :=
+  determinizeG_language nba (maxCollapseEMergeStrategy (Q := Q))
+    (maxCollapseStrategy Q) strategyCorr_maxCollapse hne htotal
+
 /-- The bounded valid states, the finite carrier of the size-bounded DPA. -/
 abbrev VState (Q : Type*) (n : ℕ) :=
   {c : DState Q // c.val.length ≤ n ∧ SliceValid c.val}

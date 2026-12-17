@@ -188,7 +188,7 @@ theorem build_language [Fintype Q]
     (w : ωSequence Symbol) :
     ωAcceptor.Accepts (p.build t) w ↔ ωAcceptor.Accepts nba w :=
   executableHeuristic_language_generic nba p.toSetupE t.succ hδ hstart t.accept hF
-    (ambientDec Q) p.kinds ⟨hSCC, hAdm⟩ (p.merge.toStrategy Q) (p.merge.toAbstract Q)
+    p.kinds ⟨hSCC, hAdm⟩ (p.merge.toStrategy Q) (p.merge.toAbstract Q)
     (p.merge.strategyCorr Q) w hne htotal
 
 /-- Certified concrete construction from an exact supplied SCC map. -/

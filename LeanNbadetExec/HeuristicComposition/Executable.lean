@@ -345,14 +345,14 @@ theorem executableHeuristic_language_of_abstract [Fintype Q] [DecidableEq Q]
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
     (habs : ωAcceptor.Accepts
-        (pluginDPAFamFaithful (kindFamily σ kinds) nba dec σsAbs) w ↔
+        (pluginDPAFamFaithfulWithDec (kindFamily σ kinds) nba dec σsAbs) w ↔
       ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (familyDPAEFaithfulStrategy σ startE kinds δ F σsE) w ↔
       ωAcceptor.Accepts nba w := by
   have hprio : (familyDPAEFaithfulStrategy σ startE kinds δ F σsE).prioSeq w =
-      (pluginDPAFamFaithful (kindFamily σ kinds) nba dec σsAbs).prioSeq w := by
+      (pluginDPAFamFaithfulWithDec (kindFamily σ kinds) nba dec σsAbs).prioSeq w := by
     funext n
-    rw [pluginDPAFamFaithful_prioSeq]
+    rw [pluginDPAFamFaithfulWithDec_prioSeq]
     exact executableHeuristic_prioSeq_eq_of_kinds nba σ δ hδ hstart hcover F hF
       dec kinds σsE σsAbs hσ w n
   exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans habs
@@ -375,7 +375,7 @@ theorem executableHeuristic_language_of_admissible [Fintype Q] [DecidableEq Q]
     (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
     (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
     (habs : ωAcceptor.Accepts
-        (pluginDPAFamFaithful (kindFamily σ kinds) nba dec σsAbs) w ↔
+        (pluginDPAFamFaithfulWithDec (kindFamily σ kinds) nba dec σsAbs) w ↔
       ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (familyDPAEFaithfulStrategy σ startE kinds δ F σsE) w ↔
       ωAcceptor.Accepts nba w := by
@@ -388,26 +388,39 @@ theorem executableHeuristic_language_of_admissible [Fintype Q] [DecidableEq Q]
     dec kinds σsE σsAbs hσ w habs
 
 /-- Transport of the thesis heuristic-family language theorem along a setup
-equality. -/
+equality, with an explicit set-nonemptiness decision procedure. -/
 lemma pluginDPAFamFaithful_transport_language [Fintype Q]
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
     {σ : ModularSetup Q} (h : extSetup nba = σ)
     (p : PluginFamily Q Symbol σ) (hp : p = h ▸ heuristicFamily nba) :
-    ωAcceptor.Accepts (pluginDPAFamFaithful p nba dec σs) w ↔
+    ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
   cases h
   subst hp
-  exact heuristicDPAFam_language nba dec σs w hne htotal
+  exact heuristicDPAFam_language_withDec nba dec σs w hne htotal
 
 /-- Abstract language theorem for the executable heuristic family, obtained by
 transporting the thesis heuristic-family theorem. -/
 theorem heuristicFamilyE_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σs : MergeStrategy Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamilyE nba) nba σs) w ↔
+      ωAcceptor.Accepts nba w :=
+  pluginDPAFamFaithful_transport_language nba (ambientDec Q) σs w hne htotal
+    (σ := (extSetupE nba).toSetup) (p := heuristicFamilyE nba)
+    (extSetupE_toSetup nba).symm (heuristicFamilyE_eq_transport nba)
+
+/-- Abstract language theorem for the executable heuristic family with an
+explicit set-nonemptiness decision procedure. -/
+theorem heuristicFamilyE_language_withDec [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
-    ωAcceptor.Accepts (pluginDPAFamFaithful (heuristicFamilyE nba) nba dec σs) w ↔
+    ωAcceptor.Accepts
+        (pluginDPAFamFaithfulWithDec (heuristicFamilyE nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w :=
   pluginDPAFamFaithful_transport_language nba dec σs w hne htotal
     (σ := (extSetupE nba).toSetup) (p := heuristicFamilyE nba)
@@ -417,6 +430,31 @@ theorem heuristicFamilyE_language [Fintype Q] [DecidableEq Q]
 the extended SCC setup accepts exactly the NBA language, for every executable
 merge strategy compatible with the abstract one. -/
 theorem executableHeuristic_language [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  have hprio : (familyDPAEFaithfulStrategy (extSetupE nba) startE
+        (heuristicKinds nba) δ F σsE).prioSeq w =
+      (pluginDPAFamFaithful (heuristicFamilyE nba) nba σsAbs).prioSeq w := by
+    funext n
+    rw [pluginDPAFamFaithful_prioSeq]
+    exact executableHeuristic_prioSeq_eq nba δ hδ hstart F hF (ambientDec Q)
+      σsE σsAbs hσ w n
+  exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans
+    (heuristicFamilyE_language nba σsAbs w hne htotal)
+
+/-- Executable heuristic-family language theorem with an explicit
+set-nonemptiness decision procedure. -/
+theorem executableHeuristic_language_withDec [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
@@ -432,12 +470,12 @@ theorem executableHeuristic_language [Fintype Q] [DecidableEq Q]
       ωAcceptor.Accepts nba w := by
   have hprio : (familyDPAEFaithfulStrategy (extSetupE nba) startE
         (heuristicKinds nba) δ F σsE).prioSeq w =
-      (pluginDPAFamFaithful (heuristicFamilyE nba) nba dec σsAbs).prioSeq w := by
+      (pluginDPAFamFaithfulWithDec (heuristicFamilyE nba) nba dec σsAbs).prioSeq w := by
     funext n
-    rw [pluginDPAFamFaithful_prioSeq]
+    rw [pluginDPAFamFaithfulWithDec_prioSeq]
     exact executableHeuristic_prioSeq_eq nba δ hδ hstart F hF dec σsE σsAbs hσ w n
   exact (dpa_accepts_congr_prioSeq _ _ w hprio).trans
-    (heuristicFamilyE_language nba dec σsAbs w hne htotal)
+    (heuristicFamilyE_language_withDec nba dec σsAbs w hne htotal)
 
 /-- Executable successor table for `totalizeStart nba`. -/
 noncomputable def totalizedSucc [Fintype Q]
@@ -484,6 +522,28 @@ theorem executableHeuristic_language_generic [Fintype Q] [DecidableEq Q]
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
     (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (kinds : Fin σ.m → RuleKind)
+    (hAdm : AdmissibleSCCDispatch nba σ kinds)
+    (σsE : EMergeStrategy Q) (σsAbs : MergeStrategy Q)
+    (hσ : Packaging.StrategyCorr σsE σsAbs) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (familyDPAEFaithfulStrategy σ startE kinds δ F σsE) w ↔
+      ωAcceptor.Accepts nba w := by
+  refine executableHeuristic_language_of_admissible nba σ δ hδ hstart F hF
+    (ambientDec Q) kinds hAdm σsE σsAbs hσ w ?_
+  exact heuristicDPAFam_language_of_admissible_withDec nba σ.toSetup
+    (kindFamily σ kinds) (ambientDec Q) σsAbs w hne htotal hAdm.1
+    (kindFamily_admissible nba σ kinds hAdm.1 hAdm.2)
+
+/-- Setup-generic executable heuristic language theorem with an explicit
+set-nonemptiness decision procedure. -/
+theorem executableHeuristic_language_generic_withDec [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (σ : SetupE Q)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (kinds : Fin σ.m → RuleKind)
     (hAdm : AdmissibleSCCDispatch nba σ kinds)
@@ -495,8 +555,9 @@ theorem executableHeuristic_language_generic [Fintype Q] [DecidableEq Q]
       ωAcceptor.Accepts nba w := by
   refine executableHeuristic_language_of_admissible nba σ δ hδ hstart F hF dec
     kinds hAdm σsE σsAbs hσ w ?_
-  exact heuristicDPAFam_language_of_admissible nba σ.toSetup (kindFamily σ kinds)
-    dec σsAbs w hne htotal hAdm.1 (kindFamily_admissible nba σ kinds hAdm.1 hAdm.2)
+  exact heuristicDPAFam_language_of_admissible_withDec nba σ.toSetup
+    (kindFamily σ kinds) dec σsAbs w hne htotal hAdm.1
+    (kindFamily_admissible nba σ kinds hAdm.1 hAdm.2)
 
 /-- **Unconditional setup-generic executable heuristic language theorem.**
 Every NBA, including empty starts and non-total transitions, is handled by
@@ -514,13 +575,31 @@ theorem executableHeuristic_language_generic_total_any [Fintype Q]
       ωAcceptor.Accepts nba w :=
   (executableHeuristic_language_generic (totalizeStart nba) σ
     (totalizedSucc nba) (totalizedSucc_mem nba) (totalizedStartE_coe nba)
-    (totalizedAcceptE nba) (totalizedAcceptE_coe nba) (ambientDec (Option Q))
+    (totalizedAcceptE nba) (totalizedAcceptE_coe nba)
     kinds hAdm σsE σsAbs hσ w (totalizeStart_start_nonempty nba)
     (totalizeStart_total nba)).trans (totalizeStart_accepts_iff nba w)
 
 /-- The executable heuristic DPA is language-correct under the identity merge
 strategy. -/
 theorem executableHeuristic_language_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F (identityEMergeStrategy (Q := Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language nba δ hδ hstart F hF
+    (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
+    (Packaging.strategyCorr_identity) w hne htotal
+
+/-- Identity-strategy executable heuristic theorem with an explicit
+set-nonemptiness decision procedure. -/
+theorem executableHeuristic_language_identity_withDec [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
@@ -532,13 +611,31 @@ theorem executableHeuristic_language_identity [Fintype Q] [DecidableEq Q]
         (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
           δ F (identityEMergeStrategy (Q := Q))) w ↔
       ωAcceptor.Accepts nba w :=
-  executableHeuristic_language nba δ hδ hstart F hF dec
+  executableHeuristic_language_withDec nba δ hδ hstart F hF dec
     (identityEMergeStrategy (Q := Q)) (identityMergeStrategy Q)
     (Packaging.strategyCorr_identity) w hne htotal
 
 /-- The executable heuristic DPA is language-correct under the Safra merge
 strategy. -/
 theorem executableHeuristic_language_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F (safraEMergeStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language nba δ hδ hstart F hF
+    (safraEMergeStrategy Q) (safraStrategy Q) Packaging.strategyCorr_safra
+    w hne htotal
+
+/-- Safra-strategy executable heuristic theorem with an explicit
+set-nonemptiness decision procedure. -/
+theorem executableHeuristic_language_safra_withDec [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
@@ -550,13 +647,31 @@ theorem executableHeuristic_language_safra [Fintype Q] [DecidableEq Q]
         (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
           δ F (safraEMergeStrategy Q)) w ↔
       ωAcceptor.Accepts nba w :=
-  executableHeuristic_language nba δ hδ hstart F hF dec
+  executableHeuristic_language_withDec nba δ hδ hstart F hF dec
     (safraEMergeStrategy Q) (safraStrategy Q) Packaging.strategyCorr_safra
     w hne htotal
 
 /-- The executable heuristic DPA is language-correct under the max-collapse
 merge strategy. -/
 theorem executableHeuristic_language_maxCollapse [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
+    (F : Finset Q) (hF : (↑F : Set Q) = nba.accept)
+    (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
+          δ F (maxCollapseEMergeStrategy (Q := Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  executableHeuristic_language nba δ hδ hstart F hF
+    (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
+    (Packaging.strategyCorr_maxCollapse) w hne htotal
+
+/-- Max-collapse-strategy executable heuristic theorem with an explicit
+set-nonemptiness decision procedure. -/
+theorem executableHeuristic_language_maxCollapse_withDec [Fintype Q] [DecidableEq Q]
     (nba : NA.Buchi Q Symbol) (δ : Q → Symbol → Finset Q)
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     {startE : Finset Q} (hstart : (↑startE : Set Q) = nba.start)
@@ -568,7 +683,7 @@ theorem executableHeuristic_language_maxCollapse [Fintype Q] [DecidableEq Q]
         (familyDPAEFaithfulStrategy (extSetupE nba) startE (heuristicKinds nba)
           δ F (maxCollapseEMergeStrategy (Q := Q))) w ↔
       ωAcceptor.Accepts nba w :=
-  executableHeuristic_language nba δ hδ hstart F hF dec
+  executableHeuristic_language_withDec nba δ hδ hstart F hF dec
     (maxCollapseEMergeStrategy (Q := Q)) (maxCollapseStrategy Q)
     (Packaging.strategyCorr_maxCollapse) w hne htotal
 
@@ -587,7 +702,7 @@ theorem executableHeuristic_language_total_any [Fintype Q] [DecidableEq Q]
       ωAcceptor.Accepts nba w := by
   exact (executableHeuristic_language (totalizeStart nba)
     (totalizedSucc nba) (totalizedSucc_mem nba) (totalizedStartE_coe nba)
-    (totalizedAcceptE nba) (totalizedAcceptE_coe nba) (ambientDec (Option Q))
+    (totalizedAcceptE nba) (totalizedAcceptE_coe nba)
     σsE σsAbs hσ w (totalizeStart_start_nonempty nba)
     (totalizeStart_total nba)).trans (totalizeStart_accepts_iff nba w)
 

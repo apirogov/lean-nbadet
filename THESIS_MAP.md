@@ -326,6 +326,13 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `DpaTable.materialize_language` | same | Successful materialization preserves the source-DPA language |
 | `ConstructionParams.materialize_build_language` | same | Materialized concrete output preserves the input-NBA language |
 
+Named identity, Safra, and max-collapse specializations (`*_identity`,
+`*_safra`, `*_maxCollapse`) are the primary public strategy interface for the
+base, modular, heuristic, and canonical `nbaToDpa`/`nbaToDpaWithOptions`
+theorems.  Public abstract and executable family entry points use `ambientDec`;
+explicit decision-procedure refinement forms remain under `*_withDec` names and
+`pluginDPAFamFaithfulWithDec`.
+
 ## 6. Formalization deviations and implementation choices
 
 This section records choices that change the thesis's representation, strengthen
@@ -413,7 +420,10 @@ line in `preliminaries.tex`.
   `exists_finite_dpa_all`, and `determinizeE_run_length_le` (run-slice length at
   most `|Q|`) are corollaries not stated explicitly in the thesis.
   `LeanNbadetExec/Concrete` adds explicit-setup computation and certified
-  finite-table materialization.
+  finite-table materialization.  Public family theorems hide the
+  set-nonemptiness decision procedure with `ambientDec` and expose named
+  identity/Safra/max-collapse corollaries; explicit-`dec` refinement forms use
+  `*_withDec` and `pluginDPAFamFaithfulWithDec`.
 
 - **Thesis figure caption.**  For the running example, the formal green set also
   contains fresh rank `7`, although the informal caption says `G = {2,6}`.

@@ -92,6 +92,29 @@ theorem nbaToDpa_language_eq [Fintype Q] [DecidableEq Q] (nba : NA.Buchi Q Symbo
   ext w
   exact nbaToDpa_language nba σsE σsAbs hσ w
 
+/-- Set-level language equality for `nbaToDpa` under the identity merge. -/
+theorem nbaToDpa_language_eq_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) :
+    ωAcceptor.language
+        (nbaToDpa nba (identityEMergeStrategy (Q := Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpa_language_eq nba _ _ Packaging.strategyCorr_identity
+
+/-- Set-level language equality for `nbaToDpa` under Safra merge. -/
+theorem nbaToDpa_language_eq_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) :
+    ωAcceptor.language (nbaToDpa nba (safraEMergeStrategy (Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpa_language_eq nba _ _ Packaging.strategyCorr_safra
+
+/-- Set-level language equality for `nbaToDpa` under max-collapse merge. -/
+theorem nbaToDpa_language_eq_maxCollapse [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) :
+    ωAcceptor.language
+        (nbaToDpa nba (maxCollapseEMergeStrategy (Q := Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpa_language_eq nba _ _ Packaging.strategyCorr_maxCollapse
+
 /-- The two optional thesis heuristics.  Disabling one falls back to the
 standard Muller–Schupp rule on that responsibility. -/
 structure HeuristicOptions where
@@ -172,5 +195,77 @@ theorem nbaToDpaWithOptions_language [Fintype Q] [DecidableEq Q]
   exact executableHeuristic_language_generic_total_any nba
     (extSetupE (totalizeStart nba)) (heuristicKindsWith (totalizeStart nba) opts)
     (extSetup_options_admissible (totalizeStart nba) opts) σsE σsAbs hσ w
+
+/-- Set-level CSLib `ωAcceptor.language` form of
+    `nbaToDpaWithOptions_language`. -/
+theorem nbaToDpaWithOptions_language_eq [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions)
+    (σsE : EMergeStrategy (Option Q)) (σsAbs : MergeStrategy (Option Q))
+    (hσ : Packaging.StrategyCorr σsE σsAbs) :
+    ωAcceptor.language (nbaToDpaWithOptions nba opts σsE) =
+      ωAcceptor.language nba := by
+  ext w
+  exact nbaToDpaWithOptions_language nba opts σsE σsAbs hσ w
+
+/-- Identity-merge specialization of `nbaToDpaWithOptions_language`. -/
+theorem nbaToDpaWithOptions_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions)
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithOptions nba opts
+          (identityEMergeStrategy (Q := Option Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  nbaToDpaWithOptions_language nba opts _ _ Packaging.strategyCorr_identity w
+
+/-- Safra-merge specialization of `nbaToDpaWithOptions_language`. -/
+theorem nbaToDpaWithOptions_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions)
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithOptions nba opts (safraEMergeStrategy (Option Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  nbaToDpaWithOptions_language nba opts _ _ Packaging.strategyCorr_safra w
+
+/-- Max-collapse specialization of `nbaToDpaWithOptions_language`. -/
+theorem nbaToDpaWithOptions_maxCollapse [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions)
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (nbaToDpaWithOptions nba opts
+          (maxCollapseEMergeStrategy (Q := Option Q))) w ↔
+      ωAcceptor.Accepts nba w :=
+  nbaToDpaWithOptions_language nba opts _ _
+    Packaging.strategyCorr_maxCollapse w
+
+/-- Set-level language equality for `nbaToDpaWithOptions` under identity
+    merge. -/
+theorem nbaToDpaWithOptions_language_eq_identity [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) :
+    ωAcceptor.language
+        (nbaToDpaWithOptions nba opts
+          (identityEMergeStrategy (Q := Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpaWithOptions_language_eq nba opts _ _
+    Packaging.strategyCorr_identity
+
+/-- Set-level language equality for `nbaToDpaWithOptions` under Safra merge. -/
+theorem nbaToDpaWithOptions_language_eq_safra [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) :
+    ωAcceptor.language
+        (nbaToDpaWithOptions nba opts (safraEMergeStrategy (Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpaWithOptions_language_eq nba opts _ _
+    Packaging.strategyCorr_safra
+
+/-- Set-level language equality for `nbaToDpaWithOptions` under max-collapse
+    merge. -/
+theorem nbaToDpaWithOptions_language_eq_maxCollapse [Fintype Q] [DecidableEq Q]
+    (nba : NA.Buchi Q Symbol) (opts : HeuristicOptions) :
+    ωAcceptor.language
+        (nbaToDpaWithOptions nba opts
+          (maxCollapseEMergeStrategy (Q := Option Q))) =
+      ωAcceptor.language nba :=
+  nbaToDpaWithOptions_language_eq nba opts _ _
+    Packaging.strategyCorr_maxCollapse
 
 end LeanNbadet.Determinize

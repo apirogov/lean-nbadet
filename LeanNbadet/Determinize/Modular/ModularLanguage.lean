@@ -49,4 +49,61 @@ theorem mDPA_single_language (nba : NA.Buchi Q Symbol) [Fintype Q]
       intro q _hq
       exact Set.mem_univ q)
 
+/-- Identity-merge specialization of `modular_language_of_nonempty_total`. -/
+theorem modular_language_of_nonempty_total_identity [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) (identityMergeStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_of_nonempty_total nba σ (identityMergeStrategy Q) w
+    hne htotal hSCC
+
+/-- Safra-merge specialization of `modular_language_of_nonempty_total`. -/
+theorem modular_language_of_nonempty_total_safra [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) (safraStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_of_nonempty_total nba σ (safraStrategy Q) w hne htotal hSCC
+
+/-- Max-collapse specialization of `modular_language_of_nonempty_total`. -/
+theorem modular_language_of_nonempty_total_maxCollapse [Fintype Q]
+    (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) (w : ωSequence Symbol)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (hSCC : SCCPreserving nba σ) :
+    ωAcceptor.Accepts (mDPA nba σ (ambientDec Q) (maxCollapseStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_of_nonempty_total nba σ (maxCollapseStrategy Q) w hne htotal hSCC
+
+/-- Identity-merge specialization of `modular_language_scc`. -/
+theorem modular_language_scc_identity [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (mDPA nba (sccSetup nba) (ambientDec Q) (identityMergeStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_scc nba (identityMergeStrategy Q) w hne htotal
+
+/-- Safra-merge specialization of `modular_language_scc`. -/
+theorem modular_language_scc_safra [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts (mDPA nba (sccSetup nba) (ambientDec Q) (safraStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_scc nba (safraStrategy Q) w hne htotal
+
+/-- Max-collapse specialization of `modular_language_scc`. -/
+theorem modular_language_scc_maxCollapse [Fintype Q] (nba : NA.Buchi Q Symbol)
+    (w : ωSequence Symbol) (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') :
+    ωAcceptor.Accepts
+        (mDPA nba (sccSetup nba) (ambientDec Q) (maxCollapseStrategy Q)) w ↔
+      ωAcceptor.Accepts nba w :=
+  modular_language_scc nba (maxCollapseStrategy Q) w hne htotal
+
 end LeanNbadet.Determinize

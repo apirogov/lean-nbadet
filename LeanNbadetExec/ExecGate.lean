@@ -96,6 +96,56 @@ theorem mDPAE_language_sccE [DecidableEq Q] [Fintype Q]
   mDPAE_language hstart δ hδ F hF σs σsAbs hσ hne htotal
     (sccSetupE_sccPreserving nba) w
 
+/-- Identity-merge specialization of `mDPAE_language_sccE`. -/
+theorem mDPAE_language_sccE_identity [DecidableEq Q] [Fintype Q]
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F
+          (identityEMergeStrategy (Q := Q)) (sccSetupE nba)) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language_sccE hstart δ hδ F hF _ _
+    Packaging.strategyCorr_identity hne htotal w
+
+/-- Safra-merge specialization of `mDPAE_language_sccE`. -/
+theorem mDPAE_language_sccE_safra [DecidableEq Q] [Fintype Q]
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F (safraEMergeStrategy Q) (sccSetupE nba)) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language_sccE hstart δ hδ F hF _ _
+    Packaging.strategyCorr_safra hne htotal w
+
+/-- Max-collapse specialization of `mDPAE_language_sccE`. -/
+theorem mDPAE_language_sccE_maxCollapse [DecidableEq Q] [Fintype Q]
+    {nba : NA.Buchi Q Symbol} {startE : Finset Q}
+    (hstart : (↑startE : Set Q) = nba.start)
+    (δ : Q → Symbol → Finset Q)
+    (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
+    (F : Finset Q) (hF : ↑F = nba.accept)
+    (hne : nba.start.Nonempty)
+    (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
+    (w : ωSequence Symbol) :
+    ωAcceptor.Accepts
+        (MacroStateE.mDPAE startE δ F
+          (maxCollapseEMergeStrategy (Q := Q)) (sccSetupE nba)) w ↔
+      ωAcceptor.Accepts nba w :=
+  mDPAE_language_sccE hstart δ hδ F hF _ _
+    Packaging.strategyCorr_maxCollapse hne htotal w
+
 /-- **Base-vs-modular language comparison (general form):** the executable
     tuple-per-SCC modular DPA has the same language as the executable base
     `determinizeG`, for any finite total NBA and any compatible strategy. -/
