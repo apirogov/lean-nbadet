@@ -7,7 +7,7 @@ contributor workflow rules do not belong here.
 
 ## Baseline
 
-As of December 16, 2026, the full `scripts/check-quality.sh` gate is green.
+As of December 17, 2026, the full `scripts/check-quality.sh` gate is green.
 The abstract library, executable companion, concrete driver, and regression
 suite described in `README.md` are all built and tested.
 
@@ -27,6 +27,51 @@ correctness obligation:
 The public-API-preserving import minimization mode is intentional.  The root
 aggregators are part of the supported surface; flattening every public import
 with `--add-public` is not currently desired.
+
+### Integration-preparation decisions
+
+These decisions govern the contribution package and are standing constraints
+for the move into a CSLib fork:
+
+- **Repository hygiene.**  The archived `wip/` proof material and the unused
+  standalone `LeanNbadet/Prelim/ReducedSplitTree.lean` definition have been
+  removed; git history preserves them.  Do not reintroduce archived or dead
+  proof material.  The local harness (`.opencode/` and `opencode.jsonc`) is
+  intentionally retained in this repository; contribution proceeds by moving
+  code into a CSLib fork, not by upstreaming this repository wholesale.
+- **Supported/internal API split.**  `README.md` presents the supported
+  consumer interfaces, while low-level refinement, correspondence, and
+  explicit-setup theorem forms remain available as internal/building-block
+  APIs.  Keep public capstone names stable and add clearer wrappers additively
+  when an existing name is not the right surface.
+- **Public `dec`-hiding wrappers.**  Abstract and executable public theorem
+  entry points such as `pluginDPAFamFaithful`, `heuristicDPAFam_language`, and
+  `executableHeuristic_language*` use `ambientDec` and do not require callers
+  to pass a set-nonemptiness decision procedure.  Explicit-`dec` forms remain
+  available under `*WithDec`/`*_withDec` names for refinement and internal
+  proofs; do not rewrite the pipeline proofs to eliminate the parameter.
+- **Simple named-strategy access.**  Identity, Safra, and max-collapse named
+  specializations are the primary easy-to-use surface for canonical
+  `nbaToDpa`, `nbaToDpaWithOptions`, heuristic, modular, and base language
+  results.  Users should not have to supply both an executable and abstract
+  strategy plus `StrategyCorr` just to select one of the three standard merge
+  strategies.  The generic refinement API and `StrategyCorr` remain preserved.
+- **Concrete computation/certification dependency split.**  The computable
+  concrete input/build path (`LeanNbadetExec/Concrete/Input.lean`) depends only
+  on computable executable-family definitions, not on the abstract heuristic
+  proof or canonical setup layers.  Abstract strategy correspondence and
+  concrete language-certification theorems live in the certification module
+  (`LeanNbadetExec/Concrete/Language.lean`) and keep their public names.
+- **Production/regression boundary.**  Reusable production definitions and
+  canonical SCC setup stay in the shipped libraries; concrete fixture checks
+  and counterexample regression material live under `LeanNbadetTests`.  The
+  refuted unranked rejecting-buffer counterexample remains checked.
+- **No wholesale engine unification as preparation.**  This preparation
+  package does not attempt direct-modular/full-heuristic engine unification,
+  DPA/Muller/Rabin unification, `FiniteAlphabet`/`Fintype` unification,
+  Safra-tree/merge unification, or a König adapter.  Those changes were judged
+  unsuitable for the integration-preparation scope; they should be separate
+  proposals if ever revisited.
 
 ## Possible executable follow-ups
 
@@ -64,7 +109,7 @@ Each item should be a separate work package with its own regression capstones.
 ### Construction variants
 
 - Keep `sccSetup` and `extSetup` ranked.  The literal unranked rejecting buffer
-  is refuted by `LeanNbadetExec/ZeroRedBuffer.lean` and must not be reintroduced
+  is refuted by the checked counterexample and must not be reintroduced
   as the canonical construction.
 - New component rules should use the obligations-based admissibility interface
   rather than changing the language theorem for each rule.
@@ -75,7 +120,7 @@ Each item should be a separate work package with its own regression capstones.
 ### Concrete execution
 
 - Keep the computable explicit-setup driver independent of the noncomputable
-  canonical SCC wrappers.
+  canonical SCC wrappers and abstract heuristic proof layers.
 - `materialize` must remain structurally fueled and must never return a partial
   table as a successful result.  A priori termination is optional; the success
   specification is not.

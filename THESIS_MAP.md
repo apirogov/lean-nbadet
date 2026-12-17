@@ -433,14 +433,10 @@ overrides in `LeanNbadet`, `LeanNbadetExec`, or `LeanNbadetTests`.
 
 | Layer | Current modules | Ownership |
 |---|---|---|
-| Shared kernel | `Automata/*`, `Prelim/*`, `Data*`, `Pipeline`, `MergeTheory`, `Normalize*`, `Prune*`, `MergeTransport`, `ComponentOf`, `RankShift`, `StateCount` | automata, ranked slices, pipeline, transport, finite counting |
+| Shared kernel | `Automata/*`, `Prelim/Konig.lean`, `Data*`, `Pipeline`, `MergeTheory`, `Normalize*`, `Prune*`, `MergeTransport`, `ComponentOf`, `RankShift`, `StateCount` | automata, König lemma, ranked slices, pipeline, transport, finite counting |
 | Base specialization | `Correctness/*`, `Exec/*`, `Modular/SingleBridge` | base correspondence, language packaging, finite-DPA results |
 | Abstract modular | `Modular/Setup` through `PoolFrom`, excluding the heuristic subtrees | modular states, relocation, direct correctness |
 | Plugin and heuristic layer | `Modular/Plugin*`, `Modular/RuleDefs`, `Modular/Admissibility`, `Modular/AdmissibleLanguage`, `Modular/Deterministic*`, `Modular/BreakpointCorrectness*`, `Modular/HeuristicComposition/*` | rules, stores, admissibility, heuristic analysis |
 | Executable companion | `LeanNbadetExec/*` | executable modular/family mirrors and canonical consumer theorems |
 | Concrete driver | `LeanNbadetExec/Concrete/*` | computable input, construction, exploration, certified finite output |
 | Regressions and demos | `LeanNbadetTests/*` | worked examples, fixture checks, canonical dispatch and materialization regressions |
-
-`Prelim/ReducedSplitTree.lean` is a standalone formalization of the preliminary
-reduced-split-tree argument; it is not a dependency of the determinization
-language chain.

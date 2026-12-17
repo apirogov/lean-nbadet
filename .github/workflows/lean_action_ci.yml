@@ -4,12 +4,10 @@ on:
   push:
     paths-ignore:
       - '**/*.md'
-      - 'wip/**'
       - '.opencode/**'
   pull_request:
     paths-ignore:
       - '**/*.md'
-      - 'wip/**'
       - '.opencode/**'
   workflow_dispatch:
 
