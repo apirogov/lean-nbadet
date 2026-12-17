@@ -127,7 +127,7 @@ lemma mhpsiF_slot_eq (nba : NA.Buchi Q Symbol)
       < (mPruneOf nba s x dec i).slice.length := by
     rw [← hcnt]; exact ha
   rw [mhpsiF_val]
-  rw [mhpsiR_val]
+  rw [mergedRightChildSlot_val]
   unfold mergeSlotMapω
   rw [dite_eq_left hcnt_len]
   apply congrArg σm.grp

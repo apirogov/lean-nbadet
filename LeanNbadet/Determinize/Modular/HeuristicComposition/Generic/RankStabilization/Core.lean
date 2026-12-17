@@ -111,7 +111,7 @@ lemma heuristicLeftChildGroupLeMhpsiFOfNonempty [Fintype Q] (nba : NA.Buchi Q Sy
       have h1 : (heuristicMhpsiF nba s x dec σs i hstd p hne_rc : ℕ)
           = (σm.grp ⟨hsp.choose, hsp.choose_spec.choose⟩ : ℕ) := by
         rw [heuristicMhpsiF_val]
-        exact heuristicMhpsiR_val nba s x dec σs i hstd p hne_rc
+        exact heuristicMergedRightChildSlot_val nba s x dec σs i hstd p hne_rc
       rw [h1]
       exact congrArg (fun f : Fin (s.pruneCompFam (heuristicFamily nba) nba x dec i).slice.length =>
         (σm.grp f : ℕ)) (Fin.ext haR_eq).symm
@@ -802,7 +802,7 @@ lemma heuristicMlpsiF_lt_mhpsiFOr_of_parent [Fintype Q] (nba : NA.Buchi Q Symbol
           (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
           ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose, haQ⟩ := by
     exact (heuristicMhpsiF_val nba s x dec σs i hstd q hneQ).trans
-      (heuristicMhpsiR_val nba s x dec σs i hstd q hneQ)
+      (heuristicMergedRightChildSlot_val nba s x dec σs i hstd q hneQ)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot
 
@@ -1060,7 +1060,7 @@ lemma heuristicMlpsiF_min_window [Fintype Q] (nba : NA.Buchi Q Symbol)
             (s.greenFam (heuristicFamily nba) nba x dec) hm).grp
             ⟨(heuristicRightChildSurvivorPos nba s x i dec hstd q hneQ).choose, haQ⟩ :=
       (heuristicMhpsiF_val nba s x dec σs i hstd q hneQ).trans
-        (heuristicMhpsiR_val nba s x dec σs i hstd q hneQ)
+        (heuristicMergedRightChildSlot_val nba s x dec σs i hstd q hneQ)
     rw [hv]
     congr 1
     apply Fin.ext

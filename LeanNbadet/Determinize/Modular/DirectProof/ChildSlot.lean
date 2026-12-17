@@ -35,7 +35,7 @@ variable [Fintype Q]
 
 /-! ### Generalized left-child group machinery
 
-The right-child group map (`mhpsiR`/`mhpsiF`) is built from a *survivor witness*
+The right-child group map (`mergedRightChildSlot`/`mhpsiF`) is built from a *survivor witness*
 in the right-child slot `1 + 2p`.  The left-child `≥k` seam needs the analogous
 merge group over the **left** slot `2p` (which may be nonempty even when the
 right child is empty).  This section ports the witness/rank/subset facts to the
@@ -556,7 +556,7 @@ lemma mlpsiF_lt_mhpsiFOr_of_parent (nba : NA.Buchi Q Symbol)
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ := by
     exact (mhpsiF_val nba s x dec σs i q hneQ).trans
-      (mhpsiR_val nba s x dec σs i q hneQ)
+      (mergedRightChildSlot_val nba s x dec σs i q hneQ)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot
 
@@ -773,7 +773,7 @@ lemma mlpsiF_min_window (nba : NA.Buchi Q Symbol)
         = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
           hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ :=
       (mhpsiF_val nba s x dec σs i q hneQ).trans
-        (mhpsiR_val nba s x dec σs i q hneQ)
+        (mergedRightChildSlot_val nba s x dec σs i q hneQ)
     rw [hv]
     congr 1
     apply Fin.ext
@@ -1355,7 +1355,7 @@ lemma mlpsiF_lt_mhpsiFOr_of_le (nba : NA.Buchi Q Symbol)
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ := by
     exact (mhpsiF_val nba s x dec σs i q hneQ).trans
-      (mhpsiR_val nba s x dec σs i q hneQ)
+      (mergedRightChildSlot_val nba s x dec σs i q hneQ)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot
 

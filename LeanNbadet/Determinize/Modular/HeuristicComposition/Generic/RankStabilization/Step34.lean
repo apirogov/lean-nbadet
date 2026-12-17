@@ -300,7 +300,7 @@ lemma heuristicMlpsiFParent [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hvalR : (heuristicMhpsiF nba s x dec σs i hstd p hneR).val
       = σm.grp ⟨aR, haR⟩ :=
     (heuristicMhpsiF_val nba s x dec σs i hstd p hneR).trans
-      (heuristicMhpsiR_val nba s x dec σs i hstd p hneR)
+      (heuristicMergedRightChildSlot_val nba s x dec σs i hstd p hneR)
   have hgrp : σm.grp ⟨aR, haR⟩ = σm.grp ⟨aL, haL⟩ + 1 :=
     mergeSpec_grp_succ_of_succ σm hAR hLK
   -- rank values at the two groups

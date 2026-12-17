@@ -37,7 +37,7 @@ variable [Fintype Q]
 /-! ## Global-dense `hmono_step` (faithful scale: `toRankTuple`, thesis global ranks) -/
 
 /-- **`mhpsiF` group contains the whole weakened right child** (finalComp-typed
-    `mhpsi_subset`): analogous to `mhpsi_subset`, via `mhpsiR_mergedEntry`. -/
+    `mhpsi_subset`): analogous to `mhpsi_subset`, via `mergedRightChildSlot_mergedEntry`. -/
 lemma mhpsiF_subset (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m)
@@ -52,7 +52,7 @@ lemma mhpsiF_subset (nba : NA.Buchi Q Symbol)
   set hm : 0 < (mPruneOf nba s x dec i).slice.length :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) hsp.choose_spec.choose with hhm
   set g0 : Fin ((σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
-      (mGreen nba s x dec) hm).grpMax + 1) := mhpsiR nba s x dec σs i p hne with hg0
+      (mGreen nba s x dec) hm).grpMax + 1) := mergedRightChildSlot nba s x dec σs i p hne with hg0
   have hq_slice : q ∈ ((mPruneOf nba s x dec i).slice[hsp.choose]'
       hsp.choose_spec.choose).s := by
     rw [hsp.choose_spec.choose_spec.1]
@@ -61,7 +61,7 @@ lemma mhpsiF_subset (nba : NA.Buchi Q Symbol)
       (mGreen nba s x dec) hm).grp
         ⟨hsp.choose, hsp.choose_spec.choose⟩ = (g0 : ℕ) := by
     rw [hg0]
-    exact (mhpsiR_val nba s x dec σs i p hne).symm
+    exact (mergedRightChildSlot_val nba s x dec σs i p hne).symm
   have hq_me : q ∈ (mergedEntry (mPruneOf nba s x dec i).slice
       (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec)
         (mGreen nba s x dec) hm) g0).s :=
@@ -216,7 +216,7 @@ lemma leftChild_group_le_mhpsiF (nba : NA.Buchi Q Symbol)
       have h1 : (mhpsiF nba s x dec σs i p hne_rc : ℕ)
           = (σm.grp ⟨hsp.choose, hsp.choose_spec.choose⟩ : ℕ) := by
         rw [mhpsiF_val]
-        exact mhpsiR_val nba s x dec σs i p hne_rc
+        exact mergedRightChildSlot_val nba s x dec σs i p hne_rc
       rw [h1]
       exact congrArg (fun f : Fin (mPruneOf nba s x dec i).slice.length =>
         (σm.grp f : ℕ)) (Fin.ext haR_eq).symm
@@ -387,7 +387,7 @@ lemma leftChild_group_le_mhpsiF_of_nonempty (nba : NA.Buchi Q Symbol)
       have h1 : (mhpsiF nba s x dec σs i p hne_rc : ℕ)
           = (σm.grp ⟨hsp.choose, hsp.choose_spec.choose⟩ : ℕ) := by
         rw [mhpsiF_val]
-        exact mhpsiR_val nba s x dec σs i p hne_rc
+        exact mergedRightChildSlot_val nba s x dec σs i p hne_rc
       rw [h1]
       exact congrArg (fun f : Fin (mPruneOf nba s x dec i).slice.length =>
         (σm.grp f : ℕ)) (Fin.ext haR_eq).symm
