@@ -110,13 +110,13 @@ lemma single_mergedSlices_of_A_empty (nba : NA.Buchi Q Symbol) (c : Component Q 
           (σs.choose (prune (LeanNbadet.Determinize.step nba c x)).slice
             (prune (LeanNbadet.Determinize.step nba c x)).domRank
             (prune (LeanNbadet.Determinize.step nba c x)).green hne) := by
-  have hslice := (single_mPruneOf_slice_green nba c x (dec := dec)).1
-  have hm : 0 < (mPruneOf nba (MacroState.single ps c) x dec 0).slice.length := by
+  have hslice := (single_pruneTuple_slice_green nba c x (dec := dec)).1
+  have hm : 0 < (pruneTuple nba (MacroState.single ps c) x dec 0).slice.length := by
     rw [hslice]
     exact hne
   have hmk := single_dominantRank_of_A_empty nba c x (dec := dec) hA
   have hleft : mergedSlices nba (MacroState.single ps c) x dec σs 0
-      = (mPruneOf nba (MacroState.single ps c) x dec 0).slice := by
+      = (pruneTuple nba (MacroState.single ps c) x dec 0).slice := by
     rw [mergedSlices_pos nba (MacroState.single ps c) x dec σs 0 hm]
     apply mergeSlice_eq_self_of_forall_lt
     intro i

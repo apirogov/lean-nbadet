@@ -28,7 +28,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (hk_le : k ≤ dominantRank nba (mState nba σ σs w t) (w t) (ambientDec Q))
     (hk_pool : k ≤ (mState nba σ σs w t).poolSize)
     (hno : ∀ v < k, v ∉ mEvents nba (mState nba σ σs w t) (w t) (ambientDec Q))
-    (hnred : k ∉ (mPruneOf nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
+    (hnred : k ∉ (pruneTuple nba (mState nba σ σs w t) (w t) (ambientDec Q) i).red)
     (hfrozen : rankShift (allRanks nba (mState nba σ σs w t) (w t) (ambientDec Q) σs) k = k)
     (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
       (((mState nba σ σs w t).comps i).rank p).val = k)
@@ -40,7 +40,7 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
       ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen1 : ∃ᶠ n in atTop,
-      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
+      k ∈ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (hklt : k < (mStep nba (mState nba σ σs w t) (w t)).poolSize + i)
     {q : Q}
     (hq : q ∈ mGoodSet nba σ σs (ambientDec Q) w (t + 1) i k hk_t1) :
@@ -53,19 +53,19 @@ theorem mGoodPred [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   let s : MacroState Q σ := mState nba σ σs w t
   let x : Symbol := w t
   obtain ⟨j', hcond', hj'r, hqj'⟩ := hq
-  have hm : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length := by
+  have hm : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length := by
     by_contra h
-    have hnil : (mPruneOf nba s x (ambientDec Q) i).slice = [] :=
+    have hnil : (pruneTuple nba s x (ambientDec Q) i).slice = [] :=
       List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
     have har : (finalComp nba s x (ambientDec Q) σs i).arity = 0 := by
       simp [finalComp, mergedSlices, hnil]
     exact Fin.elim0 (har ▸ j')
   obtain ⟨e, he, her⟩ :=
     exists_slice_entry_of_nred nba σ σs (ambientDec Q) w t i hk_t (by simpa only [s, x] using hnred)
-  have hk_mem : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
+  have hk_mem : k ∈ (pruneTuple nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e, he, her⟩
   let kSlot := mSlot nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
-  have hslot : ((mPruneOf nba s x (ambientDec Q) i).slice.get kSlot).r = k := by
+  have hslot : ((pruneTuple nba s x (ambientDec Q) i).slice.get kSlot).r = k := by
     simpa only [s, x] using
       mSlot_spec nba σ σs (ambientDec Q) w t i k (by simpa only [s, x] using hk_mem)
   have hnotSnew := mGoodSet_not_Snew nba σ σs w i hm

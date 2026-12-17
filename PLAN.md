@@ -59,7 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 2 | `mPruneOf` | `pruneTuple` | 859 references in 24 files; **L**, largest shorthand family, split by module |
 | 3 | `mState` | `runState` or `runMacroState`, selected by definition | 246 references in 13 files; **L**, mechanical |
 | 3 | `mR` | `runMacroState` (avoid collision with the `mState` target) | 21 references in 2 files; **S** |
 | 3 | `mGoodLeft` | `goodLeftBoundary` | 22 references in 4 files; **S–M** |

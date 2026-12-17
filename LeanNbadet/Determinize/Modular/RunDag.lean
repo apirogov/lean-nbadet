@@ -43,25 +43,25 @@ lemma mem_reducedSucc_or_buffer_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q S
       q ∈ (s.comps i1).reducedSucc nba p x) ∨
       (∃ p ∈ s.buffer, nba.Tr p x q) := by
   classical
-  have hm : 0 < (mPruneOf nba s x dec i2).slice.length := by
+  have hm : 0 < (pruneTuple nba s x dec i2).slice.length := by
     by_contra h
-    have hnil : (mPruneOf nba s x dec i2).slice = [] :=
+    have hnil : (pruneTuple nba s x dec i2).slice = [] :=
       List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
     have har : (finalComp nba s x dec σs i2).arity = 0 := by
       simp [finalComp, mergedSlices, hnil]
     exact Fin.elim0 (har ▸ j')
-  let σm := σs.choose (mPruneOf nba s x dec i2).slice (dominantRank nba s x dec)
+  let σm := σs.choose (pruneTuple nba s x dec i2).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
   have hms : mergedSlices nba s x dec σs i2
-      = mergeSlice (mPruneOf nba s x dec i2).slice σm :=
+      = mergeSlice (pruneTuple nba s x dec i2).slice σm :=
     mergedSlices_pos nba s x dec σs i2 hm
   have har_eq : (finalComp nba s x dec σs i2).arity
-      = (mergeSlice (mPruneOf nba s x dec i2).slice σm).length := by
+      = (mergeSlice (pruneTuple nba s x dec i2).slice σm).length := by
     rw [show (finalComp nba s x dec σs i2).arity
         = (mergedSlices nba s x dec σs i2).length from rfl, hms]
-  have hj'' : j'.val < (mergeSlice (mPruneOf nba s x dec i2).slice σm).length :=
+  have hj'' : j'.val < (mergeSlice (pruneTuple nba s x dec i2).slice σm).length :=
     har_eq ▸ j'.isLt
-  have h1 : q ∈ ((mergeSlice (mPruneOf nba s x dec i2).slice σm).get ⟨j'.val, hj''⟩).s := by
+  have h1 : q ∈ ((mergeSlice (pruneTuple nba s x dec i2).slice σm).get ⟨j'.val, hj''⟩).s := by
     have hq2 : q ∈ ((mergedSlices nba s x dec σs i2).get ⟨j'.val, j'.isLt⟩).s := by
       change q ∈ (finalComp nba s x dec σs i2).sets j'
       exact hq
@@ -70,7 +70,7 @@ lemma mem_reducedSucc_or_buffer_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q S
     exact hq2
   obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp
     (mergeSlice_entry_s_subset σm ⟨j'.val, hj''⟩ h1)
-  -- `hqa : q ∈ (mPruneOf …).slice.get a`; a step-slice pruned entry
+  -- `hqa : q ∈ (pruneTuple …).slice.get a`; a step-slice pruned entry
   obtain ⟨k, hqk⟩ := Set.mem_iUnion.mp
     (prune_slice_entry_s_subset ((mReloc nba s x).comps i2).toPreSlice (dec := dec) a hqa)
   obtain ⟨e, he, hqe⟩ : ∃ e ∈ ((mReloc nba s x).comps i2).toPreSlice, q ∈ e.s :=
@@ -125,25 +125,25 @@ lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol
     (hnotSnew : q ∉ Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i2) :
     ∃ p : Fin (s.comps i2).arity, q ∈ (s.comps i2).reducedSucc nba p x := by
   classical
-  have hm : 0 < (mPruneOf nba s x dec i2).slice.length := by
+  have hm : 0 < (pruneTuple nba s x dec i2).slice.length := by
     by_contra h
-    have hnil : (mPruneOf nba s x dec i2).slice = [] :=
+    have hnil : (pruneTuple nba s x dec i2).slice = [] :=
       List.length_eq_zero_iff.mp (Nat.eq_zero_of_not_pos h)
     have har : (finalComp nba s x dec σs i2).arity = 0 := by
       simp [finalComp, mergedSlices, hnil]
     exact Fin.elim0 (har ▸ j')
-  let σm := σs.choose (mPruneOf nba s x dec i2).slice (dominantRank nba s x dec)
+  let σm := σs.choose (pruneTuple nba s x dec i2).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
   have hms : mergedSlices nba s x dec σs i2
-      = mergeSlice (mPruneOf nba s x dec i2).slice σm :=
+      = mergeSlice (pruneTuple nba s x dec i2).slice σm :=
     mergedSlices_pos nba s x dec σs i2 hm
   have har_eq : (finalComp nba s x dec σs i2).arity
-      = (mergeSlice (mPruneOf nba s x dec i2).slice σm).length := by
+      = (mergeSlice (pruneTuple nba s x dec i2).slice σm).length := by
     rw [show (finalComp nba s x dec σs i2).arity
         = (mergedSlices nba s x dec σs i2).length from rfl, hms]
-  have hj'' : j'.val < (mergeSlice (mPruneOf nba s x dec i2).slice σm).length :=
+  have hj'' : j'.val < (mergeSlice (pruneTuple nba s x dec i2).slice σm).length :=
     har_eq ▸ j'.isLt
-  have h1 : q ∈ ((mergeSlice (mPruneOf nba s x dec i2).slice σm).get ⟨j'.val, hj''⟩).s := by
+  have h1 : q ∈ ((mergeSlice (pruneTuple nba s x dec i2).slice σm).get ⟨j'.val, hj''⟩).s := by
     have hq2 : q ∈ ((mergedSlices nba s x dec σs i2).get ⟨j'.val, j'.isLt⟩).s := by
       change q ∈ (finalComp nba s x dec σs i2).sets j'
       exact hq
@@ -152,7 +152,7 @@ lemma mem_reducedSucc_same_of_mem_finalComp [Fintype Q] (nba : NA.Buchi Q Symbol
     exact hq2
   obtain ⟨a, hqa⟩ := Set.mem_iUnion.mp
     (mergeSlice_entry_s_subset σm ⟨j'.val, hj''⟩ h1)
-  -- `hqa : q ∈ (mPruneOf …).slice.get a`; a step-slice pruned entry
+  -- `hqa : q ∈ (pruneTuple …).slice.get a`; a step-slice pruned entry
   obtain ⟨k, hqk⟩ := Set.mem_iUnion.mp
     (prune_slice_entry_s_subset ((mReloc nba s x).comps i2).toPreSlice (dec := dec) a hqa)
   obtain ⟨e, he, hqe⟩ : ∃ e ∈ ((mReloc nba s x).comps i2).toPreSlice, q ∈ e.s :=

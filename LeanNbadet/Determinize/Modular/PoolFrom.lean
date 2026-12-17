@@ -88,20 +88,20 @@ lemma profileLEk_of_forall_lt_of_le {pool k : ℕ} (hpk : pool ≤ k) {a b : Lis
     `K ≤ poolSize ≤ |Q|`, then tuple `i`'s dominating rank is at least `K`.
     Either the tuple has an active rank (an event, hence `≥ dominantRank ≥ K`) or its
     dominating rank is the sentinel `2|Q|+1 > |Q| ≥ K`. -/
-lemma mPruneOf_domRank_ge_of_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma pruneTuple_domRank_ge_of_hk [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (s : MacroState Q σ) (x : Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {K : ℕ}
     (hk : K ≤ dominantRank nba s x dec) (hle : K ≤ s.poolSize)
     (hcard : s.poolSize ≤ Fintype.card Q) :
-    K ≤ (mPruneOf nba s x dec i).domRank := by
+    K ≤ (pruneTuple nba s x dec i).domRank := by
   by_cases hA : pruneA ((mReloc nba s x).comps i).toPreSlice = []
-  · have hdr : (mPruneOf nba s x dec i).domRank = 2 * Fintype.card Q + 1 := by
+  · have hdr : (pruneTuple nba s x dec i).domRank = 2 * Fintype.card Q + 1 := by
       change (prune ((mReloc nba s x).comps i).toPreSlice).domRank = _
       rw [prune_domRank', hA]
       rfl
     rw [hdr]
     omega
-  · exact le_trans hk (dominantRank_le_mPruneOf_domRank nba s x dec i hA)
+  · exact le_trans hk (dominantRank_le_pruneTuple_domRank nba s x dec i hA)
 
 /-- **One-step `k`-cut monotonicity from the event bound only:** the rank
     density below `k` required by the `≥ k` seam is derived internally from
@@ -117,7 +117,7 @@ lemma step_profile_mono_succ_from_dominantRank [Fintype Q] (nba : NA.Buchi Q Sym
     (hrun : ∀ n, nba.Tr (u n) (w n) (u (n + 1)))
     (hprt : ∀ n, u n ∈ σ.prt i) (n k : ℕ) (hn : 0 < n)
     (hk : k ≤ dominantRank nba (mRun nba σs dec s0 w n) (w n) dec)
-    (kdom : k ≤ (mPruneOf nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
+    (kdom : k ≤ (pruneTuple nba (mRun nba σs dec s0 w n) (w n) dec i).domRank)
     (dlt : Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity)
     (p : Fin ((mRun nba σs dec s0 w n).comps i).arity)
     (hu : u (n + 1) ∈ MComponent.reducedSucc nba
@@ -166,7 +166,7 @@ lemma hmono_step_from_dominantRank [Fintype Q] (nba : NA.Buchi Q Symbol)
   · exact hmono_step_global_from nba σ σs dec s0 w u i hQs hinit hrun hprt k n
       (fun p hp => step_profile_mono_succ_from_dominantRank nba σ σs dec s0 w u i hQs hinit
         hrun hprt n k hn hk
-        (mPruneOf_domRank_ge_of_hk nba σ _ _ dec i hk hpool
+        (pruneTuple_domRank_ge_of_hk nba σ _ _ dec i hk hpool
           (mRun_poolSize_le_card_from nba σ σs dec s0 w hn))
         (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) p hp)
   · have hlt : (mRun nba σs dec s0 w n).poolSize < k := Nat.lt_of_not_ge hpool
@@ -180,7 +180,7 @@ lemma hmono_step_from_dominantRank [Fintype Q] (nba : NA.Buchi Q Symbol)
         (mRun nba σs dec s0 w n).poolSize n
         (fun p hp => step_profile_mono_succ_from_dominantRank nba σ σs dec s0 w u i hQs hinit
           hrun hprt n (mRun nba σs dec s0 w n).poolSize hn hk'
-          (mPruneOf_domRank_ge_of_hk nba σ _ _ dec i hk' le_rfl
+          (pruneTuple_domRank_ge_of_hk nba σ _ _ dec i hk' le_rfl
             (mRun_poolSize_le_card_from nba σ σs dec s0 w hn))
           (mRunDltFrom nba σ σs dec s0 w u i hQs hinit hrun hprt n) p hp)
     obtain ⟨pos, _hidx, hprof⟩ :=
@@ -340,8 +340,8 @@ theorem mRun_kcutLast_ge_k_from_dominantRank [Fintype Q] (nba : NA.Buchi Q Symbo
       ≤ (mRun nba σs dec s0 w j).poolSize :=
     Nat.succ_le_of_lt (((mRun nba σs dec s0 w j).comps i).rank pos_j).isLt
   have kdom' : (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1
-      ≤ (mPruneOf nba (mRun nba σs dec s0 w j) (w j) dec i).domRank :=
-    mPruneOf_domRank_ge_of_hk nba σ _ _ dec i hk' hle'
+      ≤ (pruneTuple nba (mRun nba σs dec s0 w j) (w j) dec i).domRank :=
+    pruneTuple_domRank_ge_of_hk nba σ _ _ dec i hk' hle'
       (mRun_poolSize_le_card_from nba σ σs dec s0 w hj_pos)
   have hdense' : ∀ v : ℕ, v < (((mRun nba σs dec s0 w j).comps i).rank pos_j : ℕ) + 1 →
       v ∈ allRanks nba (mRun nba σs dec s0 w j) (w j) dec σs := by
@@ -592,10 +592,10 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
     (hSCC : SCCPreserving nba σ) :
     ∀ i : Fin σ.m,
       (∃ᶠ n in atTop,
-        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+        0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
           (ambientDec Q) i).green) →
       ∀ᶠ n in atTop,
-        0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+        0 ∉ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
           (ambientDec Q) i).red := by
   obtain ⟨u, hstart, hrun⟩ := naRun_exists nba hne htotal w
   obtain ⟨N, i₀, hN⟩ := mRun_final_prt nba σ hSCC hrun
@@ -613,9 +613,9 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hz := EngineFrom.mRun_hzero_red nba σ σs w' u' i₀ s0 hQs hinit hrun' hprt'
   intro i hgi
   have hconvG : ∀ t,
-      (0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
+      (0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
         (w (N + t)) (ambientDec Q) i).green) ↔
-      (0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
+      (0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
         (ambientDec Q) i).green) := by
     intro t
     have hrun_eq : mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t)
@@ -624,21 +624,21 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hsym : w (N + t) = w' t := congrArg w (Nat.add_comm N t)
     rw [hrun_eq, hsym]
   have hgi' : ∃ᶠ t in atTop,
-      0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
+      0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
         (ambientDec Q) i).green := by
     have hpre : ∃ᶠ t in atTop,
-        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
+        0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
           (w (N + t)) (ambientDec Q) i).green := by
       have h := (frequently_add_iff (fun n =>
-        0 ∈ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+        0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
           (ambientDec Q) i).green) N).mpr hgi
       simpa only [Nat.add_comm] using h
     exact hpre.mono fun t ht => (hconvG t).mp ht
   have hred' := hz i hgi'
   have hconvR : ∀ t,
-      (0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
+      (0 ∉ (pruneTuple nba (mRun nba σs (ambientDec Q) s0 w' t) (w' t)
         (ambientDec Q) i).red) ↔
-      (0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
+      (0 ∉ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))
         (w (N + t)) (ambientDec Q) i).red) := by
     intro t
     have hrun_eq : mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t)
@@ -647,12 +647,12 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
     have hsym : w (N + t) = w' t := congrArg w (Nat.add_comm N t)
     rw [hrun_eq, hsym]
   have hpre : ∀ᶠ t in atTop,
-      0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (t + N))
+      0 ∉ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (t + N))
         (w (t + N)) (ambientDec Q) i).red := by
     have h := hred'.mono fun t ht => (hconvR t).mp ht
     simpa only [Nat.add_comm] using h
   exact (eventually_add_iff (fun n =>
-    0 ∉ (mPruneOf nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
+    0 ∉ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w n) (w n)
       (ambientDec Q) i).red) N).mp hpre
 
 /-- **The m-general language theorem, unconditional in the analysis:** the

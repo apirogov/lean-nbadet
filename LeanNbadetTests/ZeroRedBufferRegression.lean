@@ -49,7 +49,7 @@ keeping the rejecting states in a *ranked* tuple (`extSetup`, which is
 
 All counterexample facts are machine-checked below against the executable
 mirror `MacroStateE`/`mTransitionE` of `LeanNbadetExec/Exec.lean`; its
-faithfulness to the abstract `mRun`/`mPruneOf` is proved there
+faithfulness to the abstract `mRun`/`pruneTuple` is proved there
 (`mTransitionE_corr`, `pruneCompE_bridge`, `greenCompE_eq`, `redCompE_eq`).
 -/
 

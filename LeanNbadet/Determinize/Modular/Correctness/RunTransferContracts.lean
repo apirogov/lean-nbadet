@@ -65,9 +65,9 @@ def CompletenessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finty
   r < rankBound Q σ ∧
   (∀ n ≥ j, ((mRun nba σs dec (mInit nba σ) w n).Qs).Nonempty) ∧
   (∀ᶠ n in atTop,
-    r ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) ∧
+    r ∉ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) ∧
   (∃ᶠ n in atTop,
-    r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) ∧
+    r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) ∧
   (∃ᶠ n in atTop, mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r + 2) ∧
   (∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p)

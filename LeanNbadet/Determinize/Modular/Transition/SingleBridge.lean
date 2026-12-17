@@ -437,16 +437,16 @@ lemma mReloc_toPreSlice (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Sym
   unfold mReloc
   exact relocatedComp_toPreSlice (mStep nba s x) i
 
-/-- **`mPruneOf` slice unfold:** tuple `i`'s pruned slice is the `prune` of the
+/-- **`pruneTuple` slice unfold:** tuple `i`'s pruned slice is the `prune` of the
     relocated list (step output with `\ Wᵢ` sets plus the trailing `S_new`). -/
-lemma mPruneOf_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
+lemma pruneTuple_slice_eq (nba : NA.Buchi Q Symbol) [Fintype Q] (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) :
-    (mPruneOf nba s x dec i).slice
+    (pruneTuple nba s x dec i).slice
       = (prune (((mStep nba s x).comps i).toPreSlice.map
             (fun e => (⟨e.s \ Relocate.Wi σ (mStep nba s x).comps i, e.r⟩ : PreEntry Q))
           ++ [⟨Relocate.Snew σ (mStep nba s x).comps (nba.setImage s.buffer x) i,
               (mStep nba s x).poolSize + i⟩]) (dec := dec)).slice := by
-  unfold mPruneOf MComponent.mPrune
+  unfold pruneTuple MComponent.mPrune
   rw [mReloc_toPreSlice]
 
 /-- **Relocate is a no-op in the single setup** (except for the extra empty
@@ -523,26 +523,26 @@ lemma single_fin_eq_zero (i : Fin (ModularSetup.single (Q := Q)).m) :
   simpa [ModularSetup.single] using this
 
 /-- The single setup's per-tuple prune has the base slice and green signal. -/
-lemma single_mPruneOf_slice_green (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+lemma single_pruneTuple_slice_green (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
-    (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+    (pruneTuple nba (MacroState.single poolSize c) x dec 0).slice
         = (prune (LeanNbadet.Determinize.step nba c x)).slice ∧
-    (mPruneOf nba (MacroState.single poolSize c) x dec 0).green
+    (pruneTuple nba (MacroState.single poolSize c) x dec 0).green
         = (prune (LeanNbadet.Determinize.step nba c x)).green := by
   have h := prune_snoc_empty_slice_green (LeanNbadet.Determinize.step nba c x)
     (poolSize + c.arity) (step_ranks_lt nba c x)
-  unfold mPruneOf MComponent.mPrune
+  unfold pruneTuple MComponent.mPrune
   rw [single_mReloc_toPreSlice]
   exact h
 
 /-- The single setup's per-tuple prune adds only the fresh rank to `red`. -/
-lemma single_mPruneOf_red (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
+lemma single_pruneTuple_red (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
     (x : Symbol) [Fintype Q] [dec : ∀ (s : Set Q), Decidable s.Nonempty] :
-    (mPruneOf nba (MacroState.single poolSize c) x dec 0).red
+    (pruneTuple nba (MacroState.single poolSize c) x dec 0).red
         = (prune (LeanNbadet.Determinize.step nba c x)).red ∪ {poolSize + c.arity} := by
   ext y
   rw [Set.mem_union, Set.mem_singleton_iff]
-  unfold mPruneOf MComponent.mPrune
+  unfold pruneTuple MComponent.mPrune
   rw [single_mReloc_toPreSlice]
   exact mem_pruneR_snoc_empty (LeanNbadet.Determinize.step nba c x)
     (poolSize + c.arity) (step_ranks_lt nba c x) y
@@ -554,11 +554,11 @@ lemma single_mGreen (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
         = (prune (LeanNbadet.Determinize.step nba c x)).green := by
   rw [mGreen]
   have h0 : (fun i : Fin (ModularSetup.single (Q := Q)).m =>
-        (mPruneOf nba (MacroState.single poolSize c) x dec i).green)
+        (pruneTuple nba (MacroState.single poolSize c) x dec i).green)
       = fun _ => (prune (LeanNbadet.Determinize.step nba c x)).green := by
     funext i
     rw [single_fin_eq_zero i]
-    exact (single_mPruneOf_slice_green nba c x (dec := dec)).2
+    exact (single_pruneTuple_slice_green nba c x (dec := dec)).2
   rw [h0]
   ext y
   simp only [Set.mem_iUnion]
@@ -576,11 +576,11 @@ lemma single_mRed (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
         = (prune (LeanNbadet.Determinize.step nba c x)).red ∪ {poolSize + c.arity} := by
   rw [mRed]
   have h0 : (fun i : Fin (ModularSetup.single (Q := Q)).m =>
-        (mPruneOf nba (MacroState.single poolSize c) x dec i).red)
+        (pruneTuple nba (MacroState.single poolSize c) x dec i).red)
       = fun _ => (prune (LeanNbadet.Determinize.step nba c x)).red ∪ {poolSize + c.arity} := by
     funext i
     rw [single_fin_eq_zero i]
-    exact single_mPruneOf_red nba c x (dec := dec)
+    exact single_pruneTuple_red nba c x (dec := dec)
   rw [h0]
   ext y
   simp only [Set.mem_iUnion]
@@ -680,10 +680,10 @@ theorem single_mergedSlices (nba : NA.Buchi Q Symbol) (c : Component Q poolSize)
           (σs.choose (prune (LeanNbadet.Determinize.step nba c x)).slice
             (prune (LeanNbadet.Determinize.step nba c x)).domRank
             (prune (LeanNbadet.Determinize.step nba c x)).green hne) := by
-  have hslice := (single_mPruneOf_slice_green nba c x (dec := dec)).1
+  have hslice := (single_pruneTuple_slice_green nba c x (dec := dec)).1
   have hgreen := single_mGreen nba c x (dec := dec)
   have hk := single_dominantRank nba c x (dec := dec) hnd
-  have hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length := by
+  have hm : 0 < (pruneTuple nba (MacroState.single poolSize c) x dec 0).slice.length := by
     rw [hslice]; exact hne
   rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec σs 0 hm]
   exact choose_mergeSlice_congr σs hslice hk hgreen hm hne
@@ -782,14 +782,14 @@ lemma mTransition_single_eq_single (nba : NA.Buchi Q Symbol) (c : Component Q po
               (mPool nba (MacroState.single poolSize c) x dec σs) c'
         ∧ MComponent.ofComponent c'
           = finalComp nba (MacroState.single poolSize c) x dec σs 0 := by
-  have hslice : (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice
+  have hslice : (pruneTuple nba (MacroState.single poolSize c) x dec 0).slice
       = (prune (LeanNbadet.Determinize.step nba c x) (dec := dec)).slice :=
-    (single_mPruneOf_slice_green nba c x (dec := dec)).1
+    (single_pruneTuple_slice_green nba c x (dec := dec)).1
   have har : 0 < (finalComp nba (MacroState.single poolSize c) x dec
       σs 0).arity := by
     change 0 < (mergedSlices nba (MacroState.single poolSize c) x dec
       σs 0).length
-    by_cases hm : 0 < (mPruneOf nba (MacroState.single poolSize c) x dec 0).slice.length
+    by_cases hm : 0 < (pruneTuple nba (MacroState.single poolSize c) x dec 0).slice.length
     · rw [mergedSlices_pos nba (MacroState.single poolSize c) x dec
           σs 0 hm, mergeSlice_length]
       omega

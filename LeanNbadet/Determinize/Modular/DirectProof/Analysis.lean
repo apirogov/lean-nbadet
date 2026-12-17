@@ -49,8 +49,8 @@ variable [Fintype Q]
     pruned slice (the rank survives and marked an emptied position). -/
 lemma exists_slice_entry_of_green (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
-    (h : r ∈ (mPruneOf nba s x dec i).green) :
-    ∃ e ∈ (mPruneOf nba s x dec i).slice, e.r = r ∧ e.s.Nonempty := by
+    (h : r ∈ (pruneTuple nba s x dec i).green) :
+    ∃ e ∈ (pruneTuple nba s x dec i).slice, e.r = r ∧ e.s.Nonempty := by
   have hgi : r ∈ (prune ((mReloc nba s x).comps i).toPreSlice (dec := dec)).green := h
   have hslice := (green_iff_in_slice_and_ranksAtEmpty
     ((mReloc nba s x).comps i).toPreSlice (dec := dec) r).mp hgi |>.1
@@ -161,8 +161,8 @@ theorem mRun_final_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finite Q
 lemma not_red_mem_slice_of_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) {r : ℕ} (hr : r ∈ (((mReloc nba s x).comps i).toPreSlice.map (·.r)))
-    (h : r ∉ (mPruneOf nba s x dec i).red) :
-    r ∈ (mPruneOf nba s x dec i).slice.map (·.r) := by
+    (h : r ∉ (pruneTuple nba s x dec i).red) :
+    r ∈ (pruneTuple nba s x dec i).slice.map (·.r) := by
   by_contra hc
   refine h ((red_iff _ r).mpr ⟨?_, hc⟩)
   obtain ⟨e, he, her⟩ := List.mem_map.mp hr
@@ -392,10 +392,10 @@ lemma mPrune_green_rank_of (c : MComponent Q ps)
 /-- **Cross-tuple green/red disjointness** (general σ): a rank red in tuple `i`
     is never green in a different tuple `j`, because both would be ranks of
     positions in the two relocated components, whose rank sets are disjoint. -/
-lemma mPruneOf_not_green_of_red_of_ne (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+lemma pruneTuple_not_green_of_red_of_ne (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) {i j : Fin σ.m} (hij : i ≠ j)
-    {r : ℕ} (hred : r ∈ (mPruneOf nba s x dec i).red) :
-    r ∉ (mPruneOf nba s x dec j).green := by
+    {r : ℕ} (hred : r ∈ (pruneTuple nba s x dec i).red) :
+    r ∉ (pruneTuple nba s x dec j).green := by
   intro hgreen
   obtain ⟨a, ha⟩ := mPrune_red_rank_of ((mReloc nba s x).comps i) hred
   obtain ⟨b, hb⟩ := mPrune_green_rank_of ((mReloc nba s x).comps j) hgreen
@@ -408,10 +408,10 @@ lemma mPruneOf_not_green_of_red_of_ne (nba : NA.Buchi Q Symbol) (s : MacroState 
 /-- **Per-tuple green/red disjointness** (general σ): a rank cannot be both
     green and red in the same tuple's prune (the relocated component's
     pre-slice). -/
-lemma mPruneOf_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+lemma pruneTuple_not_mem_green_of_mem_red (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) {r : ℕ}
-    (h : r ∈ (mPruneOf nba s x dec i).red) :
-    r ∉ (mPruneOf nba s x dec i).green :=
+    (h : r ∈ (pruneTuple nba s x dec i).red) :
+    r ∉ (pruneTuple nba s x dec i).green :=
   not_mem_green_of_mem_red ((mReloc nba s x).comps i).toPreSlice h
 
 /-- The global dominating rank is at most any event rank (it is the infimum of
@@ -426,17 +426,17 @@ lemma dominantRank_le_of_mem_events (nba : NA.Buchi Q Symbol) (s : MacroState Q 
 
 /-- The global dominating rank is at most tuple `i`'s own dominating rank
     (a genuine event, i.e. the `A ≠ ∅` regime). -/
-lemma dominantRank_le_mPruneOf_domRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
+lemma dominantRank_le_pruneTuple_domRank (nba : NA.Buchi Q Symbol) (s : MacroState Q σ)
     (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m)
     (hA : pruneA ((mReloc nba s x).comps i).toPreSlice ≠ []) :
-    dominantRank nba s x dec ≤ (mPruneOf nba s x dec i).domRank := by
+    dominantRank nba s x dec ≤ (pruneTuple nba s x dec i).domRank := by
   apply dominantRank_le_of_mem_events
   rw [mEvents, Set.mem_union, mGreen, mRed]
-  have hmem : (mPruneOf nba s x dec i).domRank
-      ∈ (mPruneOf nba s x dec i).green ∪ (mPruneOf nba s x dec i).red := by
-    have h1 : (mPruneOf nba s x dec i).domRank
+  have hmem : (pruneTuple nba s x dec i).domRank
+      ∈ (pruneTuple nba s x dec i).green ∪ (pruneTuple nba s x dec i).red := by
+    have h1 : (pruneTuple nba s x dec i).domRank
         ∈ pruneA ((mReloc nba s x).comps i).toPreSlice := by
-      rw [show (mPruneOf nba s x dec i).domRank
+      rw [show (pruneTuple nba s x dec i).domRank
           = (pruneA ((mReloc nba s x).comps i).toPreSlice).minD (2 * Fintype.card Q + 1)
           from prune_domRank' _]
       exact minD_mem_of_ne_nil hA
@@ -671,9 +671,9 @@ lemma exists_tuple_green_frequently (nba : NA.Buchi Q Symbol) (σ : ModularSetup
     (h : ∃ᶠ n in atTop,
       r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec) :
     ∃ i : Fin σ.m, ∃ᶠ n in atTop,
-      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
+      r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
   have h' : ∃ᶠ n in atTop, ∃ i ∈ (Finset.univ : Finset (Fin σ.m)),
-      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
+      r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
     h.mono fun n hn => by
       obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hn
       exact ⟨i, Finset.mem_univ i, hi⟩
@@ -726,7 +726,7 @@ lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
     (hno : ∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
     ∀ᶠ n in atTop,
-      r ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red := by
+      r ∉ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red := by
   classical
   have hno_small : ∀ s < r, ¬ ∃ᶠ n in atTop,
       s ∈ mEvents nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec := by
@@ -766,7 +766,7 @@ lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
     exact (key r hno_small).mono (fun n hn s hs => le_of_not_gt (fun hlt => hn s hlt hs))
   by_contra h
   have hfreq : ∃ᶠ n in atTop,
-      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red :=
+      r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red :=
     (Filter.not_eventually.mp h).mono (fun n hn => by simpa using hn)
   have hodd : ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * r + 1 := by
@@ -789,9 +789,9 @@ lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
       obtain ⟨j, hj⟩ := hg
       by_cases hji : j = i
       · rw [hji] at hj
-        exact mPruneOf_not_mem_green_of_mem_red nba
+        exact pruneTuple_not_mem_green_of_mem_red nba
           (mRun nba σs dec (mInit nba σ) w n) (w n) dec i hred hj
-      · exact mPruneOf_not_green_of_red_of_ne nba
+      · exact pruneTuple_not_green_of_red_of_ne nba
           (mRun nba σs dec (mInit nba σ) w n) (w n) dec (Ne.symm hji) hred hj
     rw [mPrio_eq_of_not_green nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec hnotg, hmkeq]
   exact hno (2 * r + 1) (by omega) hodd
@@ -813,7 +813,7 @@ theorem completenessCondition_of_green_pos (nba : NA.Buchi Q Symbol) (σ : Modul
     ∃ i : Fin σ.m, ∃ j : ℕ, CompletenessCondition nba σ dec σs w i j r := by
   classical
   have hfreq : ∃ᶠ n in atTop, ∃ i : Fin σ.m,
-      r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
+      r ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
     refine hgreen_io.mono ?_
     rintro n ⟨-, hg⟩
     rw [mGreen, Set.mem_iUnion] at hg
@@ -847,9 +847,9 @@ theorem completenessCondition_of_green_zero_of_settled (nba : NA.Buchi Q Symbol)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
     (hgreen_i : ∃ᶠ n in atTop,
       dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
-      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
+      0 ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green)
     (hred : ∀ᶠ n in atTop,
-      0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red)
+      0 ∉ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red)
     (hno0 : ∀ p < 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
     ∃ j : ℕ, CompletenessCondition nba σ dec σs w i j 0 := by
@@ -863,7 +863,7 @@ theorem completenessCondition_of_green_zero_of_settled (nba : NA.Buchi Q Symbol)
     omega
   have hQs := mRun_Qs_nonempty nba σ σs dec w hne htotal
   have hgreen' : ∃ᶠ n in atTop,
-      0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
+      0 ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green :=
     hgreen_i.mono (fun _ hn => hn.2)
   have hprio : ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 2 * 0 + 2 := by
@@ -888,9 +888,9 @@ theorem completenessCondition_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (�
     (hacc : ωAcceptor.Accepts (mDPA nba σ dec σs) w)
     (hzero_red : ∀ i : Fin σ.m,
       (∃ᶠ n in atTop,
-        0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) →
+        0 ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) →
       ∀ᶠ n in atTop,
-        0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
+        0 ∉ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
     ∃ i : Fin σ.m, ∃ j r : ℕ, CompletenessCondition nba σ dec σs w i j r := by
   classical
   obtain ⟨r, hgreen_io, hno⟩ := exists_green_frequently_of_accepts nba σ σs dec w hacc
@@ -903,7 +903,7 @@ theorem completenessCondition_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (�
     have hri := hzero_red i hgi
     have hgi' : ∃ᶠ n in atTop,
         dominantRank nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = 0 ∧
-        0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
+        0 ∈ (pruneTuple nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
       refine hgi.mono ?_
       intro n hg
       refine ⟨?_, hg⟩
@@ -962,19 +962,19 @@ pruned slice yields a `finalComp` position of rank `r`, provided `r ≤ dominant
 lemma finalComp_exists_rank_of_slice [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m)
-    (hm : 0 < (mPruneOf nba s x dec i).slice.length) {r : ℕ}
+    (hm : 0 < (pruneTuple nba s x dec i).slice.length) {r : ℕ}
     (hk_le : r ≤ dominantRank nba s x dec)
     (hfrozen : rankShift (allRanks nba s x dec σs) r = r)
-    (sl : Fin (mPruneOf nba s x dec i).slice.length)
-    (hsl : ((mPruneOf nba s x dec i).slice.get sl).r = r) :
+    (sl : Fin (pruneTuple nba s x dec i).slice.length)
+    (hsl : ((pruneTuple nba s x dec i).slice.get sl).r = r) :
     ∃ p : Fin (finalComp nba s x dec σs i).arity,
       ((finalComp nba s x dec σs i).rank p).val = r := by
   classical
-  let sp := σs.choose (mPruneOf nba s x dec i).slice (dominantRank nba s x dec)
+  let sp := σs.choose (pruneTuple nba s x dec i).slice (dominantRank nba s x dec)
     (mGreen nba s x dec) hm
-  have hsl' : ((mPruneOf nba s x dec i).slice[sl.val]'sl.isLt).r = r := by
+  have hsl' : ((pruneTuple nba s x dec i).slice[sl.val]'sl.isLt).r = r := by
     have h := hsl; rw [List.get_eq_getElem] at h; exact h
-  have hmerged : (mergedEntry (mPruneOf nba s x dec i).slice sp
+  have hmerged : (mergedEntry (pruneTuple nba s x dec i).slice sp
       ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩).r = r :=
     mergedEntry_rank_eq_of_member sp hk_le sl hsl'
   have hgK_lt : (sp.grp sl : ℕ) < (finalComp nba s x dec σs i).arity := by
@@ -986,7 +986,7 @@ lemma finalComp_exists_rank_of_slice [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hraw : ((mergedSlices nba s x dec σs i).get ⟨sp.grp sl, hgK_lt⟩).r = r := by
     have hms := mergedSlices_pos nba s x dec σs i hm
     have hget : (mergedSlices nba s x dec σs i).get ⟨sp.grp sl, hgK_lt⟩
-        = mergedEntry (mPruneOf nba s x dec i).slice sp
+        = mergedEntry (pruneTuple nba s x dec i).slice sp
             ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩ := by
       rw [List.get_of_eq hms, List.get_eq_getElem]
       exact mergeSlice_getElem sp (j := ⟨sp.grp sl, mergeSlotOf_lt_grpMax sp sl⟩)
@@ -1027,7 +1027,7 @@ lemma exists_comp_rank_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (s : MacroState Q σ) (x : Symbol) (i : Fin σ.m) {r : ℕ}
     (hex : ∃ p : Fin (s.comps i).arity, ((s.comps i).rank p).val = r)
-    (hred : r ∉ (mPruneOf nba s x dec i).red)
+    (hred : r ∉ (pruneTuple nba s x dec i).red)
     (hk_le : r ≤ dominantRank nba s x dec)
     (hfrozen : rankShift (allRanks nba s x dec σs) r = r) :
     ∃ p : Fin (finalComp nba s x dec σs i).arity,
@@ -1047,11 +1047,11 @@ lemma exists_comp_rank_succ [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hsl_mem := not_red_mem_slice_of_rank nba σ s x dec i hreloc hred
   obtain ⟨e, he, her⟩ := List.mem_map.mp hsl_mem
   obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp he
-  let slF : Fin (mPruneOf nba s x dec i).slice.length := ⟨sl, hsl_idx⟩
-  have hm : 0 < (mPruneOf nba s x dec i).slice.length :=
+  let slF : Fin (pruneTuple nba s x dec i).slice.length := ⟨sl, hsl_idx⟩
+  have hm : 0 < (pruneTuple nba s x dec i).slice.length :=
     List.length_pos_iff_exists_mem.mpr ⟨e, he⟩
-  have hsl_r : ((mPruneOf nba s x dec i).slice.get slF).r = r := by
-    change ((mPruneOf nba s x dec i).slice[sl]'hsl_idx).r = r
+  have hsl_r : ((pruneTuple nba s x dec i).slice.get slF).r = r := by
+    change ((pruneTuple nba s x dec i).slice[sl]'hsl_idx).r = r
     rw [hsl_eq]; exact her
   exact finalComp_exists_rank_of_slice nba σ σs dec s x i hm hk_le hfrozen slF hsl_r
 
@@ -1156,24 +1156,24 @@ lemma allRanks_dense_below_of_no_events [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hvr : v < s.stepPool + σ.m := lt_trans hv (by simpa only [s] using hrB)
   obtain ⟨i, hmem⟩ := mReloc_preSlice_rank_mem nba σ σs w (n := m + 1) (by omega) (v := v)
     (by simpa only [s, x] using hvr)
-  have hvred : v ∉ (mPruneOf nba s x (ambientDec Q) i).red := by
+  have hvred : v ∉ (pruneTuple nba s x (ambientDec Q) i).red := by
     intro hred
     exact (hno v hv) (Or.inr (Set.mem_iUnion.mpr ⟨i, hred⟩))
-  have hsl : v ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
+  have hsl : v ∈ (pruneTuple nba s x (ambientDec Q) i).slice.map (·.r) :=
     not_red_mem_slice_of_rank nba σ s x (ambientDec Q) i hmem hvred
   obtain ⟨e, he, her⟩ := List.mem_map.mp hsl
   obtain ⟨sl, hsl_slice, hsl_e⟩ := List.mem_iff_getElem.mp he
-  let slF : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length := ⟨sl, hsl_slice⟩
-  have hsl_r : ((mPruneOf nba s x (ambientDec Q) i).slice[sl]'hsl_slice).r = v := by
+  let slF : Fin (pruneTuple nba s x (ambientDec Q) i).slice.length := ⟨sl, hsl_slice⟩
+  have hsl_r : ((pruneTuple nba s x (ambientDec Q) i).slice[sl]'hsl_slice).r = v := by
     rw [hsl_e]; exact her
-  have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+  have hpos : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length :=
     List.length_pos_iff_exists_mem.mpr ⟨_, he⟩
-  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+  let σg := σs.choose (pruneTuple nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
       Q))
     (mGreen nba s x (ambientDec Q)) hpos
   have hvk : v < dominantRank nba s x (ambientDec Q) := lt_of_lt_of_le hv (by simpa only [s, x]
       using hk_le)
-  have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
+  have hmerged : (mergedEntry (pruneTuple nba s x (ambientDec Q) i).slice σg
       ⟨σg.grp slF, Nat.lt_succ_of_le (σg.grp_le_grpMax slF)⟩).r = v :=
     mergedEntry_rank_of_lt_k (sl := slF) σg hsl_r hvk
   have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hpos

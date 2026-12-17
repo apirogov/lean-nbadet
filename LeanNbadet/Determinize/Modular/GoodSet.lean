@@ -178,21 +178,21 @@ lemma mGoodLeft_mem_bounds [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSe
     base `prune_step_pos_eq_of_rank_eq` prerequisite, on the modular side. -/
 lemma mPrunedSlice_rank_inj [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
-    (i : Fin σ.m) {a b : Fin (mPruneOf nba s x dec i).slice.length}
-    (h : ((mPruneOf nba s x dec i).slice.get a).r
-      = ((mPruneOf nba s x dec i).slice.get b).r) : a = b := by
+    (i : Fin σ.m) {a b : Fin (pruneTuple nba s x dec i).slice.length}
+    (h : ((pruneTuple nba s x dec i).slice.get a).r
+      = ((pruneTuple nba s x dec i).slice.get b).r) : a = b := by
   classical
-  have hnod : ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).Nodup := by
-    simpa only [mPruneOf, MComponent.mPrune] using
+  have hnod : ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).Nodup := by
+    simpa only [pruneTuple, MComponent.mPrune] using
       prune_ranks_nodup ((mReloc nba s x).comps i).toPreSlice
         (toPreSlice_ranks_nodup ((mReloc nba s x).comps i)) (dec := dec)
-  have ha : a.val < ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
+  have ha : a.val < ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
     rw [List.length_map]; exact a.isLt
-  have hb : b.val < ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
+  have hb : b.val < ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r)).length := by
     rw [List.length_map]; exact b.isLt
   by_contra hab
-  have h' : ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[a.val]'ha
-      = ((mPruneOf nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[b.val]'hb := by
+  have h' : ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[a.val]'ha
+      = ((pruneTuple nba s x dec i).slice.map (fun e : PreEntry Q => e.r))[b.val]'hb := by
     rw [List.getElem_map, List.getElem_map]
     rw [List.get_eq_getElem, List.get_eq_getElem] at h
     exact h
@@ -309,7 +309,7 @@ lemma mStep_rightChild_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   simp
 
 /-- **A rank below the merge threshold survives the merge with the same rank.**
-    (`MergeSpec`-level, small terms: avoids the `mState`/`mPruneOf` blow-up.) -/
+    (`MergeSpec`-level, small terms: avoids the `mState`/`pruneTuple` blow-up.) -/
 lemma mergedEntry_rank_of_lt_k {Q : Type*} {ps : PreSlice Q} {k : ℕ}
     (σ : MergeSpec ps k) {v : ℕ} {sl : Fin ps.length}
     (hsl : (ps[sl]'sl.isLt).r = v) (hvk : v < k) :

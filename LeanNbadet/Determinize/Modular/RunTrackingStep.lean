@@ -58,7 +58,7 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   have hk_le' : k ≤ dominantRank nba s x (ambientDec Q) := hk_le
   have hno' : ∀ v < k, v ∉ mEvents nba s x (ambientDec Q) := hno
   have hqprt : q ∈ σ.prt i := finalComp_sets_subset_prt nba σ σs s x (ambientDec Q) i j' hqj'
-  have hk_dom : k ≤ (mPruneOf nba s x (ambientDec Q) i).domRank :=
+  have hk_dom : k ≤ (pruneTuple nba s x (ambientDec Q) i).domRank :=
     Completeness.le_domRank_of_not_active_below _
       (fun v hv hmem => hno' v hv (by
         rw [mEvents, Set.mem_union]
@@ -90,7 +90,7 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
   obtain ⟨e', he'_mem, he'_s, he'_le⟩ :=
     nonempty_entry_survives_prune_rank_le ((mReloc nba s x).comps i).toPreSlice e he_mem
       ⟨q, hq_e⟩ (dec := ambientDec Q)
-  have he'_mem' : e' ∈ (mPruneOf nba s x (ambientDec Q) i).slice := he'_mem
+  have he'_mem' : e' ∈ (pruneTuple nba s x (ambientDec Q) i).slice := he'_mem
   have he'_r : e'.r = k := by
     by_cases h : e'.r = k
     · exact h
@@ -103,24 +103,24 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
       have hk_e : k ≤ e'.r := le_trans hk_dom hfloor
       rw [he_r] at he'_le
       omega
-  have hk_slice : k ∈ (mPruneOf nba s x (ambientDec Q) i).slice.map (·.r) :=
+  have hk_slice : k ∈ (pruneTuple nba s x (ambientDec Q) i).slice.map (·.r) :=
     List.mem_map.mpr ⟨e', he'_mem', he'_r⟩
   let sl := mSlot nba σ σs (ambientDec Q) w n i k hk_slice
-  have hsl_r : ((mPruneOf nba s x (ambientDec Q) i).slice.get sl).r = k :=
+  have hsl_r : ((pruneTuple nba s x (ambientDec Q) i).slice.get sl).r = k :=
     mSlot_spec nba σ σs (ambientDec Q) w n i k hk_slice
-  have hpos : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+  have hpos : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length :=
     List.length_pos_iff_exists_mem.mpr ⟨e', he'_mem'⟩
   obtain ⟨idx, hidx, hidx_eq⟩ := List.mem_iff_getElem.mp he'_mem'
-  have hidx' : (⟨idx, hidx⟩ : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length) = sl := by
+  have hidx' : (⟨idx, hidx⟩ : Fin (pruneTuple nba s x (ambientDec Q) i).slice.length) = sl := by
     apply mPrunedSlice_rank_inj nba σ s x (ambientDec Q) i
-    rw [hsl_r, show ((mPruneOf nba s x (ambientDec Q) i).slice.get ⟨idx, hidx⟩).r = k from by
+    rw [hsl_r, show ((pruneTuple nba s x (ambientDec Q) i).slice.get ⟨idx, hidx⟩).r = k from by
       rw [List.get_eq_getElem, hidx_eq, he'_r]]
-  have hq_sl : q ∈ ((mPruneOf nba s x (ambientDec Q) i).slice.get sl).s := by
-    have hge : (mPruneOf nba s x (ambientDec Q) i).slice.get sl = e' := by
+  have hq_sl : q ∈ ((pruneTuple nba s x (ambientDec Q) i).slice.get sl).s := by
+    have hge : (pruneTuple nba s x (ambientDec Q) i).slice.get sl = e' := by
       rw [← hidx']
       rw [List.get_eq_getElem, hidx_eq]
     rw [hge]; exact he'_s.symm ▸ hq_e
-  let σg := σs.choose (mPruneOf nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
+  let σg := σs.choose (pruneTuple nba s x (ambientDec Q) i).slice (dominantRank nba s x (ambientDec
       Q))
     (mGreen nba s x (ambientDec Q)) hpos
   have hms := mergedSlices_pos nba s x (ambientDec Q) σs i hpos
@@ -128,17 +128,17 @@ lemma finalComp_rank_eq_k_of_rightChild [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hms, mergeSlice_length]; exact Nat.lt_succ_of_le (σg.grp_le_grpMax sl)
   let jj : Fin (mergedSlices nba s x (ambientDec Q) σs i).length := ⟨σg.grp sl, hjltM⟩
   have hgs : σg.grp sl < σg.grpMax + 1 := Nat.lt_succ_of_le (σg.grp_le_grpMax sl)
-  have hmerged : (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
+  have hmerged : (mergedEntry (pruneTuple nba s x (ambientDec Q) i).slice σg
       ⟨σg.grp sl, hgs⟩).r = k :=
     mergedEntry_rank_eq_of_member σg hk_le' sl
       (by have h := hsl_r; rw [List.get_eq_getElem] at h; exact h)
-  have hq_merged : q ∈ (mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg
+  have hq_merged : q ∈ (mergedEntry (pruneTuple nba s x (ambientDec Q) i).slice σg
       ⟨σg.grp sl, hgs⟩).s :=
     (mem_mergedEntry_s σg ⟨σg.grp sl, hgs⟩ q).mpr ⟨sl, rfl, hq_sl⟩
-  have hjMS : (jj : ℕ) < (mergeSlice (mPruneOf nba s x (ambientDec Q) i).slice σg).length := by
+  have hjMS : (jj : ℕ) < (mergeSlice (pruneTuple nba s x (ambientDec Q) i).slice σg).length := by
     rw [mergeSlice_length]; exact hgs
   have hget' : (mergedSlices nba s x (ambientDec Q) σs i).get jj
-      = mergedEntry (mPruneOf nba s x (ambientDec Q) i).slice σg ⟨jj.val, hgs⟩ := by
+      = mergedEntry (pruneTuple nba s x (ambientDec Q) i).slice σg ⟨jj.val, hgs⟩ := by
     rw [List.get_of_eq hms, List.get_eq_getElem]
     exact mergeSlice_getElem σg (j := ⟨jj.val, hgs⟩) hjMS
   have hq_fc : q ∈ (finalComp nba s x (ambientDec Q) σs i).sets jj := by
@@ -175,13 +175,13 @@ lemma dominantRank_runTrackingStep_of_rightChild [Fintype Q] (nba : NA.Buchi Q S
     (j' : Fin (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).arity)
     (hqj' : q ∈ (finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).sets j') :
     ((finalComp nba (mState nba σ σs w n) (w n) (ambientDec Q) σs i).rank j').val = k
-    ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green := by
+    ∧ k ∉ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green := by
   have hqprt : q ∈ σ.prt i :=
     finalComp_sets_subset_prt nba σ σs (mState nba σ σs w n) (w n) (ambientDec Q) i j' hqj'
   refine ⟨finalComp_rank_eq_k_of_rightChild nba σ σs w n hn hk_le hfrozen hk_pool hno i j hj
     q hqr j' hqj', ?_⟩
   rw [← hj]
-  exact mPruneOf_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
+  exact pruneTuple_not_green_of_rightChild_nonempty nba σ (mState nba σ σs w n) (w n)
     (ambientDec Q) i j hqr hqprt
 
 /-- **Nat-indexed `not_badFrom`:** a rank-`k` node starts no Nat-indexed
@@ -197,7 +197,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
       ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
       ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k)
     (hgreen : ∃ᶠ n in atTop,
-      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
+      k ∈ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
     (j0 : ℕ) (hj0 : j0 < ((mState nba σ σs w t0).comps i).arity)
     (hj0rank : (((mState nba σ σs w t0).comps i).rank ⟨j0, hj0⟩).val = k) :
     ¬ mBadFromSameN nba σ σs (ambientDec Q) w t0 i j0 := by
@@ -224,7 +224,7 @@ lemma not_mBadFromSameN_of_rank_eq_k [Fintype Q] (nba : NA.Buchi Q Symbol)
       exact (dominantRank_runTrackingStep_of_rightChild nba σ σs w (t0 + s) (by omega)
         hreg1 hfrozen hreg2 hreg3 i (⟨j s, hj s⟩) ih q hqr
         (⟨j (s + 1), hj (s + 1)⟩) hqfc).1
-  have hng : ∀ s, k ∉ (mPruneOf nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
+  have hng : ∀ s, k ∉ (pruneTuple nba (mState nba σ σs w (t0 + s)) (w (t0 + s))
       (ambientDec Q) i).green := by
     intro s
     obtain ⟨q, hqred, hqfc, hqna⟩ :=

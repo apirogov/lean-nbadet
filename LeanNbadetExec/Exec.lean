@@ -662,8 +662,8 @@ lemma pruneCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (hδ : ∀ (q : Q) (x : Symbol) (q' : Q), q' ∈ δ q x ↔ nba.Tr q x q')
     (F : Finset Q) (hF : ↑F = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (x : Symbol) :
-    toPruneResult (sE.pruneCompE δ F i x) = MacroState.mPruneOf nba s x dec i := by
-  unfold MacroStateE.pruneCompE MacroState.mPruneOf MComponent.mPrune
+    toPruneResult (sE.pruneCompE δ F i x) = MacroState.pruneTuple nba s x dec i := by
+  unfold MacroStateE.pruneCompE MacroState.pruneTuple MComponent.mPrune
   rw [prune_bridge (dec := dec), relocCompE_bridge h δ hδ F hF i x]
   rfl
 
@@ -724,7 +724,7 @@ lemma greenCompE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (F : Finset Q) (hF : ↑F = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (x : Symbol) :
     {n : ℕ | n ∈ (sE.pruneCompE δ F i x).green} =
-      (MacroState.mPruneOf nba s x dec i).green := by
+      (MacroState.pruneTuple nba s x dec i).green := by
   have := congrArg PruneResult.green (pruneCompE_bridge h δ hδ F hF dec i x)
   simpa [toPruneResult] using this
 
@@ -736,7 +736,7 @@ lemma redCompE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (F : Finset Q) (hF : ↑F = nba.accept)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (i : Fin σ.m) (x : Symbol) :
     {n : ℕ | n ∈ (sE.pruneCompE δ F i x).red} =
-      (MacroState.mPruneOf nba s x dec i).red := by
+      (MacroState.pruneTuple nba s x dec i).red := by
   have := congrArg PruneResult.red (pruneCompE_bridge h δ hδ F hF dec i x)
   simpa [toPruneResult] using this
 
@@ -758,7 +758,7 @@ lemma greenE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     exact (greenCompE_eq h δ hδ F hF dec i x) ▸ hr'
   · rintro ⟨i, hr⟩
     refine ⟨_, ⟨i, rfl⟩, ?_⟩
-    have hr' : r ∈ (MacroState.mPruneOf nba s x dec i).green := hr
+    have hr' : r ∈ (MacroState.pruneTuple nba s x dec i).green := hr
     have := (greenCompE_eq h δ hδ F hF dec i x).symm ▸ hr'
     simpa using this
 
@@ -780,7 +780,7 @@ lemma redE_eq [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     exact (redCompE_eq h δ hδ F hF dec i x) ▸ hr'
   · rintro ⟨i, hr⟩
     refine ⟨_, ⟨i, rfl⟩, ?_⟩
-    have hr' : r ∈ (MacroState.mPruneOf nba s x dec i).red := hr
+    have hr' : r ∈ (MacroState.pruneTuple nba s x dec i).red := hr
     have := (redCompE_eq h δ hδ F hF dec i x).symm ▸ hr'
     simpa using this
 
@@ -840,11 +840,11 @@ lemma mergedCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (sE.mergedCompE δ F σs i x).map toPre =
       MacroState.mergedSlices nba s x dec σsAbs i := by
   have hslice : (sE.pruneCompE δ F i x).slice.map toPre =
-      (MacroState.mPruneOf nba s x dec i).slice := by
+      (MacroState.pruneTuple nba s x dec i).slice := by
     have := congrArg PruneResult.slice (pruneCompE_bridge h δ hδ F hF dec i x)
     simpa [toPruneResult] using this
   have hlen : (sE.pruneCompE δ F i x).slice.length =
-      (MacroState.mPruneOf nba s x dec i).slice.length := by
+      (MacroState.pruneTuple nba s x dec i).slice.length := by
     simpa only [List.length_map] using congrArg List.length hslice
   have hk : MacroState.dominantRank nba s x dec = sE.dominantRankE δ F x := (dominantRankE_eq h δ hδ
       F hF dec x).symm
@@ -852,11 +852,11 @@ lemma mergedCompE_bridge [DecidableEq Q] [Fintype Q] {σ : SetupE Q}
     (greenE_eq h δ hδ F hF dec x).symm
   unfold MacroStateE.mergedCompE mergeSliceGEOpt MacroState.mergedSlices
   by_cases hE : 0 < (sE.pruneCompE δ F i x).slice.length
-  · have hA : 0 < (MacroState.mPruneOf nba s x dec i).slice.length := by omega
+  · have hA : 0 < (MacroState.pruneTuple nba s x dec i).slice.length := by omega
     rw [dite_eq_left hE, dite_eq_left hA]
     rw [mergeSlice_bridge_gen]
     exact (hσ.compat _ _ _ hE _ _ _ hA hslice.symm hk hG).symm
-  · have hA : ¬ 0 < (MacroState.mPruneOf nba s x dec i).slice.length := by omega
+  · have hA : ¬ 0 < (MacroState.pruneTuple nba s x dec i).slice.length := by omega
     rw [dite_eq_right hE, dite_eq_right hA]
     rfl
 

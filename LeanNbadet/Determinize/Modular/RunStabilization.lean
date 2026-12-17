@@ -60,11 +60,11 @@ theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q
     obtain ⟨e, he_mem, he_r, -⟩ :=
       exists_slice_entry_of_green nba s x (ambientDec Q) i (by simpa only [s, x] using hn0_green)
     obtain ⟨sl, hsl_idx, hsl_eq⟩ := List.mem_iff_getElem.mp he_mem
-    let slF : Fin (mPruneOf nba s x (ambientDec Q) i).slice.length := ⟨sl, hsl_idx⟩
-    have hm : 0 < (mPruneOf nba s x (ambientDec Q) i).slice.length :=
+    let slF : Fin (pruneTuple nba s x (ambientDec Q) i).slice.length := ⟨sl, hsl_idx⟩
+    have hm : 0 < (pruneTuple nba s x (ambientDec Q) i).slice.length :=
       List.length_pos_iff_exists_mem.mpr ⟨e, he_mem⟩
-    have hsl_r : ((mPruneOf nba s x (ambientDec Q) i).slice.get slF).r = r := by
-      change ((mPruneOf nba s x (ambientDec Q) i).slice[sl]'hsl_idx).r = r
+    have hsl_r : ((pruneTuple nba s x (ambientDec Q) i).slice.get slF).r = r := by
+      change ((pruneTuple nba s x (ambientDec Q) i).slice[sl]'hsl_idx).r = r
       rw [hsl_eq]; exact he_r
     have hres := finalComp_exists_rank_of_slice nba σ σs (ambientDec Q) s x i hm
       hk_le hfrozen slF hsl_r

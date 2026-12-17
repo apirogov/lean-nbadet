@@ -32,7 +32,7 @@ def mRunStabilizationStep [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSet
   k ≤ dominantRank nba (mState nba σ σs w n) (w n) (ambientDec Q)
   ∧ k ≤ (mState nba σ σs w n).poolSize
   ∧ (∀ v < k, v ∉ mEvents nba (mState nba σ σs w n) (w n) (ambientDec Q))
-  ∧ k ∉ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red
+  ∧ k ∉ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).red
   ∧ rankShift (allRanks nba (mState nba σ σs w n) (w n) (ambientDec Q) σs) k = k
   ∧ (∃ p : Fin ((mState nba σ σs w n).comps i).arity,
       (((mState nba σ σs w n).comps i).rank p).val = k)
@@ -44,6 +44,6 @@ def mRunStabilization [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k t0 : ℕ) (i : Fin σ.m) : Prop :=
   (∀ n ≥ t0, mRunStabilizationStep nba σ σs w k n i)
   ∧ (∃ᶠ n in atTop,
-      k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
+      k ∈ (pruneTuple nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
 
 end LeanNbadet.Determinize

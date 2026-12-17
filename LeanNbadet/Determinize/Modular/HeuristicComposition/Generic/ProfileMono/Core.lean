@@ -498,7 +498,7 @@ noncomputable def heuristicMergedRightChildFinalCompSlot [Fintype Q] (nba : NA.B
       = (heuristicMergedRightChildSlot nba s x dec σs i hstd p hne).val := rfl
 
 /-- The surviving weakened right child has a prune entry with its exact source rank. -/
-lemma heuristicPruneOfRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPruneCompRcSurvivorRank [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (s : RawState Q (extSetup nba)) (x : Symbol) (i : Fin (extSetup nba).m)
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -592,7 +592,7 @@ lemma heuristicMergedRightChildSlot_mergedEntry_rank [Fintype Q] (nba : NA.Buchi
   set hsp := heuristicRightChildSurvivorPos nba s x i dec hstd p hne with hhsp
   have hme := heuristicMergedRightChildSlot_mergedEntry nba s x dec σs i hstd hk p hne hjk
   obtain ⟨e', he'mem, he's, he'r⟩ :=
-    heuristicPruneOfRcSurvivorRank nba s x i dec hstd k kdom p hjk hne
+    heuristicPruneCompRcSurvivorRank nba s x i dec hstd k kdom p hjk hne
   have ha_set : ((s.pruneCompFam (heuristicFamily nba) nba x dec i).slice[hsp.choose]'
       hsp.choose_spec.choose).s
       = (MComponent.rightChild nba (s.comps i) p x
