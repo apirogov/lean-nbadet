@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ModularCorrectness
 public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Determinize.Modular.SccSetup
 
@@ -19,7 +19,7 @@ SCC-preserving theorem `modular_language_of_nonempty_total`, its canonical
 `mDPA_single_language`.
 
 `modular_language_of_nonempty_total` and `modular_language_scc` are proved
-directly in `Modular/PoolFrom.lean` from the thesis profile/rank-stabilization
+directly in `Modular/ModularCorrectness.lean` from the thesis profile/rank-stabilization
 analysis, never-red finiteness, and the checkpoint-König completeness transfer.
 The single-tuple gate `mDPA_single_language` is the one-tuple instance of the
 same direct theorem.

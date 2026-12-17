@@ -25,5 +25,5 @@ Public aggregator for the shared modular correctness layer, split by ownership:
   the executable base construction.
 
 The general modular language theorem and its direct analysis live in
-`Modular/DirectProof.lean` and `Modular/PoolFrom.lean`.
+`Modular/DirectProof.lean` and `Modular/ModularCorrectness.lean`.
 -/

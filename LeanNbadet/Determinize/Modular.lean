@@ -75,7 +75,7 @@ public import LeanNbadet.Determinize.Modular.ModularLanguage
 public import LeanNbadet.Determinize.Modular.Plugin
 public import LeanNbadet.Determinize.Modular.PluginCore
 public import LeanNbadet.Determinize.Modular.PluginFamily
-public import LeanNbadet.Determinize.Modular.PoolFrom
+public import LeanNbadet.Determinize.Modular.ModularCorrectness
 public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc

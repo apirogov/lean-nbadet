@@ -10,14 +10,15 @@ public import LeanNbadet.Determinize.Modular.EventFrom
 public import Cslib.Foundations.Semantics.LTS.Total
 
 /-!
-# Eventual pool domination from the stabilized run profile
+# Modular correctness from the stabilized run profile
 
 This file derives the thesis Step-3 fact that the rank pool along the terminal
 tuple of an accepting run is eventually at least the minimal infinitely-often
 dominating rank `k` (`det:1441–1536`).  The pool comparison is an internal
-proof device: the final capstone `modular_language_of_nonempty_total` has no
-pool hypothesis and discharges `accepts_mDPA_of_pool`'s `hpool` from the
-stabilized global profile.
+proof device: the final language capstones `modular_language_of_nonempty_total`
+and `modular_language_scc` have no pool hypothesis and discharge
+`accepts_mDPA_of_pool`'s `hpool` from the stabilized global profile and the
+checkpoint-König completeness transfer.
 
 The argument has three layers, all at the arbitrary-start scale of
 `Language.mRun`:

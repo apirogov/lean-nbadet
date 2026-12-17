@@ -59,7 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 3 | `PoolFrom` | `ModularCorrectness` | 4 references in 3 files; **S** |
 | 3 | `EngineFrom` | `RunAnalysisConstruction` | 10 references in 6 files; **S** |
 | 3 | `EventFrom` | `EventAnalysis` | 2 references in 2 files; **S** |
 | 3 | `TailTransfer` | `RunTransfer` | 2 references in 2 files; **S** |

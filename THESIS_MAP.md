@@ -23,7 +23,7 @@ root.
    `Correctness/Completeness/Main`.
 3. **Modular construction:** `Modular/Setup`, `Modular/State`,
    `Modular/Relocate`, `Modular/Transition`, `Modular/Dpa`, `Modular/Scc`, and
-   the direct proof chain ending in `Modular/PoolFrom`.
+   the direct proof chain ending in `Modular/ModularCorrectness`.
 4. **Heuristics:** `Modular/DeterministicSCC`, `Modular/Plugin`,
    `Modular/Admissibility`, `Modular/AdmissibleLanguage`, and
    `Modular/HeuristicComposition/Generic`.
@@ -137,9 +137,9 @@ merge strategy (`opt:273–276`).
 | Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
 | Direct proof analysis and stabilization | `DirectProof/*`, `ProfileConstruction`, `ProfileMonoKNeverRed`, `EngineFrom` |
 | Language/event transfer | `Language`, `EventFrom`, `RunStabilization`, `Transfer`, `TailTransfer` |
-| Capstones | `PoolFrom`, `ModularLanguage`, `SingleBridge` |
+| Capstones | `ModularCorrectness`, `ModularLanguage`, `SingleBridge` |
 
-`PoolFrom.lean` contains `modular_language_of_nonempty_total` and
+`ModularCorrectness.lean` contains `modular_language_of_nonempty_total` and
 `modular_language_scc`.  `Modular/ModularLanguage.lean` exposes the one-tuple
 regression `mDPA_single_language`.  The executable modular theorem is a refinement of this
 result, not another language proof.
@@ -311,7 +311,7 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `determinizeE_language` | same | Identity-strategy specialization |
 | `exists_finite_dpa_all` | same | Equivalent finite DPA for every NBA |
 | `exists_finite_dpa_card` | same | Explicit `(|Q|²+1)^{|Q|}` bound |
-| `modular_language_of_nonempty_total` | `Modular/PoolFrom.lean` | Modular correctness for every SCC-preserving setup |
+| `modular_language_of_nonempty_total` | `Modular/ModularCorrectness.lean` | Modular correctness for every SCC-preserving setup |
 | `modular_language_scc` | same | Canonical `sccSetup` specialization |
 | `mDPA_single_language` | `Modular/ModularLanguage.lean` | One-tuple modular regression |
 | `heuristicDPAFam_language_of_admissible` | `Modular/AdmissibleLanguage.lean` | Language correctness for any admissible heuristic family |
@@ -459,7 +459,7 @@ line in `preliminaries.tex`.
 |---|---|---|
 | Shared kernel | `Automata/*`, `Prelim/Konig.lean`, `Data*`, `Pipeline`, `MergeTheory`, `Normalize*`, `Prune*`, `MergeTransport`, `ComponentOf`, `RankShift`, `StateCount` | automata, König lemma, ranked slices, pipeline, transport, finite counting |
 | Base specialization | `Correctness/*`, `Exec/*`, `Modular/SingleBridge` | base correspondence, language packaging, finite-DPA results |
-| Abstract modular | `Modular/Setup` through `PoolFrom`, excluding the heuristic subtrees | modular states, relocation, direct correctness |
+| Abstract modular | `Modular/Setup` through `ModularCorrectness`, excluding the heuristic subtrees | modular states, relocation, direct correctness |
 | Plugin and heuristic layer | `Modular/Plugin*`, `Modular/RuleDefs`, `Modular/Admissibility`, `Modular/AdmissibleLanguage`, `Modular/Deterministic*`, `Modular/BreakpointCorrectness*`, `Modular/HeuristicComposition/*` | rules, stores, admissibility, heuristic analysis |
 | Executable companion | `LeanNbadetExec/*` | executable modular/family mirrors and canonical consumer theorems |
 | Concrete driver | `LeanNbadetExec/Concrete/*` | computable input, construction, exploration, certified finite output |
