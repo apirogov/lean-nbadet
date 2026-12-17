@@ -105,9 +105,7 @@ not permission to add similar exceptions to the shipped libraries.
   correctness uses refinement and priority-sequence correspondence.
 - The deterministic-SCC and accepting-breakpoint rules have different
   correctness obligations.  Do not force them into a single proof interface.
-- Use the ranked `sccSetup`/`extSetup`.  The literal unranked rejecting buffer
-  is unsound in this model; `LeanNbadetTests/ZeroRedBufferRegression.lean`
-  contains the counterexample.  Do not substitute it for the ranked setup.
+- Use the ranked `sccSetup` and `extSetup` as the canonical SCC setups.
 - A semantic change needs an appropriate proof obligation and regression check.
   Preserve the public capstones indexed in `THESIS_MAP.md` unless a deliberate
   API migration is explicitly requested.

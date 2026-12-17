@@ -214,11 +214,10 @@ The main capstones are:
 - `heuristicDPAFam_language` for the canonical family;
 - `heuristicDPAFam_language_total_any` after `totalizeStart`.
 
-The literal unranked rejecting buffer discussed at `opt:431–446` is not the
-canonical Lean construction.  `LeanNbadetExec/ZeroRedBuffer.lean` provides the
-rank-`0` red analysis, and `LeanNbadetTests/ZeroRedBufferRegression.lean`
-machine-checks the counterexample in the 0-based model; `sccSetup` and
-`extSetup` are ranked.
+The canonical setups are `sccSetup` and `extSetup`, which keep responsibilities
+in ranked tuples.  This is a representation choice, not a second construction:
+`sccSetup` uses one ranked tuple per SCC, while `extSetup` places rejecting SCCs
+in a final ranked tuple.
 
 ## 4. Executable construction and refinement
 
@@ -392,14 +391,11 @@ line in `preliminaries.tex`.
   The sharper bound would require the ranked-slices/ranked-Safra-trees bijection
   and Schewe's counting argument (`det:1308–1313`).
 
-- **Ranked rejecting buffer.**  The literal unranked buffer of `opt:431–446` is
-  unsound in the 0-based model: rank-`0` green/red alternation can manufacture
-  acceptance.  `LeanNbadetTests/ZeroRedBufferRegression.lean` contains the
-  three-state counterexample regression, while the reusable rank-`0` red
-  analysis stays in `LeanNbadetExec/ZeroRedBuffer.lean`.  `extSetup` instead
-  assigns all rejecting SCCs to one final ranked tuple.  The direct modular
-  construction treats it as a ranked buffer; the heuristic family uses the
-  standard rule there and the background store for breakpoint relocation.
+- **Ranked rejecting buffer.**  The thesis discusses an unranked buffer at
+  `opt:431–446`.  The canonical Lean setup uses ranked tuples instead:
+  `extSetup` assigns all rejecting SCCs to one final ranked tuple.  The direct
+  modular construction treats it as a ranked buffer; the heuristic family uses
+  the standard rule there and the background store for breakpoint relocation.
   `sccSetup` is the one-ranked-tuple-per-SCC variant referenced by
   `modular_language_scc`.
 
@@ -465,4 +461,4 @@ line in `preliminaries.tex`.
 | Plugin and heuristic layer | `Modular/Plugin*`, `Modular/RuleDefs`, `Modular/Admissibility`, `Modular/AdmissibleLanguage`, `Modular/Deterministic*`, `Modular/BreakpointCorrectness*`, `Modular/HeuristicComposition/*` | rules, stores, admissibility, heuristic analysis |
 | Executable companion | `LeanNbadetExec/*` | executable modular/family mirrors and canonical consumer theorems |
 | Concrete driver | `LeanNbadetExec/Concrete/*` | computable input, construction, exploration, certified finite output |
-| Regressions and demos | `LeanNbadetTests/*` | worked examples, fixture checks, API/strategy regressions, canonical dispatch and materialization regressions, unranked-buffer counterexample |
+| Regressions and demos | `LeanNbadetTests/*` | worked examples, fixture checks, API/strategy regressions, and canonical dispatch and materialization regressions |

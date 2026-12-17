@@ -14,4 +14,3 @@ public import LeanNbadetExec.ExecutableFamily.Correspondence
 public import LeanNbadetExec.HeuristicComposition.Executable
 public import LeanNbadetExec.NbaToDpa
 public import LeanNbadetExec.Rule
-public import LeanNbadetExec.ZeroRedBuffer

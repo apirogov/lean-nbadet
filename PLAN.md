@@ -113,10 +113,7 @@ Execution rules for this backlog:
 
 ### Construction variants
 
-- Use the ranked `sccSetup` and `extSetup`.  The literal unranked rejecting
-  buffer is unsound in this model, as checked by
-  `LeanNbadetTests/ZeroRedBufferRegression.lean`; do not substitute it for the
-  ranked setup.
+- Use the ranked `sccSetup` and `extSetup` as the canonical SCC setups.
 - New component rules should use the obligations-based admissibility interface
   rather than changing the language theorem for each rule.
 - Preserve the three merge strategies behind `MergeStrategy`/`EMergeStrategy`;
