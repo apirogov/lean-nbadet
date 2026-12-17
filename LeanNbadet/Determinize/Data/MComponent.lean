@@ -155,7 +155,7 @@ def stepSet (nba : NA.Buchi Q Symbol) (c : MComponent Q poolSize) (x : Symbol)
   simp only [stepSet, ite_eq_right hj]
 
 /-- The rank of flat position `j` after `step`: fresh `poolSize + off + i` for
-    a left child, inherited rank for a right child (det:392–396, D6). -/
+    a left child, inherited rank for a right child (det:392–396). -/
 def stepRank (c : MComponent Q poolSize) (off poolSize' : ℕ)
     (h : poolSize + off + c.arity ≤ poolSize') (j : Fin (c.arity * 2)) :
     Fin poolSize' :=

@@ -70,7 +70,7 @@ The required result is:
 `scripts/install-hooks.sh` installs the tracked pre-commit hook for Lean changes.
 Do not disable linters, add `allowNonModules`, or add `@[nolint]`/local options
 without a documented reason in the commit message and, when it is a standing
-exception, `THESIS_MAP.md` §6.3.
+exception, `THESIS_MAP.md` §6.2.
 
 ## Lean style
 
@@ -119,8 +119,7 @@ For a dependency update:
    dependencies and prebuilt mathlib artifacts.
 4. Run the full quality gate and resolve every warning before adopting the
    update.
-5. Update the dependency summary in `README.md` and the D0 entry in
-   `THESIS_MAP.md`.
+5. Update the dependency summary in `README.md`.
 
 Do not delete `.lake` to make an update work.
 
@@ -131,8 +130,8 @@ Keep each document focused on its purpose:
 - `README.md`: current capabilities, interface selection, a small usage example,
   build/test instructions, and current dependency summary.
 - `THESIS_MAP.md`: the current thesis-to-module/theorem correspondence and the
-  register of design decisions/deviations.  Do not narrate retired proofs,
-  migrations, or how the architecture evolved.
+  register of deviations and implementation choices.  Do not narrate retired
+  proofs, migrations, or how the architecture evolved.
 - `PLAN.md`: remaining work and standing constraints on future changes.  Remove
   completed work packages instead of accumulating implementation history.
 - `AGENTS.md`: contributor workflow, quality gates, architecture guardrails,

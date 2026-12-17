@@ -184,7 +184,7 @@ Dependency update and cache discipline is documented in
 ## Documentation guide
 
 - [`THESIS_MAP.md`](./THESIS_MAP.md): thesis concepts, current modules,
-  capstone theorems, and the register of formalization decisions and deviations.
+  capstone theorems, and the register of deviations and implementation choices.
 - [`PLAN.md`](./PLAN.md): remaining work and design constraints for future
   changes.
 - [`AGENTS.md`](./AGENTS.md): build, proof, quality, dependency, and

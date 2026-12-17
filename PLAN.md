@@ -100,7 +100,7 @@ Each item should be a separate work package with its own regression capstones.
   correspondence, while abstract heuristic soundness lives in
   `HeuristicComposition/Generic`.
 - Keep local lint and classical-decidability exceptions documented in
-  `THESIS_MAP.md` §6.3.
+  `THESIS_MAP.md` §6.2.
 
 ## Current non-goals
 

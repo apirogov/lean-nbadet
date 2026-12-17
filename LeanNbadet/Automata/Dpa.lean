@@ -15,16 +15,16 @@ public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
 # Deterministic parity automaton (DPA) — the construction's output model
 
 First real module of `LeanNbadet`.
-Defines the **transition-based** deterministic parity automaton (decision D1)
-with the **min-even** convention (D2), on top of Cslib's `DA`, and states the
+Defines the **transition-based** deterministic parity automaton with the
+**min-even** acceptance convention, on top of Cslib's `DA`, and states the
 calibration theorem "every deterministic Büchi automaton is a DPA".
 
-The priority is **transition-based** (D1): the determinization chapter emits
+The priority is **transition-based**: the determinization chapter emits
 exactly one priority per macro-state/letter pair (det:445–448), whereas the
 preliminaries colour *states* (prelim:467–470).  Repainting a state would
 require choosing among incoming transitions, so the edge-based model is the
-construction's natural output; acceptance (min-even, D2) is unchanged.  The
-design decisions D0–D12 and the deviation register are in `THESIS_MAP.md` §6.
+construction's natural output; min-even acceptance is unchanged.  The
+representation choices and deviations are recorded in `THESIS_MAP.md` §6.
 
 Style and notation follow Cslib (`Cslib.Computability.Automata`).
 -/
@@ -40,7 +40,7 @@ variable {State Symbol : Type*}
 /-- A deterministic parity automaton: a Cslib `DA` (a total deterministic
     transition function `tr` + a start state) plus a **priority on each
     transition**. A transition is identified by `(q, x)` because `DA` is
-    deterministic. Convention (D2, min-even): a run accepts iff the *minimum*
+    deterministic. Convention (min-even): a run accepts iff the *minimum*
     priority occurring infinitely often is **even**. Priorities are in `ℕ`;
     no boundedness is assumed (see the acceptance clause below). -/
 structure DPA (State Symbol : Type*) extends DA State Symbol where
@@ -79,8 +79,9 @@ namespace Calibration
 open DA
 
 -- For this warm-up we reason classically about membership in the (arbitrary)
--- accepting `Set State`. The real Phase-3 construction is computable because
--- it builds the priority from finite macro-state data directly (D8).
+-- accepting `Set State`. The real Phase-3 construction builds the priority from
+-- finite macro-state data directly; its executable `Finset` mirror lives in
+-- `Determinize/Exec/` and `LeanNbadetExec/`.
 section
 attribute [local instance] Classical.propDecidable
 

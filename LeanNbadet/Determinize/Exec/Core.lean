@@ -106,7 +106,7 @@ def rightChildE [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     (i : Fin c.arity) (x : Symbol) : Finset Q :=
   reducedSuccE δ c i x \ F
 
-/-- `stepE`: mirror of `step` (D6 fresh ranks `poolSize + n`). -/
+/-- `stepE`: mirror of `step` with fresh ranks `poolSize + n`. -/
 def stepE [DecidableEq Q] (δ : Q → Symbol → Finset Q)
     (F : Finset Q) {poolSize : ℕ} (c : EComponent Q poolSize)
     (x : Symbol) : ESlice Q :=
@@ -218,7 +218,7 @@ def exF : Finset (Fin 6) := {2, 3, 5}
 
 The expected values below are read off the thesis trace
 (`concrete_example_det.tex`, reproduced in `Examples.lean`), adjusted for
-the two documented conventions: 0-based ranks (thesis minus 1) and D6
+the two documented conventions: 0-based ranks (thesis minus 1) and
 distinct fresh left-child ranks.  The ties to the thesis: the SET sequence
 is verbatim; the consolidated ranks are the thesis's minus 1; the
 normalized component (sets and dense ranks) is verbatim (dense ranks are

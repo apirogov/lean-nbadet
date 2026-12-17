@@ -2,8 +2,8 @@
 
 This guide maps the thesis construction to the **current** Lean modules and
 capstone theorems.  For usage, start with `README.md`; for remaining work, see
-`PLAN.md`.  Section 6 records the design decisions and deliberate differences
-from the thesis.
+`PLAN.md`.  Section 6 records deviations from the thesis and implementation
+choices.
 
 Thesis references use `det:NNN` for lines in `determinization.tex` and `opt:NNN`
 for lines in `optimizations.tex`.  The main determinization statement is
@@ -325,31 +325,21 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `DpaTable.materialize_language` | same | Successful materialization preserves the source-DPA language |
 | `ConstructionParams.materialize_build_language` | same | Materialized concrete output preserves the input-NBA language |
 
-## 6. Formalization decisions and deviations
+## 6. Formalization deviations and implementation choices
 
-This section is the authoritative register of standing design decisions and
-deliberate differences from the thesis.  Lean source comments refer to the short
-`D1`, `D4/D11`, `D6`, and related tags defined below.  In addition to `det:` and
-`opt:`, `prelim:NNN` refers to a line in `preliminaries.tex`.
+This section records choices that change the thesis's representation, strengthen
+or weaken a theorem hypothesis, handle a degenerate case, or package the
+construction for Lean and executable use.  It intentionally does not repeat the
+construction itself.  In addition to `det:` and `opt:`, `prelim:NNN` refers to a
+line in `preliminaries.tex`.
 
-### 6.1 Design decisions
+### 6.1 Representation and construction differences
 
-| Tag | Current decision |
-|---|---|
-| D0 | CSLib is pinned at `v4.37.0` (`563b555c8d96cd552e9943adf7bf560801c12603`) on Lean `v4.37.0`, with mathlib `v4.37.0`; `lakefile.toml` and `lake-manifest.json` are authoritative. |
-| D1 | DPA priorities are transition-based, `prio : state → letter → ℕ`, following `det:445–448`. |
-| D2 | Acceptance is min-even over unbounded `ℕ` priorities. |
-| D3 | NBA transitions use CSLib's relation-based `NA`; no completeness preprocessing is used. |
-| D4/D11 | One generalized macro-state representation covers base and modular constructions; base-only rank/root constraints are hypotheses rather than type constraints. |
-| D5 | A rank tree may be a forest; `normalize` is a tree-preserving dense rerank, not a flat sort. |
-| D6 | Left children receive pairwise-distinct fresh ranks, an equivalent formulation sanctioned at `det:1406–1416`. |
-| D7 | Identity merge is the default; Safra emulation and maximal collapse are alternative `MergeStrategy` instances. |
-| D8 | `Determinize/Exec/` and `LeanNbadetExec/` contain executable `Finset` mirrors; `LeanNbadetExec/Concrete/` adds explicit-setup computation and fueled materialization. |
-| D9 | König's lemma is proved in `Prelim/Konig.lean`. |
-| D10 | CSLib is used read-only; missing notions are defined in `LeanNbadet`. |
-| D12 | Lean-specific choices are explained in the relevant module headers. |
-
-### 6.2 Representation and construction differences
+- **Shared macro-state representation.**  One generalized component type covers
+  the base and modular constructions: ranks are injective into a shared pool,
+  while base-only bijection/root/density conditions are hypotheses rather than
+  type constraints.  Rank trees may be forests, and `normalize` is a
+  tree-preserving dense rerank rather than a flat sort.
 
 - **0-based positions, ranks, and priorities.**  Thesis rank `r` is stored as
   `r-1`.  Green rank `k` emits `2k+2` and red rank `k` emits `2k+1`, preserving
@@ -367,7 +357,7 @@ deliberate differences from the thesis.  Lean source comments refer to the short
 - **Fresh-rank allocation.**  Fresh ranks are packed densely: tuple `i`'s left
   children start at `poolSize + Σ_{j<i} arityⱼ` (`MacroState.offset`,
   `MComponent.step`).  This makes rank blocks disjoint and compact.  Pairwise
-  distinct left-child ranks (D6) also keep rank profiles defined on intermediate
+  distinct left-child ranks also keep rank profiles defined on intermediate
   pre-slices.
 
 - **Noncomputable specifications.**  `parent`, `leftBound`, `subtree`, and
@@ -429,7 +419,7 @@ deliberate differences from the thesis.  Lean source comments refer to the short
   This follows the formal definition at `det:421–422`; the dominating rank is
   unaffected.  `Examples.lean` documents the computation.
 
-### 6.3 Local presentation exceptions
+### 6.2 Local presentation exceptions
 
 The shipped libraries contain 20 file-scoped
 `attribute [local instance] Classical.propDecidable` declarations in 19 files,

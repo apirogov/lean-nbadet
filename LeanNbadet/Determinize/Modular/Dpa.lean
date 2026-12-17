@@ -15,7 +15,7 @@ public import LeanNbadet.Automata.Dpa
 # Packaging the modular construction as a DPA (opt:160–252)
 
 The macro-state transition `MacroState.mTransition` and priority
-`MacroState.mPrio` are packaged into a transition-based DPA (`D1`/`D2`, see
+`MacroState.mPrio` are packaged into a transition-based DPA (see
 `Automata/Dpa.lean`): the initial macro-state `mInit` (opt:205–207) puts the
 initial states in their responsibilities, the transition runs
 `step → relocate → prune → merge → normalize` (opt:216–251), and each

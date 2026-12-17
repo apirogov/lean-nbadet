@@ -34,8 +34,8 @@ emitted instead (see `prune` below).
 This module implements `step` and `prune` on the abstract `Set` level; `merge`
 is in `MergeTheory.lean` and `normalize` in `Normalize/Defs.lean`.  These
 definitions are specifications, not executable code.  The executable `Finset`
-mirror is `Exec/Core.lean`; design decisions and the deviation register are in
-`THESIS_MAP.md` §6.
+mirror is `Exec/Core.lean`; representation choices and deviations are recorded
+in `THESIS_MAP.md` §6.
 
 ## Plumbing guide (for thesis readers who know basic Lean)
 
@@ -51,7 +51,7 @@ mirror is `Exec/Core.lean`; design decisions and the deviation register are in
 
 **`step`** (det:389–400): For each position `i` in the component, produce two
 entries: left child (accepting reduced successors, fresh rank) and right child
-(non-accepting, inherited rank). Uses D6 (pairwise-distinct fresh ranks).
+(non-accepting, inherited rank). Uses pairwise-distinct fresh ranks.
 
 *Lean shape:* `List.range c.arity |> flatMap` — iterates positions 0..n−1,
 producing 2 entries each. O(n) entries.
@@ -361,7 +361,7 @@ def rightChild (nba : NA.Buchi Q Symbol) {poolSize : ℕ}
     - Left child (accepting reduced successors) with fresh rank `poolSize + i`.
     - Right child (non-accepting reduced successors) with inherited rank `c.rank i`.
 
-    **D6 (distinct fresh ranks):** left children get pairwise-distinct ranks
+    **Distinct fresh ranks:** left children get pairwise-distinct ranks
     (not all `n+1` as in the thesis's literal construction), because the
     parent/left-boundary operations require distinct ranks (det:1407–1416). -/
 def step (nba : NA.Buchi Q Symbol) {poolSize : ℕ}

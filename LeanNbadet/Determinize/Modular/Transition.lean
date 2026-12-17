@@ -922,7 +922,7 @@ section computes `prune` on such a list: the sliced sets and the green signal
 are unchanged (the extra empty only adds its rank to `red`), and the dominating
 rank is unchanged whenever the input had a genuine event (`A ≠ ∅`).  In the
 `A = ∅` regime the extra empty turns the `2|Q|+1` sentinel into `e.r`, an odd
-priority above every genuine rank — the same role (D: sentinel deviation). -/
+priority above every genuine rank — the same role as the sentinel convention. -/
 
 /-- Inserting a larger element directly after the head does not change
     `List.minD` (the head stays the minimum). -/

@@ -22,7 +22,7 @@ disjoint, non-empty subsets of `Q`, equipped with an **injective ranking** into 
 shared global pool. The ranking encodes a tree/forest structure on the tuple
 positions (thesis det:494–516).
 
-## Design (Option B, D4/D11)
+## Design: generalized representation
 
 The type is **generalized from the start**: each component has ranks injective
 into a shared `poolSize`, not a local bijection. This matches the modular
@@ -55,8 +55,8 @@ and the new set `S_new` (opt:222–234) |
 
 ## Deviations from the thesis (technical, with reasons)
 
-The standing design decisions (D0–D12) and the full deviation register live
-in `THESIS_MAP.md` §6.  Below are the choices specific to this module.
+The deviation and implementation-choice register lives in `THESIS_MAP.md` §6.
+Below are the choices specific to this module.
 
 The math is the thesis's; the following are representation choices forced by
 mechanizing it, each with the reason a non-Lean reader can check:
@@ -101,7 +101,7 @@ mechanizing it, each with the reason a non-Lean reader can check:
 
 `poolSize = Σᵢ nᵢ` (ranks dense) is deliberately **not** a field: it holds
 for macrostates produced by `normalize`, but not for the intermediate stages
-— a construction property stated as a hypothesis where needed (D4/D11). -/
+— a construction property stated as a hypothesis where needed. -/
 
 @[expose] public section
 
@@ -133,7 +133,7 @@ managed by any tuple.  The basic construction is the `m = 1`,
 
     Construction-specific facts (`poolSize` = total arity after `normalize`,
     dense ranks, one component for the basic construction) are *not*
-    type-level constraints — they are hypothesized where needed (D4/D11). -/
+    type-level constraints — they are hypothesized where needed. -/
 @[ext] structure MacroState (Q : Type*) (σ : ModularSetup Q) where
   /-- Size of the shared rank pool. -/
   poolSize : ℕ
