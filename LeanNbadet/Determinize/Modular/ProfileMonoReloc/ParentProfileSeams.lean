@@ -228,7 +228,7 @@ lemma parentProfileAllGeMod {poolSizeN : ℕ}
 /-- **RC survivor exact rank at its filter-count (modular):** for a `< k`
     position `m`, the pruned entry at `#(nonempty in take (2m+1))` carries
     exactly the rank `(s.comps i).rank m`. -/
-lemma mhpsiF_rc_survivor_rank_at_count (nba : NA.Buchi Q Symbol)
+lemma mergedRightChildFinalCompSlot_rc_survivor_rank_at_count (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (i : Fin σ.m) {k : ℕ}
     (kdom : k ≤ (prune ((mReloc nba s x).comps i).toPreSlice).domRank)
@@ -708,7 +708,7 @@ lemma parentProfileGapOfSlice {poolSize poolSizeN : ℕ}
 /-- **Parent-chain gap seam (`parent` chain descends below `k`), modular port.**
     This is the relocate-aware port (uses
     `relocated_entry_rightChild`, `survivor_slot_witness_ps`,
-    `mhpsiF_rc_survivor_rank_at_count`; the chain/kcut core is generic). -/
+    `mergedRightChildFinalCompSlot_rc_survivor_rank_at_count`; the chain/kcut core is generic). -/
 lemma parentProfileGapMod {poolSizeN : ℕ}
     (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -791,6 +791,6 @@ lemma parentProfileGapMod {poolSizeN : ℕ}
     exact relocated_entry_rightChild nba s x i j₀
       (by simpa [MComponent.toPreSlice_length] using hj)
   · intro m hm
-    exact mhpsiF_rc_survivor_rank_at_count nba s x dec i kdom m hm
+    exact mergedRightChildFinalCompSlot_rc_survivor_rank_at_count nba s x dec i kdom m hm
 
 end LeanNbadet.Determinize

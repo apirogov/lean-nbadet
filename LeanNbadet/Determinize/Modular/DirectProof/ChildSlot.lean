@@ -35,7 +35,8 @@ variable [Fintype Q]
 
 /-! ### Generalized left-child group machinery
 
-The right-child group map (`mergedRightChildSlot`/`mhpsiF`) is built from a *survivor witness*
+The right-child group map (`mergedRightChildSlot`/`mergedRightChildFinalCompSlot`) is built from a
+*survivor witness*
 in the right-child slot `1 + 2p`.  The left-child `≥k` seam needs the analogous
 merge group over the **left** slot `2p` (which may be nonempty even when the
 right child is empty).  This section ports the witness/rank/subset facts to the
@@ -552,10 +553,10 @@ lemma mlpsiF_lt_mhpsiFOr_of_parent (nba : NA.Buchi Q Symbol)
         hm).grp ⟨(leftChild_survivor_pos nba s x dec i p hneP).choose, haP⟩ := by
     exact (mlpsiF_val nba s x dec σs i p hneP).trans
       (mlpsiR_val nba s x dec σs i p hneP)
-  have hvalQ : (mhpsiF nba s x dec σs i q hneQ).val
+  have hvalQ : (mergedRightChildFinalCompSlot nba s x dec σs i q hneQ).val
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ := by
-    exact (mhpsiF_val nba s x dec σs i q hneQ).trans
+    exact (mergedRightChildFinalCompSlot_val nba s x dec σs i q hneQ).trans
       (mergedRightChildSlot_val nba s x dec σs i q hneQ)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot
@@ -767,12 +768,12 @@ lemma mlpsiF_min_window (nba : NA.Buchi Q Symbol)
     congr 1
     apply Fin.ext
     exact hcntP
-  have hq_val : (mhpsiF nba s x dec σs i q hneQ).val
+  have hq_val : (mergedRightChildFinalCompSlot nba s x dec σs i q hneQ).val
       = σm.grp ⟨((ps.take Jq).filter (·.s.Nonempty)).length, hwQlen⟩ := by
-    have hv : (mhpsiF nba s x dec σs i q hneQ).val
+    have hv : (mergedRightChildFinalCompSlot nba s x dec σs i q hneQ).val
         = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
           hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ :=
-      (mhpsiF_val nba s x dec σs i q hneQ).trans
+      (mergedRightChildFinalCompSlot_val nba s x dec σs i q hneQ).trans
         (mergedRightChildSlot_val nba s x dec σs i q hneQ)
     rw [hv]
     congr 1
@@ -862,7 +863,7 @@ theorem mlpsiF_profileLEk_ge_parent (nba : NA.Buchi Q Symbol)
     intro j hj
     rw [mhpsiFOr_of_nonempty nba s x dec σs i dflt j
       (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)]
-    exact mhpsiF_rank_le' nba s x dec σs i j
+    exact mergedRightChildFinalCompSlot_rank_le' nba s x dec σs i j
       (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)
   have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
       (finalComp nba s x dec σs i).parent (mhpsiFOr nba s x dec σs i dflt j)
@@ -947,7 +948,7 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
           ωs.ω m < (finalComp nba s x dec σs i).arity := by
         intro m hm_len
         change mergeSlotMapω σm m < _
-        exact mhpsiF_mergeSlotMapω_lt nba s x dec σs i hm m hm_len
+        exact mergedRightChildFinalCompSlot_mergeSlotMapω_lt nba s x dec σs i hm m hm_len
       have hDlen : (finalComp nba s x dec σs i).arity
           = (finalComp nba s x dec σs i).toPreSlice.length :=
         (MComponent.toPreSlice_length _).symm
@@ -964,7 +965,7 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
         intro j hj
         rw [mhpsiFOr_of_nonempty nba s x dec σs i dlt j
           (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j hj)]
-        exact mhpsiF_rank_le' nba s x dec σs i j _
+        exact mergedRightChildFinalCompSlot_rank_le' nba s x dec σs i j _
       have hψ_parent : ∀ j : Fin (s.comps i).arity, ((s.comps i).rank j : ℕ) < k →
           (finalComp nba s x dec σs i).parent (mhpsiFOr nba s x dec σs i dlt j)
             = Option.map (mhpsiFOr nba s x dec σs i dlt) ((s.comps i).parent j) :=
@@ -991,7 +992,8 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
             ωs.ω l = (j' : ℕ) ∧
             ((prune ((mReloc nba s x).comps i).toPreSlice).slice.get ⟨l, hl⟩).r < k := by
         intro j' hj'
-        obtain ⟨l, hl, hgrp, hr⟩ := mhpsiF_slot_prelude nba s x dec σs i hk hdense hm j' hj'
+        obtain ⟨l, hl, hgrp, hr⟩ := mergedRightChildFinalCompSlot_slot_prelude nba s x dec σs i hk
+            hdense hm j' hj'
         refine ⟨l, hl, ?_, hr⟩
         change mergeSlotMapω σm l = _
         rw [show mergeSlotMapω σm l = σm.grp ⟨l, hl⟩ from by
@@ -1007,7 +1009,7 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
         intro j' hj'
         rw [mhpsiFOr_of_nonempty nba s x dec σs i dlt j'
           (rc_weakened_nonempty_of_rank_lt nba s x dec i kdom j' hj')]
-        exact mhpsiF_slot_eq nba s x dec σs i hm j' _
+        exact mergedRightChildFinalCompSlot_slot_eq nba s x dec σs i hm j' _
       have h_inj : ∀ (a b : ℕ)
           (ha : a < (prune ((mReloc nba s x).comps i).toPreSlice).slice.length)
           (hb : b < (prune ((mReloc nba s x).comps i).toPreSlice).slice.length), a ≠ b →
@@ -1021,7 +1023,7 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
       · exact parentProfileGapMod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
           p q t₀ child (mlpsiF nba s x dec σs i p hne) J kdom h_inj ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
-          (mhpsiF_bundle_D_le nba s x dec σs i hm)
+          (mergedRightChildFinalCompSlot_bundle_D_le nba s x dec σs i hm)
           (mhpsiFOr nba s x dec σs i dlt) hψ_rank hψ_parent h_parent_stays hclassify
           hq.symm hq_ge ht₀_ge ht₀_k hexcl_t₀ hchild_ge hchild_lt hchild_par hchild_k hchild_chain
           hge (mlpsiF_rank_ge nba s x dec σs i hk kdom hdense p hne hge) hpre_lt_k
@@ -1029,12 +1031,14 @@ theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
       · exact parentProfileAllGeMod nba s x dec i k (finalComp nba s x dec σs i).toRankTuple
           p q (mlpsiF nba s x dec σs i p hne) J ωs hωlt
           (finalComp nba s x dec σs i).toPreSlice hDlen hrk
-          (mhpsiF_bundle_D_le nba s x dec σs i hm) hq.symm hall_ge hge hslot_ω hJ hJne hJp₁ hJp₂
+          (mergedRightChildFinalCompSlot_bundle_D_le nba s x dec σs i hm) hq.symm hall_ge hge
+              hslot_ω hJ hJne hJp₁ hJp₂
 
 /-- **Left-child `≥k` seam, `hneP`-free (both RC cases).**  For an accepting
     successor `q ∈ leftChild p \ Wᵢ` and `c.rank p ≥ k`,
     `profileLEk k (rankProfileOf finalComp q) (rankProfile c p)`:
-    if the right child is nonempty, route through `mhpsiF p`; if empty, the left
+    if the right child is nonempty, route through `mergedRightChildFinalCompSlot p`; if empty, the
+    left
     survivor absorbs the empty right-child entry (`mlpsiF_profileLEk_ge`). -/
 theorem leftChild_profileLEk_ge (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -1054,7 +1058,8 @@ theorem leftChild_profileLEk_ge (nba : NA.Buchi Q Symbol)
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty := ⟨q, hq, hqW⟩
   by_cases hrc : (MComponent.rightChild nba (s.comps i) p x
       \ Relocate.Wi σ (mStep nba s x).comps i).Nonempty
-  · exact mhpsiF_profileLEk_ge_leftChild nba s x dec σs i hk kdom hdense dlt p hrc hge q hqt hq hqW
+  · exact mergedRightChildFinalCompSlot_profileLEk_ge_leftChild nba s x dec σs i hk kdom hdense dlt
+      p hrc hge q hqt hq hqW
   · -- RC empty: q lies in the mlpsiF group; rewrite to the group profile.
     have hqset : q ∈ (finalComp nba s x dec σs i).sets (mlpsiF nba s x dec σs i p hne) :=
       mlpsiF_subset nba s x dec σs i p hne ⟨hq, hqW⟩
@@ -1211,7 +1216,7 @@ lemma mK_domRank_ge (nba : NA.Buchi Q Symbol) (s : MacroState Q σ) (x : Symbol)
     `hpsiσ_rankProfile_eq` analogue): if `c.rank p < k`, the global-rank profile
     of `mhpsiFOr dlt p` in `finalComp` equals the old profile of `p`.  Proven by
     strong induction on `c.rank p`, using `mhpsiFOr_parent` (parent transport) and
-    `mhpsiF_finalComp_rank_eq` (rank value transport). -/
+    `mergedRightChildFinalCompSlot_finalComp_rank_eq` (rank value transport). -/
 lemma mhpsiFOr_rankProfile_eq (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
@@ -1234,12 +1239,14 @@ lemma mhpsiFOr_rankProfile_eq (nba : NA.Buchi Q Symbol)
   | _ n ih =>
     intro p hpn hjk
     have hne_p := rc_weakened_nonempty_of_rank_lt nba s x dec i kdom p hjk
-    have hpsi_p : mhpsiFOr nba s x dec σs i dlt p = mhpsiF nba s x dec σs i p hne_p :=
+    have hpsi_p : mhpsiFOr nba s x dec σs i dlt p = mergedRightChildFinalCompSlot nba s x dec σs i p
+        hne_p :=
       mhpsiFOr_of_nonempty nba s x dec σs i dlt p hne_p
     have hrank_p : ((finalComp nba s x dec σs i).rank
         (mhpsiFOr nba s x dec σs i dlt p)).val = ((s.comps i).rank p : ℕ) := by
       rw [hpsi_p]
-      exact mhpsiF_finalComp_rank_eq nba s x dec σs i hk kdom hdense p hne_p hjk
+      exact mergedRightChildFinalCompSlot_finalComp_rank_eq nba s x dec σs i hk kdom hdense p hne_p
+          hjk
     cases hpar : (s.comps i).parent p with
     | none =>
       rw [RankTuple.rankProfile_root (s.comps i).toRankTuple hpar,
@@ -1351,10 +1358,10 @@ lemma mlpsiF_lt_mhpsiFOr_of_le (nba : NA.Buchi Q Symbol)
         hm).grp ⟨(leftChild_survivor_pos nba s x dec i p hneP).choose, haP⟩ := by
     exact (mlpsiF_val nba s x dec σs i p hneP).trans
       (mlpsiR_val nba s x dec σs i p hneP)
-  have hvalQ : (mhpsiF nba s x dec σs i q hneQ).val
+  have hvalQ : (mergedRightChildFinalCompSlot nba s x dec σs i q hneQ).val
       = (σs.choose (mPruneOf nba s x dec i).slice (mK nba s x dec) (mGreen nba s x dec)
         hm).grp ⟨(rightChild_survivor_pos nba s x dec i q hneQ).choose, haQ⟩ := by
-    exact (mhpsiF_val nba s x dec σs i q hneQ).trans
+    exact (mergedRightChildFinalCompSlot_val nba s x dec σs i q hneQ).trans
       (mergedRightChildSlot_val nba s x dec σs i q hneQ)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot

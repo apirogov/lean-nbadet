@@ -424,16 +424,17 @@ lemma step_profile_mono_succ_from_of_rank_ge [Fintype Q] (nba : NA.Buchi Q Symbo
       hQs hinit hrun hprt n
     rw [heq]
     have hqset : u (n + 1) ∈ (finalComp nba S (w n) dec σs i).sets
-        (mhpsiF nba S (w n) dec σs i p hneP) :=
-      mhpsiF_subset nba S (w n) dec σs i p hneP ⟨hr, huW⟩
+        (mergedRightChildFinalCompSlot nba S (w n) dec σs i p hneP) :=
+      mergedRightChildFinalCompSlot_subset nba S (w n) dec σs i p hneP ⟨hr, huW⟩
     have hprof : RankTuple.rankProfileOf (finalComp nba S (w n) dec σs i).toRankTuple
           (u (n + 1)) h
         = RankTuple.rankProfile (finalComp nba S (w n) dec σs i).toRankTuple
-          (mhpsiF nba S (w n) dec σs i p hneP) :=
+          (mergedRightChildFinalCompSlot nba S (w n) dec σs i p hneP) :=
       RankTuple.rankProfileOf_eq_of_mem (c := (finalComp nba S (w n) dec σs i).toRankTuple)
-        (u (n + 1)) h (mhpsiF nba S (w n) dec σs i p hneP) hqset
+        (u (n + 1)) h (mergedRightChildFinalCompSlot nba S (w n) dec σs i p hneP) hqset
     rw [hprof]
-    exact mhpsiF_profileLEk_ge nba S (w n) dec σs i hk kdom hdense dlt p hneP hge
+    exact mergedRightChildFinalCompSlot_profileLEk_ge nba S (w n) dec σs i hk kdom hdense dlt p hneP
+        hge
 
 /-- **Arbitrary-start successor profile after a left-child run step.** -/
 lemma profileAtGlobalFrom_succ_le_leftChild [Fintype Q] (nba : NA.Buchi Q Symbol)
@@ -483,18 +484,18 @@ lemma profileAtGlobalFrom_succ_eq_rightChild [Fintype Q] (nba : NA.Buchi Q Symbo
     profileAtGlobalFrom nba σ σs dec s0 w u i hQs hinit hrun hprt (n + 1)
       = RankTuple.rankProfile
           (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple
-          (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) := by
+          (mergedRightChildFinalCompSlot nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) := by
   obtain ⟨h, heq⟩ := profileAtGlobalFrom_succ_eq nba σ σs dec s0 w u i
     hQs hinit hrun hprt n
   rw [heq]
   have hmem : u (n + 1) ∈
       (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).sets
-        (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) :=
-    mhpsiF_subset nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne ⟨hu, huW⟩
+        (mergedRightChildFinalCompSlot nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) :=
+    mergedRightChildFinalCompSlot_subset nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne ⟨hu, huW⟩
   exact RankTuple.rankProfileOf_eq_of_mem
     (c := (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).toRankTuple)
     (u (n + 1)) h
-    (mhpsiF nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) hmem
+    (mergedRightChildFinalCompSlot nba (mRun nba σs dec s0 w n) (w n) dec σs i p hne) hmem
 
 /-- **Arbitrary-start one-step monotonicity, `rank p < k` case.** -/
 lemma step_profile_mono_succ_from_of_rank_lt [Fintype Q] (nba : NA.Buchi Q Symbol)

@@ -448,7 +448,7 @@ line in `preliminaries.tex`.
   `Modular/DirectProof`, the direct modular correctness analysis for
   `opt:273–276`.  `GoodPieces` is thesis-grounded, matching the good set of
   `def:dpanbadefs` and `lem:goodpieces` (`det:1691–1874`).  The historical
-  declaration abbreviations `mergedRightChildSlot`/`mhpsiF`/`mhpsiFOr` and
+  declaration abbreviations `mergedRightChildSlot`/`mergedRightChildFinalCompSlot`/`mhpsiFOr` and
   `mlpsiR`/`mlpsiF` (and their `heuristic*` versions) name the merge-spec
   groups containing the surviving weakened right- and left-child entries; their
   defining docstrings state this directly.  `TailSound`/`TailComplete` name the

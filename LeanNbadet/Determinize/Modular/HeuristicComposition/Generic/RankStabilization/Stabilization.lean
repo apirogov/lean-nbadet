@@ -46,7 +46,8 @@ lemma heuristicLeftChildProfileLEkGe [Fintype Q] (nba : NA.Buchi Q Symbol)
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty := ⟨q, hq, hqW⟩
   by_cases hrc : (MComponent.rightChild nba (s.comps i) p x
       \ s.WiFam (heuristicFamily nba) nba x i).Nonempty
-  · exact heuristicMhpsiF_profileLEk_ge_leftChild nba s x dec σs i hstd hk kdom hdense dlt
+  · exact heuristicMergedRightChildFinalCompSlot_profileLEk_ge_leftChild nba s x dec σs i hstd hk
+      kdom hdense dlt
       p hrc hge q hqt hq hqW
   · have hqset : q ∈ (s.finalCompCFam (heuristicFamily nba) nba x dec σs i).sets
         (heuristicMlpsiF nba s x dec σs i hstd p hne) :=
@@ -113,7 +114,7 @@ lemma heuristicStepProfileMonoSuccGe [Fintype Q] (nba : NA.Buchi Q Symbol)
     have heq := heuristicProfileFromSuccEqRightChild nba dec σs w i N htrack m hstd
       p hne hright huW
     rw [heq]
-    exact heuristicMhpsiF_profileLEk_ge nba s x dec σs i hstd hk kdom hdense
+    exact heuristicMergedRightChildFinalCompSlot_profileLEk_ge nba s x dec σs i hstd hk kdom hdense
       (heuristicRunDlt nba dec σs w i N htrack hprt hrun m) p hne hge
 
 /-- **Family one-step successor profile monotonicity (all claimers).** -/

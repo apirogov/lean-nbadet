@@ -59,7 +59,7 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 1 | `mergedRightChildSlot`, `mhpsiF`, `mhpsiFOr` | `mergedRightChildSlot`, a role-specific `mergedRightChild…`, and `mergedRightChildSlotOrDefault` (confirm exact roles) | 52, 347, and 108 references respectively; **L**, large but mechanical, split by module |
+| 1 | `mergedRightChildSlot`, `mergedRightChildFinalCompSlot`, `mhpsiFOr` | `mergedRightChildSlot`, a role-specific `mergedRightChild…`, and `mergedRightChildSlotOrDefault` (confirm exact roles) | 52, 347, and 108 references respectively; **L**, large but mechanical, split by module |
 | 1 | `mlpsiR`, `mlpsiF` | `mergedLeftChildSlot` and a role-specific `mergedLeftChild…` (confirm exact roles) | 24 and 120 references; **M–L**, split by module |
 | 2 | `TailSound`, `TailComplete`, `TailContracts` | `SoundnessCondition`, `CompletenessCondition`, `RunTransferContracts`; apply corresponding `…Fam`/heuristic suffixes | 48, 63, and 3 references; **M**, one family per commit |
 | 2 | `ProfileFrom` | `ProfileConstruction` | 116 references in 10 files; **M**, mechanical |
