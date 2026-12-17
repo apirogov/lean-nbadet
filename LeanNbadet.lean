@@ -51,7 +51,7 @@ public import LeanNbadet.Determinize.Modular.DirectProof.Analysis
 public import LeanNbadet.Determinize.Modular.DirectProof.ChildSlot
 public import LeanNbadet.Determinize.Modular.DirectProof.ProfileMono
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.EventFrom
+public import LeanNbadet.Determinize.Modular.EventAnalysis
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.FamilyProfile
 public import LeanNbadet.Determinize.Modular.FamilySettling

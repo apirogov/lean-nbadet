@@ -6,7 +6,7 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.EventFrom
+public import LeanNbadet.Determinize.Modular.EventAnalysis
 public import Cslib.Foundations.Semantics.LTS.Total
 
 /-!
