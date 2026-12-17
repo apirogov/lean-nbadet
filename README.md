@@ -75,7 +75,7 @@ a comment/string-aware workaround audit (`scripts/check-workarounds.py`, with a
 synthetic self-test) that rejects actual `sorry`/`admit`, custom axioms,
 `native_decide`, heartbeat overrides, linter suppressions, and `partial`/
 `unsafe` shortcuts, plus an axiom audit (`scripts/check-axioms.py`) requiring
-the main capstones to use only `propext`, `Classical.choice`, and `Quot.sound`.
+the main theorems to use only `propext`, `Classical.choice`, and `Quot.sound`.
 
 The library builds with **0 errors, 0 warnings, and 0 sorries**, without
 `native_decide`, custom project axioms, heartbeat overrides, or linter
@@ -204,23 +204,10 @@ family-level analysis described in `THESIS_MAP.md`.
 - `LeanNbadetTests/ExecDemo.lean` and `ModularDemo.lean`: small executable
   demonstrations.
 
-## Dependencies
-
-The Lake files are authoritative:
-
-| Dependency | Current pin | Source of truth |
-|---|---|---|
-| Lean | `leanprover/lean4:v4.37.0` | `lean-toolchain` |
-| CSLib | `v4.37.0` (`563b555c8d96cd552e9943adf7bf560801c12603`) | `lakefile.toml`, `lake-manifest.json` |
-| mathlib | `v4.37.0` (`b19a33db3379b26e9dd8e640ee93c4f0548fca0a`) | `lake-manifest.json` |
-
-Dependency update and cache discipline is documented in
-[`AGENTS.md`](./AGENTS.md).
-
 ## Documentation guide
 
 - [`THESIS_MAP.md`](./THESIS_MAP.md): thesis concepts, current modules,
-  capstone theorems, and the register of deviations and implementation choices.
+  main theorems, and the register of deviations and implementation choices.
 - [`PLAN.md`](./PLAN.md): remaining work and design constraints for future
   changes.
 - [`AGENTS.md`](./AGENTS.md): build, proof, quality, dependency, and

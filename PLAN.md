@@ -43,7 +43,7 @@ These are useful extensions, not prerequisites for the current concrete driver:
   representation if automatic fuel selection becomes desirable.  Successful
   materialization is already certified without such a bound.
 
-Each item should be a separate work package with its own regression capstones.
+Each item should be a separate work package with its own regression theorems.
 
 ## Design constraints for future changes
 

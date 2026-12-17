@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Audit the axioms used by the main capstones.
+"""Audit the axioms used by the main main theorems.
 
-Runs `#print axioms` for every capstone in `THESIS_MAP.md` §5 and fails unless
+Runs `#print axioms` for every main theorem in `THESIS_MAP.md` §5 and fails unless
 each theorem depends only on `propext`, `Classical.choice`, and `Quot.sound`
 (or a subset).  This is a hard check, not a print-only report.
 """
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
-CAPSTONES = [
+MAIN_THEOREMS = [
     "LeanNbadet.Determinize.Completeness.determinizeG_language",
     "LeanNbadet.Determinize.Completeness.determinizeE_language",
     "LeanNbadet.Determinize.Completeness.exists_finite_dpa_all",
@@ -53,7 +53,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="lean-nbadet-axioms-") as tmp:
         lean_file = Path(tmp) / "AxiomAudit.lean"
         lines = ["import LeanNbadet", "import LeanNbadetExec", ""]
-        lines.extend(f"#print axioms {name}" for name in CAPSTONES)
+        lines.extend(f"#print axioms {name}" for name in MAIN_THEOREMS)
         lean_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         proc = subprocess.run(
@@ -78,7 +78,7 @@ def main() -> int:
         axioms_by_name[match.group(1)] = []
 
     failures: list[str] = []
-    for name in CAPSTONES:
+    for name in MAIN_THEOREMS:
         if name not in axioms_by_name:
             failures.append(f"{name}: missing `#print axioms` result")
             continue
@@ -92,7 +92,7 @@ def main() -> int:
         return 1
 
     print(
-        f"Axiom audit OK: {len(CAPSTONES)} capstones use only "
+        f"Axiom audit OK: {len(MAIN_THEOREMS)} main theorems use only "
         "propext, Classical.choice, and Quot.sound."
     )
     return 0

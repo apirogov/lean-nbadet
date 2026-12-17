@@ -68,7 +68,7 @@ The required result is:
 - no forbidden code bypasses reported by `scripts/check-workarounds.py`
   (comment/string-aware scan with a synthetic self-test);
 - only `propext`, `Classical.choice`, and `Quot.sound` (or a subset) reported
-  by `scripts/check-axioms.py` for the main capstones;
+  by `scripts/check-axioms.py` for the main theorems;
 - successful `lake build` and `lake test`.
 
 `scripts/install-hooks.sh` installs the tracked pre-commit hook for Lean changes.
@@ -98,7 +98,7 @@ not permission to add similar exceptions to the shipped libraries.
 - No `sorry`, custom project axioms, `native_decide`, `partial`/`unsafe` shortcuts
   in certified code, heartbeat overrides, or linter suppressions.  The
   quality-gate workaround audit rejects these mechanically; the axiom audit
-  separately verifies that the main capstones use only Lean's three standard
+  separately verifies that the main theorems use only Lean's three standard
   axioms.
 - Do not add a parallel base, modular, or executable language-correctness proof.
   Base correctness uses the one-tuple modular specialization; executable
@@ -107,15 +107,16 @@ not permission to add similar exceptions to the shipped libraries.
   correctness obligations.  Do not force them into a single proof interface.
 - Use the ranked `sccSetup` and `extSetup` as the canonical SCC setups.
 - A semantic change needs an appropriate proof obligation and regression check.
-  Preserve the public capstones indexed in `THESIS_MAP.md` unless a deliberate
+  Preserve the public main theorems indexed in `THESIS_MAP.md` unless a deliberate
   API migration is explicitly requested.
 - Concrete materialization must not silently truncate output.  Keep fueled
   exploration structurally recursive and return explicit fuel exhaustion.
 
 ## Dependencies and caches
 
-`lean-toolchain`, `lakefile.toml`, and `lake-manifest.json` are the authoritative
-dependency records.  `README.md` only summarizes their current pins.
+`lean-toolchain`, `lakefile.toml`, and `lake-manifest.json` are the only
+dependency-pin records.  Do not duplicate version pins in `README.md` or other
+narrative documentation.
 
 For a dependency update:
 
@@ -127,7 +128,8 @@ For a dependency update:
    dependencies and prebuilt mathlib artifacts.
 4. Run the full quality gate and resolve every warning before adopting the
    update.
-5. Update the dependency summary in `README.md`.
+5. Update the workflow documentation only if the dependency-update procedure
+   itself changes; do not mirror the new pins in narrative documentation.
 
 Do not delete `.lake` to make an update work.
 
@@ -136,7 +138,7 @@ Do not delete `.lake` to make an update work.
 Keep each document focused on its purpose:
 
 - `README.md`: current capabilities, interface selection, a small usage example,
-  build/test instructions, and current dependency summary.
+  and build/test instructions.
 - `THESIS_MAP.md`: the current thesis-to-module/theorem correspondence and the
   register of deviations and implementation choices.  Do not narrate retired
   proofs, migrations, or how the architecture evolved.

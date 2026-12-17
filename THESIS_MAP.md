@@ -1,7 +1,7 @@
 # Thesis map: construction → Lean formalization
 
 This guide maps the thesis construction to the **current** Lean modules and
-capstone theorems.  For usage, start with `README.md`; for remaining work, see
+main theorems.  For usage, start with `README.md`; for remaining work, see
 `PLAN.md`.  Section 6 records deviations from the thesis and implementation
 choices.
 
@@ -137,7 +137,7 @@ merge strategy (`opt:273–276`).
 | Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
 | Direct proof analysis and stabilization | `DirectProof/*`, `ProfileConstruction`, `ProfileMonoKNeverRed`, `RunAnalysisConstruction` |
 | Language/event transfer | `Language`, `EventAnalysis`, `RunStabilization`, `Transfer`, `RunTransfer` |
-| Capstones | `ModularCorrectness`, `ModularLanguage`, `SingleBridge` |
+| Main results | `ModularCorrectness`, `ModularLanguage`, `SingleBridge` |
 
 `ModularCorrectness.lean` contains `modular_language_of_nonempty_total` and
 `modular_language_scc`.  `Modular/ModularLanguage.lean` exposes the one-tuple
@@ -208,7 +208,7 @@ RankStabilization,RunAnalysis,Composition,Soundness}`.  Optimized rules use thei
 respective transfer directories and the shared
 `Modular/HeuristicComposition/Generic/ChildSlot.lean` geometry.
 
-The main capstones are:
+The main results are:
 
 - `heuristicDPAFam_language_of_admissible` for any admissible family;
 - `heuristicDPAFam_language` for the canonical family;
@@ -302,7 +302,7 @@ All output-language theorems are conditional on successful fuel-bounded
 exploration.  No sufficient-fuel bound or unconditional termination theorem is
 formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 
-## 5. Capstone index
+## 5. Main theorem index
 
 | Theorem | Module | Meaning |
 |---|---|---|
@@ -349,9 +349,10 @@ line in `preliminaries.tex`.
 ### 6.1 Representation and construction differences
 
 - **Shared macro-state representation.**  One generalized component type covers
-  the base and modular constructions: ranks are injective into a shared pool,
-  while base-only bijection/root/density conditions are hypotheses rather than
-  type constraints.  Rank trees may be forests, and `normalize` is a
+  the base and modular constructions: ranks are injective into a shared pool.
+  The base construction's bijection, root, and density properties are proved,
+  but are required only by lemmas that use them; they are not fields of the
+  generalized component type.  Rank trees may be forests, and `normalize` is a
   tree-preserving dense rerank rather than a flat sort.
 
 - **0-based positions, ranks, and priorities.**  Thesis rank `r` is stored as
@@ -362,16 +363,19 @@ line in `preliminaries.tex`.
 
 - **Empty-event sentinels.**  The thesis uses `k = |Q|+1` when no rank is green
   or red (`det:426–429`).  The base pipeline uses `domRank = 2|Q|+1`; the modular
-  transition uses `s.stepPool + σ.m + 1`; tail arguments use
+  transition uses `s.stepPool + σ.m + 1`; run-transfer arguments use
   `rankBound Q σ = 2|Q|+1 + 3(σ.m+1)(|Q|+1) + 1`.  Each sentinel is above every
   genuine event rank and emits an odd priority, so a default transition cannot
   be the parity witness.
 
-- **Fresh-rank allocation.**  Fresh ranks are packed densely: tuple `i`'s left
-  children start at `poolSize + Σ_{j<i} arityⱼ` (`MacroState.offset`,
-  `MComponent.step`).  This makes rank blocks disjoint and compact.  Pairwise
-  distinct left-child ranks also keep rank profiles defined on intermediate
-  pre-slices.
+- **Dense fresh-rank packing.**  The thesis allows any fresh rank above the
+  existing pool.  Lean instead packs fresh ranks densely: tuple `i`'s children
+  start at `poolSize + Σ_{j<i} arityⱼ` (`MacroState.offset`, `MComponent.step`).
+  This keeps the rank blocks disjoint and compact without changing their order.
+- **Distinct left-child ranks.**  Left children receive pairwise-distinct fresh
+  ranks immediately, rather than sharing a fresh rank and being separated later
+  by `normalize`.  The thesis permits this equivalent formulation
+  (`det:1406–1416`); it keeps rank profiles defined on intermediate pre-slices.
 
 - **Noncomputable specifications.**  `parent`, `leftBound`, `subtree`, and
   `idxOf` use classical choice as mathematical specifications.  Executable
@@ -434,8 +438,8 @@ line in `preliminaries.tex`.
   This follows the formal definition at `det:421–422`; the dominating rank is
   unaffected.  `Examples.lean` documents the computation.
 
-- **Proof-stage and terminology labels.**  The thesis does not use `Hpsi`/`Hψ`;
-  `Correctness/MacroStateSequence.lean` describes the ranked-slice macro-state
+- **Module and declaration names.**  `Correctness/MacroStateSequence.lean`
+  describes the ranked-slice macro-state
   sequence at `det:1428–1448`.  `Completeness/EventualLowerBound.lean`,
   `Completeness/SliceSources.lean`, `Soundness/BoundedMinimum.lean`, and
   `Modular/DirectProof.lean` contain the direct modular analysis for
