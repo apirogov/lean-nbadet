@@ -143,7 +143,7 @@ structure RuleObligations (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 The `soundnessCondition` field is exactly the conclusion of a rule-specific soundness
 analysis: an accepting NBA run settling in the tuple's responsibility set
-yields a `SoundnessConditionFam` witness.  The `tailComplete` field is the matching
+yields a `SoundnessConditionFam` witness.  The `completenessCondition` field is the matching
 completeness transfer.  A new rule supplies its own proofs of these fields, so
 the language theorem is closed once and for all. -/
 structure RuleAnalysis (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
@@ -156,11 +156,11 @@ structure RuleAnalysis (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (∀ n ≥ N, u n ∈ σ.prt i) →
     ∃ M, SoundnessConditionFam p nba dec σs w i M
   /-- A tail-complete witness for the tuple yields an accepting NBA run. -/
-  tailComplete : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
+  completenessCondition : ∀ [Fintype Q] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (j r : ℕ),
     nba.start.Nonempty →
     (∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') →
-    TailCompleteFam p nba dec σs w i j r → ωAcceptor.Accepts nba w
+    CompletenessConditionFam p nba dec σs w i j r → ωAcceptor.Accepts nba w
 
 /-- Obligations-based admissibility of a plugin family: the store-parametric
 `FamilyFacts` hook, per-rule structural obligations, and per-rule analyses. -/

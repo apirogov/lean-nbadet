@@ -1639,7 +1639,7 @@ lemma heuristicBreakpointSoundnessConditionFamOfSettlesAcc [Fintype Q] (nba : NA
       (fun n hn => heuristicRunCompsQtSubsetPrt nba dec σs w j n (hvtrack n hn))⟩
 
 /-- Reduced heuristic-family language interface: sound analysis (NBA accepts →
-    `SoundnessConditionFam`), complete analysis (DPA accepts → `TailCompleteFam`), and
+    `SoundnessConditionFam`), complete analysis (DPA accepts → `CompletenessConditionFam`), and
     the completeness transfer.  The sound transfer is discharged by
     `pluginDPAFam_accepts_of_soundnessConditionFam`.  The final instantiated theorem is
     `heuristicDPAFam_language` in
@@ -1654,9 +1654,9 @@ theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbo
     (hCompleteAnalysis : ωAcceptor.Accepts
         (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w →
       ∃ (i : Fin (extSetup nba).m) (j r : ℕ),
-        TailCompleteFam (heuristicFamily nba) nba dec σs w i j r)
+        CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r)
     (hCompleteTransfer : ∀ (i : Fin (extSetup nba).m) (j r : ℕ),
-      TailCompleteFam (heuristicFamily nba) nba dec σs w i j r →
+      CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r →
         ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec (heuristicFamily nba) nba dec σs) w ↔
       ωAcceptor.Accepts nba w :=

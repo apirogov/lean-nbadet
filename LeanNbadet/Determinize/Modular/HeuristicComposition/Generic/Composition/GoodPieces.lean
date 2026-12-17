@@ -835,16 +835,17 @@ private lemma one_le_of_ts_pred_lt {ts : ℕ → ℕ} {n m : ℕ}
   have hlt' : ts 0 < n := by simpa using hlt
   omega
 
-theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicCompletenessConditionTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (j r : ℕ) (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
+    (j r : ℕ) (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := heuristicRunStabilizationOfTailCompleteFam nba dec σs w i j r hstd hT
+  obtain ⟨t0, hreg⟩ := heuristicRunStabilizationOfCompletenessConditionFam nba dec σs w i j r hstd
+      hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega

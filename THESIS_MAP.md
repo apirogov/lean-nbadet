@@ -165,7 +165,7 @@ the hypotheses required by their correctness arguments:
 The proof uses the fixed-tracked-set/König argument.  Frozen-rank counting
 handles fresh green ranks, and red/green disjointness bounds rank-zero red
 events.  The generic hooks are `heuristicDetSoundnessConditionFamOfSettles` and
-`heuristicDetTailCompleteTransferFam`.
+`heuristicDetCompletenessConditionTransferFam`.
 
 ### 3.2 Accepting-breakpoint rule (`opt:447–547`)
 
@@ -181,7 +181,7 @@ At a breakpoint, stored states in the responsibility are released while states
 outside it remain in the background.  The rule and its store relocation are
 explicit in both the abstract and executable layers.  The generic hooks are
 `heuristicBreakpointSoundnessConditionFamOfSettlesAcc` and
-`heuristicBreakpointTailCompleteTransferFam`.
+`heuristicBreakpointCompletenessConditionTransferFam`.
 
 ### 3.3 Canonical family and admissibility
 
@@ -198,7 +198,7 @@ explicit in both the abstract and executable layers.  The generic hooks are
 
 - `FamilyFacts`: tracking, reachability, and store equations;
 - `RuleObligations`: structural facts required from a component rule;
-- `RuleAnalysis`: the per-rule `soundnessCondition` and `tailComplete` hooks;
+- `RuleAnalysis`: the per-rule `soundnessCondition` and `completenessCondition` hooks;
 - `AdmissibleFamily`: the bundled interface used by the language theorem.
 
 `GenericHeuristic.HeuristicData` packages the setup, family, SCC preservation,
@@ -449,7 +449,7 @@ line in `preliminaries.tex`.
   `mergedRightChildSlotOrDefault`, `mergedLeftChildSlot`, and
   `mergedLeftChildFinalCompSlot` (and their `heuristic*` versions) name the
   merge-spec groups containing the surviving weakened right- and left-child
-  entries.  `SoundnessCondition`/`TailComplete` (and their family versions) name the
+  entries.  `SoundnessCondition`/`CompletenessCondition` (and their family versions) name the
   eventual soundness and completeness transfer conditions after a fixed start
   time.
 

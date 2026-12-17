@@ -156,7 +156,7 @@ theorem mRun_final_prt (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Finite Q
 
 /-- **Not-red means carried:** if a rank `r` of tuple `i`'s relocated component
     is not red at step `n`, then the rank-`r` set is a non-empty survivor in the
-    pruned slice.  So `r ∉ red_i` eventually (the `TailComplete` conjunct) says
+    pruned slice.  So `r ∉ red_i` eventually (the `CompletenessCondition` conjunct) says
     the rank-`r` entry stays tracked. -/
 lemma not_red_mem_slice_of_rank (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -798,9 +798,10 @@ lemma red_fin_of_no_smaller (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fin
 
 /-- **General obligation #3, green-witness case `0 < r`**: if the even min-i.o.
     rank `r` is green infinitely often and no smaller priority occurs i.o.,
-    then `TailComplete` holds for a tuple `i` (chosen by finite pigeonhole) and
+    then `CompletenessCondition` holds for a tuple `i` (chosen by finite pigeonhole) and
     `r`.  The `r = 0` case is handled separately (rank-0 non-increasingness). -/
-theorem tailComplete_of_green_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+theorem completenessCondition_of_green_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype
+    Q]
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') {r : ℕ} (hrpos : 0 < r)
@@ -809,7 +810,7 @@ theorem tailComplete_of_green_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
       r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
     (hno : ∀ p < 2 * r + 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
-    ∃ i : Fin σ.m, ∃ j : ℕ, TailComplete nba σ dec σs w i j r := by
+    ∃ i : Fin σ.m, ∃ j : ℕ, CompletenessCondition nba σ dec σs w i j r := by
   classical
   have hfreq : ∃ᶠ n in atTop, ∃ i : Fin σ.m,
       r ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green := by
@@ -836,10 +837,11 @@ theorem tailComplete_of_green_pos (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q
 
 /-- **General obligation #3, green-witness case `r = 0`**: if rank `0` is green
     in tuple `i` infinitely often (with `mK = 0`) and rank `0` is red in tuple
-    `i` only finitely often, then `TailComplete` holds for `i`, `r = 0`.  The
+    `i` only finitely often, then `CompletenessCondition` holds for `i`, `r = 0`.  The
     red-finite hypothesis is the part not derivable from DPA acceptance alone
     (see the PLAN note); it is supplied by the settled-tuple argument. -/
-theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+theorem completenessCondition_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup
+    Q)
     [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q') (i : Fin σ.m)
@@ -850,7 +852,7 @@ theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : Mo
       0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red)
     (hno0 : ∀ p < 2, ¬ ∃ᶠ n in atTop,
       mPrio nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec = p) :
-    ∃ j : ℕ, TailComplete nba σ dec σs w i j 0 := by
+    ∃ j : ℕ, CompletenessCondition nba σ dec σs w i j 0 := by
   classical
   have hr_lt : 0 < rankBound Q σ := by
     obtain ⟨n, hn⟩ := hgreen_i.exists
@@ -874,12 +876,12 @@ theorem tailComplete_of_green_zero_of_settled (nba : NA.Buchi Q Symbol) (σ : Mo
   exact ⟨0, hr_lt, fun n _ => hQs n, hred, hgreen', hprio, hno0⟩
 
 /-- **Obligation #3 (completeness analysis), fully packaged:** if the modular
-    DPA accepts `w`, then `TailComplete` holds for some tuple, rank and time —
+    DPA accepts `w`, then `CompletenessCondition` holds for some tuple, rank and time —
     *given* the `r = 0` red-finiteness hypothesis `hzero_red` (for any tuple in
     which rank `0` is green i.o., rank `0` is red only finitely often; supplied
     by the settled-tuple argument).  For `r > 0` the red-finiteness is proven
-    (`tailComplete_of_green_pos`), so only the `r = 0` fact is assumed. -/
-theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+    (`completenessCondition_of_green_pos`), so only the `r = 0` fact is assumed. -/
+theorem completenessCondition_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     [Fintype Q] (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (hne : nba.start.Nonempty)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
@@ -889,7 +891,7 @@ theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : Modul
         0 ∈ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).green) →
       ∀ᶠ n in atTop,
         0 ∉ (mPruneOf nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec i).red) :
-    ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r := by
+    ∃ i : Fin σ.m, ∃ j r : ℕ, CompletenessCondition nba σ dec σs w i j r := by
   classical
   obtain ⟨r, hgreen_io, hno⟩ := exists_green_frequently_of_accepts nba σ σs dec w hacc
   rcases Nat.eq_zero_or_pos r with hr | hrpos
@@ -913,7 +915,7 @@ theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : Modul
         dec).Nonempty from ⟨0, hmem⟩)]
       exact le_antisymm (Nat.sInf_le hmem) (Nat.zero_le _)
     obtain ⟨j, hT⟩ :=
-      tailComplete_of_green_zero_of_settled nba σ σs dec w hne htotal i hgi' hri
+      completenessCondition_of_green_zero_of_settled nba σ σs dec w hne htotal i hgi' hri
         (by simpa using hno)
     exact ⟨i, j, 0, hT⟩
   · have hgreen_io' : ∃ᶠ n in atTop,
@@ -921,7 +923,7 @@ theorem tailComplete_of_accepts_of_settled (nba : NA.Buchi Q Symbol) (σ : Modul
         r ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec :=
       hgreen_io.mono (fun _ hn => ⟨hn.1, hn.1 ▸ hn.2⟩)
     obtain ⟨i, j, hT⟩ :=
-      tailComplete_of_green_pos nba σ σs dec w hne htotal hrpos hgreen_io' hno
+      completenessCondition_of_green_pos nba σ σs dec w hne htotal hrpos hgreen_io' hno
     exact ⟨i, j, r, hT⟩
 
 /-- **The capstone** (thesis modular correctness theorem, opt:273–276): the modular DPA accepts
@@ -936,9 +938,9 @@ theorem modular_complete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintyp
     (hSoundTransfer : ∀ (i : Fin σ.m) (N : ℕ), SoundnessCondition nba σ dec σs w i N →
       ωAcceptor.Accepts (mDPA nba σ dec σs) w)
     (hCompleteAnalysis : ωAcceptor.Accepts (mDPA nba σ dec σs) w →
-      ∃ i : Fin σ.m, ∃ j r : ℕ, TailComplete nba σ dec σs w i j r)
+      ∃ i : Fin σ.m, ∃ j r : ℕ, CompletenessCondition nba σ dec σs w i j r)
     (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
-      TailComplete nba σ dec σs w i j r → ωAcceptor.Accepts nba w) :
+      CompletenessCondition nba σ dec σs w i j r → ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (mDPA nba σ dec σs) w ↔ ωAcceptor.Accepts nba w := by
   constructor
   · intro hacc

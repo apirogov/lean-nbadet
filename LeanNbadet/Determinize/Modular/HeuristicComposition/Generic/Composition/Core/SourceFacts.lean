@@ -14,7 +14,7 @@ public import LeanNbadet.Determinize.Modular.Admissibility
 # Generic heuristic family: source, run stabilization, and DAG facts
 
 Source-position counting and rank-span facts, fresh-rank and green-rank
-bounds, terminal run-stabilization transfer from tail completeness, and the standard-rule
+bounds, terminal run-stabilization transfer from the completeness condition, and the standard-rule
 bad-path DAG definitions.
 -/
 
@@ -383,14 +383,14 @@ lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 open Filter MacroState
 
-/-- **The family good-pieces run-stabilization condition from `TailCompleteFam`
+/-- **The family good-pieces run-stabilization condition from `CompletenessConditionFam`
     (standard tuple).** -/
-theorem heuristicRunStabilizationOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicRunStabilizationOfCompletenessConditionFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (j r : ℕ)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
+    (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
     ∃ t0, heuristicRunStabilization nba dec σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,

@@ -11,7 +11,7 @@ public import LeanNbadet.Determinize.Modular.Dpa
 /-!
 # Modular tail contracts
 
-The soundness and completeness tail contracts `SoundnessCondition` and `TailComplete`
+The soundness and completeness tail contracts `SoundnessCondition` and `CompletenessCondition`
 together with the uniform rank bound used to state them.
 -/
 
@@ -51,14 +51,14 @@ def SoundnessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype 
           k ∈ mGreen nba (mRun nba σs dec (mInit nba σ) w n) (w n) dec)
 
 
-/-- **Completeness tail condition**: the rank `r` (below the
+/-- **Completeness condition**: the rank `r` (below the
     sentinel) is carried by tuple `i` from time `j` on (green infinitely often,
     red only finitely often), every tail level tracks a state, and `2r+2` is
     the min-i.o. priority.  This mirrors the thesis's "the most important rank is
     green infinitely often and red only finitely often, hence from some point
     it is always assigned to a set inside the same tuple", without demanding
     greenness at every single step (which `rankShift` would not preserve). -/
-def TailComplete (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
+def CompletenessCondition (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q) [Fintype Q]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin σ.m) (j r : ℕ) : Prop :=
   r < rankBound Q σ ∧

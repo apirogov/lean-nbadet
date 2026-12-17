@@ -13,7 +13,7 @@ public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.GoodPred
 
 /-!
-# The final completeness transfer (`TailComplete → accepting run`)
+# The final completeness transfer (`CompletenessCondition → accepting run`)
 
 Mirrors `E3.goodpieces` on the modular `mGoodSet`/`mGoodReach`/`mUnmarkedLengthBound`.
 -/

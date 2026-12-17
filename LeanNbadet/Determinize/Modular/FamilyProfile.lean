@@ -15,7 +15,7 @@ public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 # Family-level terminal-transfer interface
 
 This file lifts the modular terminal-transfer predicates (`SoundnessCondition`,
-`TailComplete`) from the base macro-state construction to arbitrary
+`CompletenessCondition`) from the base macro-state construction to arbitrary
 `PluginFamily` instances.  The generic completion theorem takes the per-tuple
 soundness/completeness analysis and transfer obligations as hypotheses; the
 tuple-type case split (standard / breakpoint / deterministic / ranked buffer)
@@ -43,9 +43,9 @@ theorem pluginDPAFam_complete [Fintype Q] (p : PluginFamily Q Symbol σ)
         ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w)
     (hCompleteAnalysis : ωAcceptor.Accepts
         (pluginDPAFamFaithfulWithDec p nba dec σs) w →
-      ∃ (i : Fin σ.m) (j r : ℕ), TailCompleteFam p nba dec σs w i j r)
+      ∃ (i : Fin σ.m) (j r : ℕ), CompletenessConditionFam p nba dec σs w i j r)
     (hCompleteTransfer : ∀ (i : Fin σ.m) (j r : ℕ),
-      TailCompleteFam p nba dec σs w i j r → ωAcceptor.Accepts nba w) :
+      CompletenessConditionFam p nba dec σs w i j r → ωAcceptor.Accepts nba w) :
     ωAcceptor.Accepts (pluginDPAFamFaithfulWithDec p nba dec σs) w ↔
       ωAcceptor.Accepts nba w := by
   constructor

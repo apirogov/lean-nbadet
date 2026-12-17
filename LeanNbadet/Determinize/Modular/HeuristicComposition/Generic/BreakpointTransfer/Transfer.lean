@@ -12,7 +12,7 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Breakp
 # Breakpoint transfer: unmarked-run stabilization and final transfer
 
 Marked-edge analysis, unmarked-run stabilization facts, and the final
-`TailCompleteFam` transfer for breakpoint tuples.
+`CompletenessConditionFam` transfer for breakpoint tuples.
 -/
 
 @[expose] public section
@@ -406,11 +406,11 @@ lemma heuristicMKLeOfTupleEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact RawState.mKFam_le_of_mem_events (heuristicFamily nba) nba s x dec hev
 
 /-- **The accepting-breakpoint completeness transfer.**  An all-accepting
-breakpoint tuple with a `TailCompleteFam` witness yields an accepting NBA run,
+breakpoint tuple with a `CompletenessConditionFam` witness yields an accepting NBA run,
 with no old-rank side condition: at a minimal green witness either the old
 rank is present, or the fresh next rank must be `r` itself (a smaller rank
 would emit a smaller priority, contradicting the tail minimality). -/
-theorem heuristicBreakpointTailCompleteTransferFam [Fintype Q]
+theorem heuristicBreakpointCompletenessConditionTransferFam [Fintype Q]
     (nba : NA.Buchi Q Symbol)
         [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
@@ -419,7 +419,7 @@ theorem heuristicBreakpointTailCompleteTransferFam [Fintype Q]
       = acceptingBreakpointComponentRule ((extSetup nba).prt i))
     (hacc : (extSetup nba).prt i ⊆ nba.accept)
     (htotal : ∀ (q : Q) (x : Symbol), ∃ q', nba.Tr q x q')
-    (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
+    (hT : CompletenessConditionFam (heuristicFamily nba) nba dec σs w i j r) :
     ωAcceptor.Accepts nba w := by
   classical
   have hprio : ∀ᶠ n in atTop,

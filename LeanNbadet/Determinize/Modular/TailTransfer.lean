@@ -10,7 +10,7 @@ public import LeanNbadet.Determinize.Modular.Transfer
 public import LeanNbadet.Determinize.Modular.BufferDag
 public import LeanNbadet.Determinize.Correctness.Completeness.SliceSources
 
-/-! # `TailComplete → accepting NBA run` (modular, via checkpoint König) -/
+/-! # `CompletenessCondition → accepting NBA run` (modular, via checkpoint König) -/
 
 @[expose] public section
 
@@ -48,12 +48,12 @@ private lemma natFind_eq_iff_of_monotone {ts : ℕ → ℕ}
         have hsp := Nat.find_spec (hunbdd n)
         omega
 
-theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+theorem completenessCondition_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (hne : nba.start.Nonempty)
-    (i : Fin σ.m) (j r : ℕ) (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
+    (i : Fin σ.m) (j r : ℕ) (hT : CompletenessCondition nba σ (ambientDec Q) σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := mRunStabilization_of_TailComplete nba σ σs w i j r hT
+  obtain ⟨t0, hreg⟩ := mRunStabilization_of_CompletenessCondition nba σ σs w i j r hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega

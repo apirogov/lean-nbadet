@@ -13,7 +13,7 @@ public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
-# From `TailComplete` to good-pieces run stabilization (`mRunStabilization`)
+# From `CompletenessCondition` to good-pieces run stabilization (`mRunStabilization`)
 -/
 
 @[expose] public section
@@ -26,10 +26,11 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- **The good-pieces run-stabilization condition from `TailComplete`.** -/
-theorem mRunStabilization_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+/-- **The good-pieces run-stabilization condition from `CompletenessCondition`.** -/
+theorem mRunStabilization_of_CompletenessCondition [Fintype Q] (nba : NA.Buchi Q Symbol) (σ :
+    ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (j r : ℕ)
-    (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
+    (hT : CompletenessCondition nba σ (ambientDec Q) σs w i j r) :
     ∃ t0, mRunStabilization nba σ σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
