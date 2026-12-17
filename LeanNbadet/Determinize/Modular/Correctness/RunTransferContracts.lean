@@ -9,10 +9,11 @@ module
 public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
-# Modular tail contracts
+# Modular run-transfer contracts
 
-The soundness and completeness tail contracts `SoundnessCondition` and `CompletenessCondition`
-together with the uniform rank bound used to state them.
+The soundness and completeness transfer conditions `SoundnessCondition` and
+`CompletenessCondition`, together with the uniform rank bound used to state
+them.
 -/
 
 @[expose] public section

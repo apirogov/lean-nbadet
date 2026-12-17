@@ -9,7 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.Correctness.PoolBounds
 public import LeanNbadet.Determinize.Modular.Correctness.PriorityFacts
 public import LeanNbadet.Determinize.Modular.Correctness.SingleBridge
-public import LeanNbadet.Determinize.Modular.Correctness.TailContracts
+public import LeanNbadet.Determinize.Modular.Correctness.RunTransferContracts
 
 /-!
 # Shared modular correctness facts and the single-tuple bridge
@@ -19,8 +19,8 @@ Public aggregator for the shared modular correctness layer, split by ownership:
 - `Correctness/PriorityFacts`: priority/parity facts and the base dominating
   rank sentinel bound;
 - `Correctness/PoolBounds`: pool cardinality and dominating-rank run bounds;
-- `Correctness/TailContracts`: the `SoundnessCondition`/`CompletenessCondition` contracts and
-  their uniform rank bound;
+- `Correctness/RunTransferContracts`: the `SoundnessCondition`/`CompletenessCondition`
+  transfer conditions and their uniform rank bound;
 - `Correctness/SingleBridge`: the one-tuple run/priority correspondence with
   the executable base construction.
 

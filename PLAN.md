@@ -59,7 +59,6 @@ family.  No item requires a new correctness engine.
 
 | Priority | Current names | Proposed direction | Footprint / effort |
 |---|---|---|---|
-| 2 | `SoundnessCondition`, `CompletenessCondition`, `TailContracts` | `SoundnessCondition`, `CompletenessCondition`, `RunTransferContracts`; apply corresponding `…Fam`/heuristic suffixes | 48, 63, and 3 references; **M**, one family per commit |
 | 2 | `ProfileFrom` | `ProfileConstruction` | 116 references in 10 files; **M**, mechanical |
 | 2 | `mK` | `dominantRank` | 485 references in 30 files; **L**, large but mechanical, split by module |
 | 2 | `mPruneOf` | `pruneTuple` | 859 references in 24 files; **L**, largest shorthand family, split by module |
