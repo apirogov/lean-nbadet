@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.DirectProof
-public import LeanNbadet.Determinize.Modular.EngineFrom
+public import LeanNbadet.Determinize.Modular.RunAnalysisConstruction
 public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 public import LeanNbadet.Determinize.Modular.TailTransfer
@@ -15,7 +15,8 @@ public import LeanNbadet.Determinize.Modular.TailTransfer
 /-!
 # Language equivalence from a tracked accepting run
 
-The arbitrary-start engine in `EngineFrom` discharges the soundness and zero-red
+The arbitrary-start analysis construction in `RunAnalysisConstruction` discharges the soundness
+and zero-red
 analysis; this file instantiates it at `mInit` and isolates the remaining
 eventual activity and tracking premises.
 -/

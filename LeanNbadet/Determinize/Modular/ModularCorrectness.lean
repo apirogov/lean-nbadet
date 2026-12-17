@@ -611,7 +611,7 @@ theorem mRun_hzero_red_auto [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [show (ωSequence.drop N w) n = w (n + N) from rfl,
       show w (n + N) = w (N + n) from congrArg w (Nat.add_comm n N)]
     exact hrun (N + n)
-  have hz := EngineFrom.mRun_hzero_red nba σ σs w' u' i₀ s0 hQs hinit hrun' hprt'
+  have hz := RunAnalysisConstruction.mRun_hzero_red nba σ σs w' u' i₀ s0 hQs hinit hrun' hprt'
   intro i hgi
   have hconvG : ∀ t,
       (0 ∈ (pruneTuple nba (mRun nba σs (ambientDec Q) (mInit nba σ) w (N + t))

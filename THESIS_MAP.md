@@ -135,7 +135,7 @@ merge strategy (`opt:273–276`).
 | Shared profile and family infrastructure | `RunStabilizationDefs`, `FamilyProfile`, `FamilySettling`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc/*` |
 | Run and buffer analysis | `RunTracking*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
 | Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
-| Direct proof analysis and stabilization | `DirectProof/*`, `ProfileConstruction`, `ProfileMonoKNeverRed`, `EngineFrom` |
+| Direct proof analysis and stabilization | `DirectProof/*`, `ProfileConstruction`, `ProfileMonoKNeverRed`, `RunAnalysisConstruction` |
 | Language/event transfer | `Language`, `EventFrom`, `RunStabilization`, `Transfer`, `TailTransfer` |
 | Capstones | `ModularCorrectness`, `ModularLanguage`, `SingleBridge` |
 

@@ -51,7 +51,6 @@ public import LeanNbadet.Determinize.Modular.DirectProof.Analysis
 public import LeanNbadet.Determinize.Modular.DirectProof.ChildSlot
 public import LeanNbadet.Determinize.Modular.DirectProof.ProfileMono
 public import LeanNbadet.Determinize.Modular.Dpa
-public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.FamilyProfile
@@ -106,6 +105,7 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.Slot
 public import LeanNbadet.Determinize.Modular.Relocate
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RuleDefs
+public import LeanNbadet.Determinize.Modular.RunAnalysisConstruction
 public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.RunStabilization
 public import LeanNbadet.Determinize.Modular.RunStabilizationDefs

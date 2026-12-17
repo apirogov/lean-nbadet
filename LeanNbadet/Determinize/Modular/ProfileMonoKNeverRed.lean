@@ -13,11 +13,13 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 # Shared modular pruning utilities
 
 The micro-lemmas about `mStep`/`mReloc`/`pruneTuple`/`mRed` that are shared by the
-arbitrary-start never-red engine (`EngineFrom`) and the language capstone: step
+arbitrary-start never-red analysis construction (`RunAnalysisConstruction`) and the language
+capstone: step
 entry shapes, the death/survivor and merged-rank facts, red-slice containment,
 the density-to-pool bridge, and the hit-local event lemmas.
 
-The k-never-red engine itself lives in `Modular/EngineFrom.lean`.
+The k-never-red analysis construction itself lives in
+`Modular/RunAnalysisConstruction.lean`.
 -/
 
 @[expose] public section

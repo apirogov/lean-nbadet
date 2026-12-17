@@ -6,14 +6,15 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.EngineFrom
+public import LeanNbadet.Determinize.Modular.RunAnalysisConstruction
 public import LeanNbadet.Determinize.Modular.Language
 
 /-!
 # Event analysis from hit-local activity
 
 This file shifts the global event analysis to the accepting run's terminal
-tuple, applies the arbitrary-start never-red engine, and transfers the result
+tuple, applies the arbitrary-start never-red analysis construction, and transfers
+the result
 back to the original modular run.
 -/
 
@@ -99,7 +100,7 @@ lemma mRun_hnred_shift_of_event_hits [Fintype Q] (nba : NA.Buchi Q Symbol)
     hNh n (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hn)
   have hp : ∀ n, M ≤ n → k ≤ (mRun nba σs (ambientDec Q) s0 w' n).poolSize :=
     fun n hn => hpool n (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hn)
-  exact EngineFrom.mRun_hnred_of_pack nba σ σs w' u' i s0 hQs hinit hrun hprt k M
+  exact RunAnalysisConstruction.mRun_hnred_of_pack nba σ σs w' u' i s0 hQs hinit hrun hprt k M
     hM hk hp hinf
 
 end LeanNbadet.Determinize

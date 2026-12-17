@@ -10,11 +10,11 @@ public import LeanNbadet.Determinize.Modular.ProfileConstruction
 public import LeanNbadet.Determinize.Modular.ProfileMonoKNeverRed
 
 /-!
-# Arbitrary-start global never-red engine
+# Arbitrary-start global never-red analysis construction
 
-The global never-red residual engine and pack for an arbitrary start
-macro-state `s0`, under the tracking hypotheses `u 0 ∈ s0.Qs` and
-`∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.  This is the primary engine:
+The global never-red residual analysis construction and pack for an arbitrary
+start macro-state `s0`, under the tracking hypotheses `u 0 ∈ s0.Qs` and
+`∀ j, u 0 ∈ σ.prt j → u 0 ∈ (s0.comps j).Qt`.  This is the primary construction:
 `Language` obtains the `mInit` versions by instantiating it.  The shared
 pruning utilities live in `ProfileMonoKNeverRed`; the shifted-run profile
 helpers live in `ProfileConstruction`.
@@ -29,7 +29,7 @@ open LeanNbadet.Determinize.Soundness
 
 variable {Q Symbol : Type*} [Fintype Q]
 
-namespace EngineFrom
+namespace RunAnalysisConstruction
 
 open LeanNbadet.Determinize
 
@@ -169,9 +169,9 @@ lemma mRun_k_never_red_survivor_gt (nba : NA.Buchi Q Symbol) (σ : ModularSetup 
 
 
 
-/-- **Landing engine (modular `k_never_red_landing`):** any node `v'` strictly
+/-- **Landing lemma (modular `k_never_red_landing`):** any node `v'` strictly
     right of `pos_i1` with rank below the old boundary forces a chain node `z`
-    on the new σ-path (rank `< k`), using `walkUp_landing` + the boundary engine. -/
+    on the new σ-path (rank `< k`), using `walkUp_landing` + the boundary lemma. -/
 lemma mRun_k_never_red_landing (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -1395,9 +1395,9 @@ lemma mRun_k_never_redσ_lt_pool (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     h_slot' h_case2 h_res
 
 
-/-- **Global `k`-never-red engine:** a red event in any tuple disappears from
+/-- **Global `k`-never-red analysis:** a red event in any tuple disappears from
     `allRanks`.  Rank disjointness then excludes it from the run tuple's pruned
-    slice, so the residual engine applies to the run profile without any
+    slice, so the residual construction applies to the run profile without any
     same-tuple hypothesis. -/
 lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (dec : ∀ t : Set Q, Decidable t.Nonempty)
@@ -1439,8 +1439,9 @@ lemma mRun_k_never_red_global (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 
 
 /-- **Global zero-red finiteness from any tracked run:** instantiate the global
-    engine at `k = 0`.  All analytic bounds are trivial and red events in every
-    tuple are covered directly, without a same-tuple or acceptance hypothesis. -/
+    analysis at `k = 0`.  All analytic bounds are trivial and red events in
+    every tuple are covered directly, without a same-tuple or acceptance
+    hypothesis. -/
 lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
     (s0 : MacroState Q σ) (hQs : u 0 ∈ s0.Qs)
@@ -1568,6 +1569,6 @@ lemma mRun_hnred_of_pack (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   rw [hmk]
   exact hn
 
-end EngineFrom
+end RunAnalysisConstruction
 
 end LeanNbadet.Determinize
