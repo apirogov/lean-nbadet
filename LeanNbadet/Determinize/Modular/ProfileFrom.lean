@@ -219,7 +219,7 @@ theorem hmono_step_global_from [Fintype Q] (nba : NA.Buchi Q Symbol)
   exact profileLEk_trans k h_step_mono h_pos_mono
 
 /-- **Arbitrary-start pruned-slice positivity.** -/
-lemma stepRegime_hlen_from [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma prunedSliceLength_pos_from [Fintype Q] (nba : NA.Buchi Q Symbol)
     (σ : ModularSetup Q) (σs : MergeStrategy Q)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (s0 : MacroState Q σ)
     (w : ωSequence Symbol) (u : ℕ → Q) (i : Fin σ.m)
@@ -254,7 +254,7 @@ noncomputable def mRunDltFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     ∀ n, Fin (finalComp nba (mRun nba σs dec s0 w n) (w n) dec σs i).arity :=
   fun n => ⟨0, by
     rw [finalComp_arity_eq_grpMax nba (mRun nba σs dec s0 w n) (w n) dec σs i
-      (stepRegime_hlen_from nba σ σs dec s0 w u i hQs hinit hrun hprt n)]
+      (prunedSliceLength_pos_from nba σ σs dec s0 w u i hQs hinit hrun hprt n)]
     omega⟩
 
 /-- **Arbitrary-start accepting left-child visits.** -/

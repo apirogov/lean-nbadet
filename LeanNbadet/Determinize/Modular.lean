@@ -26,12 +26,12 @@ public import LeanNbadet.Determinize.Modular.EngineFrom
 public import LeanNbadet.Determinize.Modular.EventFrom
 public import LeanNbadet.Determinize.Modular.FamilyBounds
 public import LeanNbadet.Determinize.Modular.FamilyProfile
-public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.FamilySettling
 public import LeanNbadet.Determinize.Modular.GoodPred
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.AdmissibleConcrete
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Core
-public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Regime
+public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer.Transfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.BreakpointTransfer
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.ChildSlot
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.Composition.Completeness
@@ -76,8 +76,8 @@ public import LeanNbadet.Determinize.Modular.ProfileMonoReloc
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RegimeGap
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.RightChild
 public import LeanNbadet.Determinize.Modular.ProfileMonoReloc.Slot
-public import LeanNbadet.Determinize.Modular.Regime
-public import LeanNbadet.Determinize.Modular.RegimeDefs
+public import LeanNbadet.Determinize.Modular.RunStabilization
+public import LeanNbadet.Determinize.Modular.RunStabilizationDefs
 public import LeanNbadet.Determinize.Modular.Relocate
 public import LeanNbadet.Determinize.Modular.RightNoEntry
 public import LeanNbadet.Determinize.Modular.RuleDefs

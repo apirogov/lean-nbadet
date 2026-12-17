@@ -9,7 +9,7 @@ module
 public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.DetTransfer.Core
 
 /-!
-# Deterministic transfer: final regime and language theorem
+# Deterministic transfer: final run stabilization and language theorem
 
 The deterministic accepting-run transfer, the unconditional completeness
 analysis, and the final family language theorem.
@@ -21,15 +21,15 @@ namespace LeanNbadet.Determinize.GenericHeuristic
 open Set Cslib Automata Filter
 variable {Q Symbol : Type*}
 
-/-- **Deterministic transfer from a rank regime.**  Green witnesses in the
+/-- **Deterministic transfer from run stabilization.**  Green witnesses in the
 rank carrier yield an accepting tracked run by finite-set pigeonhole and König's
 lemma; a reachable prefix extends it to an accepting NBA run. -/
-theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
+theorem heuristicDetAcceptsOfRunStabilization [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) {r : ℕ}
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hreg : ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i)
+    (hreg : ∃ t0, ∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w r n i)
     (hgreen : ∃ᶠ n in atTop,
       r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
         ((heuristicRun nba dec σs w n).pruneCompFam
@@ -37,7 +37,7 @@ theorem heuristicDetAcceptsOfRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
     ωAcceptor.Accepts nba w := by
   classical
   obtain ⟨t0, hreg⟩ := hreg
-  have hreg' : ∀ n ≥ t0 + 1, heuristicRegimeStep nba dec σs w r n i :=
+  have hreg' : ∀ n ≥ t0 + 1, heuristicRunStabilizationStep nba dec σs w r n i :=
     fun n hn => hreg n (by omega)
   have hsubset := heuristicDetCompRankSetSubsetIterImageSeq nba dec σs w (t0 + 1) r i
     hdet hreg'
@@ -256,18 +256,18 @@ lemma heuristicRankMemAllRanksOfSlice [Fintype Q]
   rwa [hmr, hge, hmerged] at hmem
 
 
-/-- **Deterministic regime, including fresh green ranks.**  Once the frozen
+/-- **Deterministic run stabilization, including fresh green ranks.**  Once the frozen
 rank count is stable, a green rank cannot normalize below itself: that would
 strictly increase the count.  The green successor therefore carries the old
-rank and starts the regime. -/
-theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
+rank and starts run stabilization. -/
+theorem heuristicDetRunStabilizationOfTailCompleteFam [Fintype Q]
     (nba : NA.Buchi Q Symbol)
         [heuristicData : HeuristicData Q Symbol nba] (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol)
     (i : Fin (extSetup nba).m) (j r : ℕ)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
     (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
-    ∃ t0, ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i := by
+    ∃ t0, ∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w r n i := by
   classical
   have hprio : ∀ᶠ n in atTop,
       2 * r + 2 ≤ (heuristicRun nba dec σs w n).prioFamFaithful
@@ -345,7 +345,7 @@ theorem heuristicDetRegimeOfTailCompleteFam [Fintype Q]
       (((heuristicRun nba dec σs w (n + 1)).comps i).rank p).val = r := by
     rw [heuristicRun_succ]
     exact hex
-  exact ⟨n + 1, heuristicRegimeFromExists nba dec σs w i r (n + 1)
+  exact ⟨n + 1, heuristicRunStabilizationFromExists nba dec σs w i r (n + 1)
     (fun m hm => hT' m (by omega)) hex'⟩
 
 
@@ -358,8 +358,8 @@ theorem heuristicDetTailCompleteTransferFam [Fintype Q]
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
     (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
     ωAcceptor.Accepts nba w := by
-  have hreg := heuristicDetRegimeOfTailCompleteFam nba dec σs w i j r hdet hT
-  exact heuristicDetAcceptsOfRegime nba dec σs w i hdet hreg hT.2.2.1
+  have hreg := heuristicDetRunStabilizationOfTailCompleteFam nba dec σs w i j r hdet hT
+  exact heuristicDetAcceptsOfRunStabilization nba dec σs w i hdet hreg hT.2.2.1
 
 
 /-- A red signal in one tuple excludes the green signal of the same rank in

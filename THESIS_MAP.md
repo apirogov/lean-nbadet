@@ -132,11 +132,11 @@ merge strategy (`opt:273–276`).
 
 | Proof layer | Modules |
 |---|---|
-| Shared profile and family infrastructure | `RegimeDefs`, `FamilyProfile`, `FamilyRegime`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc/*` |
+| Shared profile and family infrastructure | `RunStabilizationDefs`, `FamilyProfile`, `FamilySettling`, `FamilyBounds`, `AnalysisDefs`, `ProfileMonoReloc/*` |
 | Run and buffer analysis | `RunTracking*`, `RunDag`, `BufferDag`, `GoodSet`, `GoodPred`, `LeftNoEntry`, `RightNoEntry`, `UnmarkedBound` |
 | Shared priority, pool, and transfer conditions | `Modular/Correctness/*` |
 | Direct proof analysis and stabilization | `DirectProof/*`, `ProfileFrom`, `ProfileMonoKNeverRed`, `EngineFrom` |
-| Language/event transfer | `Language`, `EventFrom`, `Regime`, `Transfer`, `TailTransfer` |
+| Language/event transfer | `Language`, `EventFrom`, `RunStabilization`, `Transfer`, `TailTransfer` |
 | Capstones | `PoolFrom`, `ModularLanguage`, `SingleBridge` |
 
 `PoolFrom.lean` contains `modular_language_of_nonempty_total` and

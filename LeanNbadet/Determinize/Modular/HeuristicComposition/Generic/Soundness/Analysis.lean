@@ -773,7 +773,7 @@ lemma detEventGreenFromOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     detRunRankEventuallyConstantFromOfRule nba dec σs w j hrule N htrack hrun hprt
   exact detEventGreenFromOfStable nba dec σs w j hrule N hr hrun hinf hprt hM hconst hdom
 
-/-- **Deterministic terminal-regime reduction:** an accepting run tracked from
+/-- **Deterministic terminal-transfer reduction:** an accepting run tracked from
     `N` in a deterministic tuple yields `TailSoundFam` for the heuristic family. -/
 lemma detTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1045,7 +1045,7 @@ lemma heuristicBreakpointEventGreenOfTracked [Fintype Q] (nba : NA.Buchi Q Symbo
   exact heuristicBreakpointEventGreenFrom nba dec σs w j N hbrk hprt_acc htrack hrun hinf
     hprt hr hM hconst hdom
 
-/-- **Breakpoint terminal-regime reduction:** an accepting run tracked from `N`
+/-- **Breakpoint terminal-transfer reduction:** an accepting run tracked from `N`
     in an accepting-SCC breakpoint tuple yields `TailSoundFam`. -/
 lemma heuristicBreakpointTailSoundFamOfTracked [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
@@ -1662,7 +1662,7 @@ theorem heuristicDPAFam_language_of_analyses [Fintype Q] (nba : NA.Buchi Q Symbo
     (fun i N hS => pluginDPAFam_accepts_of_tailSoundFam (heuristicFamily nba) nba dec σs w i N hS)
     hCompleteAnalysis hCompleteTransfer
 
-/-- **Family `stepRegime` ingredient:** a tracked successor inside the
+/-- **Family prune-slice ingredient:** a tracked successor inside the
     responsibility set makes the prune slice nonempty. -/
 lemma heuristicPruneSliceNonemptyOfMemPrt [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]

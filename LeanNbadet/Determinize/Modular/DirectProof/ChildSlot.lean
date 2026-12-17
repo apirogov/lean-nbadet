@@ -896,7 +896,7 @@ theorem mlpsiF_profileLEk_ge_parent (nba : NA.Buchi Q Symbol)
     with a nonempty weakened left child,
     `profileLEk k (rankProfile finalComp (mlpsiF p)) (rankProfile c p)`.
     Root case uses the dense-rank bound from `prune_absorb_empty_rank_le`;
-    parent branches reuse the generic regime lemmas at the left slot `J = 2p`. -/
+    parent branches reuse the generic run-stabilization lemmas at the left slot `J = 2p`. -/
 theorem mlpsiF_profileLEk_ge (nba : NA.Buchi Q Symbol)
     (s : MacroState Q σ) (x : Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (i : Fin σ.m) {k : ℕ} (hk : k ≤ mK nba s x dec)
@@ -1359,7 +1359,7 @@ lemma mlpsiF_lt_mhpsiFOr_of_le (nba : NA.Buchi Q Symbol)
   rw [hval, hvalQ]
   exact lt_of_le_of_ne hmono hne_slot
 
-/-- **Left-visit strict profile decrease (core of regime-kill Case B):** at a
+/-- **Left-visit strict profile decrease (core of run-stabilization Case B):** at a
     state `S`/symbol `x`, for claimer `p ≤ q` with `(S.comps i).rank q < k`, the
     `mlpsiF p` profile is strictly `profileLT`-smaller than the `mhpsiFOr q`
     profile in `finalComp S x`.  From the strict slot order + `rp_idx`. -/

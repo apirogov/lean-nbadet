@@ -275,7 +275,7 @@ lemma existsMKFamEventOfObligations [Fintype Q] (nba : NA.Buchi Q Symbol)
           (RawState.initFam p.store nba σ) w n).mKFam p nba (w n) dec = k) :=
   runFam_exists_mKFam_event p nba dec σs w (signalsBoundedOfObligations nba h)
 
-/-- Generic terminal-regime constructor: a tracked accepting run plus an
+/-- Generic terminal-transfer constructor: a tracked accepting run plus an
 eventually minimal green rank yields `TailSoundFam`. -/
 lemma tailSoundFamOfEventGreen [Fintype Q] (p : PluginFamily Q Symbol σ)
     (nba : NA.Buchi Q Symbol) (dec : ∀ t : Set Q, Decidable t.Nonempty)

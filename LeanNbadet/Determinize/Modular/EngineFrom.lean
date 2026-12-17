@@ -1452,7 +1452,7 @@ lemma mRun_zero_not_mem_mRed (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
   set i₀ := max i₁ 1
   exact Filter.eventually_atTop.mpr ⟨i₀,
     mRun_k_never_red_global nba σ σs (ambientDec Q) w u i s0 hQs hinit hrun hprt 0 i₀
-      (fun n _ => stepRegime_hlen_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt n)
+      (fun n _ => prunedSliceLength_pos_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun hprt n)
       (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
       (fun _ _ => Nat.zero_le _) (fun _ _ => Nat.zero_le _)
       (fun n hn => hdense n (by omega)) (fun n hn => hk n (by omega))⟩
@@ -1529,7 +1529,7 @@ lemma mRun_k_never_red_global_pack_of_pool (nba : NA.Buchi Q Symbol) (σ : Modul
   set i₀ := max i₁ (max i₂ M)
   exact Filter.eventually_atTop.mpr ⟨i₀,
     mRun_k_never_red_global nba σ σs (ambientDec Q) w u i s0 hQs hinit hrun hprt k i₀
-      (fun n _ => stepRegime_hlen_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun
+      (fun n _ => prunedSliceLength_pos_from nba σ σs (ambientDec Q) s0 w u i hQs hinit hrun
         hprt n)
       (fun n hn => hstab n (by omega)) (fun n hn => kdom n (by omega))
       (fun n hn => hpool n (by omega)) (fun n hn => h34all n (by omega))

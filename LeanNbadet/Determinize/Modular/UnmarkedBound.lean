@@ -82,7 +82,7 @@ there is a length `S` such that no unmarked run-DAG path of length `S` starts
 in `mGoodSet(t)`. -/
 theorem mUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {t0 t k : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
-    (i : Fin σ.m) (hreg : mRegime nba σ σs w k t0 i)
+    (i : Fin σ.m) (hreg : mRunStabilization nba σ σs w k t0 i)
     (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
       (((mState nba σ σs w t).comps i).rank p).val = k) :
     ∃ S, ∀ (p : ℕ → ℕ),

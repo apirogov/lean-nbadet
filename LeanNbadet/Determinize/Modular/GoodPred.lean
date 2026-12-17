@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.LeftNoEntry
-public import LeanNbadet.Determinize.Modular.RegimeDefs
+public import LeanNbadet.Determinize.Modular.RunStabilizationDefs
 
 /-! # `mGoodPred`: good-set predecessors on the fixed tuple -/
 
@@ -112,7 +112,7 @@ def mUnmarkedRun [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
 segment that visits an accepting state. -/
 theorem mGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin σ.m)
-    (hreg : mRegime nba σ σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
+    (hreg : mRunStabilization nba σ σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
     (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
       (((mState nba σ σs w t).comps i).rank p).val = k)
     (hS : ∀ (p : ℕ → ℕ),

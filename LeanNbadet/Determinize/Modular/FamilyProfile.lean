@@ -6,15 +6,15 @@ Authors: Anton Pirogov
 
 module
 
-public import LeanNbadet.Determinize.Modular.FamilyRegime
+public import LeanNbadet.Determinize.Modular.FamilySettling
 public import LeanNbadet.Determinize.Modular.AnalysisDefs
 public import LeanNbadet.Determinize.Correctness.Soundness.BoundedMinimum
 public import LeanNbadet.Determinize.Correctness.Profile.Boundaries
 
 /-!
-# Family-level terminal-regime interface
+# Family-level terminal-transfer interface
 
-This file lifts the modular terminal-regime predicates (`TailSound`,
+This file lifts the modular terminal-transfer predicates (`TailSound`,
 `TailComplete`) from the base macro-state construction to arbitrary
 `PluginFamily` instances.  The generic completion theorem takes the per-tuple
 soundness/completeness analysis and transfer obligations as hypotheses; the

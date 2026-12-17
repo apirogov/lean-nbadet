@@ -93,7 +93,7 @@ lemma heuristicExistsMKFamEvent [Fintype Q] (nba : NA.Buchi Q Symbol)
             (extSetup nba)) w n).mKFam (heuristicFamily nba) nba (w n) dec = k) :=
   existsMKFamEventOfObligations nba (hobl nba) dec σs w
 
-/-- **Terminal-regime reduction for the heuristic family.** -/
+/-- **Terminal-transfer reduction for the heuristic family.** -/
 lemma heuristicTailSoundFamOfEventGreen [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)

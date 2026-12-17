@@ -177,7 +177,7 @@ lemma heuristicKNeverRedGlobalPackOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
     intro m hm
     have hne : 0 < ((heuristicRun nba dec σs w (N + m)).pruneCompFam
         (heuristicFamily nba) nba (w (N + m)) dec i).slice.length :=
-      heuristicStepRegimeHlenFrom nba dec σs w i N (N + m) (by omega) htrack hprt hrun
+      heuristicPrunedSliceLengthPosFrom nba dec σs w i N (N + m) (by omega) htrack hprt hrun
     by_cases hA : pruneA ((heuristicRun nba dec σs w (N + m)).relocCompFam
         (heuristicFamily nba) nba (w (N + m)) i).toPreSlice = []
     · have hdr : ((heuristicRun nba dec σs w (N + m)).pruneCompFam
@@ -220,7 +220,8 @@ lemma heuristicKNeverRedGlobalPackOfPool [Fintype Q] (nba : NA.Buchi Q Symbol)
       (fun m hm => hkdom m (by omega)) (fun m hm => hpool m (by omega)) hinf
   set i₀ := max i₁ M
   have kill := heuristicKNeverRedGlobal nba dec σs w i N i₀ k htrack hrun hprt hstd
-    (fun m _ => heuristicStepRegimeHlenFrom nba dec σs w i N (N + m) (by omega) htrack hprt hrun)
+    (fun m _ => heuristicPrunedSliceLengthPosFrom nba dec σs w i N (N + m) (by omega)
+      htrack hprt hrun)
     (fun m hm => hstab m (by omega))
     (fun m hm => hpool m (by omega)) (fun m hm => h34 m (by omega))
     (fun m hm => hdense m (by omega)) (fun m hm => hk m (by omega))
@@ -702,8 +703,8 @@ lemma heuristicExistsCompRankSuccOfStandard [Fintype Q] (nba : NA.Buchi Q Symbol
     rw [hsl_eq]; exact her
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk hfrozen slF hsl_r
 
-/-- The family per-step good-regime condition at time `n`. -/
-def heuristicRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- The family per-step run-stabilization condition at time `n`. -/
+def heuristicRunStabilizationStep [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k n : ℕ) (i : Fin (extSetup nba).m) : Prop :=
@@ -719,13 +720,13 @@ def heuristicRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol)
       (((heuristicRun nba dec σs w n).comps i).rank p).val = k)
   ∧ k < (heuristicRun nba dec σs w n).stepPool + i
 
-/-- The family good-regime on a tail: per-step facts plus `k` green infinitely
+/-- The family run stabilization on a tail: per-step facts plus `k` green infinitely
     often. -/
-def heuristicRegime [Fintype Q] (nba : NA.Buchi Q Symbol)
+def heuristicRunStabilization [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (k t0 : ℕ) (i : Fin (extSetup nba).m) : Prop :=
-  (∀ n ≥ t0, heuristicRegimeStep nba dec σs w k n i)
+  (∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w k n i)
   ∧ (∃ᶠ n in Filter.atTop,
       k ∈ ((heuristicRun nba dec σs w n).pruneCompFam
         (heuristicFamily nba) nba (w n) dec i).green)

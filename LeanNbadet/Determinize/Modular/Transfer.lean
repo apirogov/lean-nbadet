@@ -7,7 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadet.Determinize.Modular.DirectProof
-public import LeanNbadet.Determinize.Modular.Regime
+public import LeanNbadet.Determinize.Modular.RunStabilization
 public import LeanNbadet.Determinize.Modular.UnmarkedBound
 public import LeanNbadet.Determinize.Modular.GoodSet
 public import LeanNbadet.Determinize.Modular.GoodPred
@@ -33,7 +33,7 @@ every state of `mGoodSet` at time `t+S` is reachable by an accepting length-`S`
 run segment from some state of `mGoodSet` at time `t`. -/
 theorem mGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin σ.m)
-    (hreg : mRegime nba σ σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
+    (hreg : mRunStabilization nba σ σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
     (hk_t : ∃ p : Fin ((mState nba σ σs w t).comps i).arity,
       (((mState nba σ σs w t).comps i).rank p).val = k) :
     ∃ S, 0 < S ∧

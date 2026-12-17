@@ -169,7 +169,7 @@ lemma mem_ranks_toPreSlice (c : MComponent Q poolSize) (i : Fin c.arity) :
     with ranks re-densified to `0 .. arity-1` (via `rankShift`, equal to
     `normalize`'s dense rank by `normalize_dense_rank_eq_count`).  Unlike
     `toComponentLocal`, this needs no positivity/non-emptiness hypotheses — it is
-    the scale in which the modular `profileAt` is tracked for the terminal-regime
+    the scale in which the modular `profileAt` is tracked for the terminal-transfer
     reduction. -/
 noncomputable def toRankTupleLocal (c : MComponent Q poolSize) : RankTuple Q poolSize where
   arity := c.arity

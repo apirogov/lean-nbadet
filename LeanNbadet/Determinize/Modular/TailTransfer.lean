@@ -53,7 +53,7 @@ theorem tailComplete_transfer [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modula
     (i : Fin σ.m) (j r : ℕ) (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := mRegime_of_TailComplete nba σ σs w i j r hT
+  obtain ⟨t0, hreg⟩ := mRunStabilization_of_TailComplete nba σ σs w i j r hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega

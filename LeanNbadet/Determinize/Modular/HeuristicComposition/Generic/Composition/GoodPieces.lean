@@ -440,7 +440,7 @@ theorem heuristicGoodReach [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hreg : heuristicRegime nba dec σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
+    (hreg : heuristicRunStabilization nba dec σs w k t0 i) {t S : ℕ} (ht : t0 ≤ t)
     (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k)
     (hS : ∀ (p : ℕ → ℕ),
@@ -639,7 +639,7 @@ theorem heuristicUnmarkedLengthBound [Fintype Q] (nba : NA.Buchi Q Symbol)
     (w : ωSequence Symbol) {t0 t k : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
     (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hreg : heuristicRegime nba dec σs w k t0 i)
+    (hreg : heuristicRunStabilization nba dec σs w k t0 i)
     (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
     ∃ S, ∀ (p : ℕ → ℕ),
@@ -745,7 +745,7 @@ theorem heuristicGoodpieces [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {k t0 : ℕ} (i : Fin (extSetup nba).m)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
-    (hreg : heuristicRegime nba dec σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
+    (hreg : heuristicRunStabilization nba dec σs w k t0 i) {t : ℕ} (ht0 : 0 < t) (ht : t0 ≤ t)
     (hk_t : ∃ p : Fin ((heuristicRun nba dec σs w t).comps i).arity,
       (((heuristicRun nba dec σs w t).comps i).rank p).val = k) :
     ∃ S, 0 < S ∧
@@ -844,7 +844,7 @@ theorem heuristicTailCompleteTransferFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     (j r : ℕ) (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
     ∃ ss : Cslib.ωSequence Q, nba.Run w ss ∧ ∃ᶠ n in atTop, ss n ∈ nba.accept := by
   classical
-  obtain ⟨t0, hreg⟩ := heuristicRegimeOfTailCompleteFam nba dec σs w i j r hstd hT
+  obtain ⟨t0, hreg⟩ := heuristicRunStabilizationOfTailCompleteFam nba dec σs w i j r hstd hT
   let i0 : ℕ := t0 + 1
   have hi0pos : 0 < i0 := by omega
   have hi0ge : t0 ≤ i0 := by omega

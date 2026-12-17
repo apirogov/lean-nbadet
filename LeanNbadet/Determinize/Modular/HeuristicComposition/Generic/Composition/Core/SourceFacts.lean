@@ -11,10 +11,10 @@ public import LeanNbadet.Determinize.Modular.HeuristicComposition.Generic.RunAna
 public import LeanNbadet.Determinize.Modular.Admissibility
 
 /-!
-# Generic heuristic family: source, regime, and DAG facts
+# Generic heuristic family: source, run stabilization, and DAG facts
 
 Source-position counting and rank-span facts, fresh-rank and green-rank
-bounds, terminal-regime transfer from tail completeness, and the standard-rule
+bounds, terminal run-stabilization transfer from tail completeness, and the standard-rule
 bad-path DAG definitions.
 -/
 
@@ -383,14 +383,15 @@ lemma heuristicGreenRankLtPool [Fintype Q] (nba : NA.Buchi Q Symbol)
 
 open Filter MacroState
 
-/-- **The family good-pieces regime from `TailCompleteFam` (standard tuple).** -/
-theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **The family good-pieces run-stabilization condition from `TailCompleteFam`
+    (standard tuple).** -/
+theorem heuristicRunStabilizationOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (j r : ℕ)
     (hstd : (heuristicFamily nba).component.ruleOf i = standardComponentRule)
     (hT : TailCompleteFam (heuristicFamily nba) nba dec σs w i j r) :
-    ∃ t0, heuristicRegime nba dec σs w r t0 i := by
+    ∃ t0, heuristicRunStabilization nba dec σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
       2 * (r + 1) ≤ (heuristicRun nba dec σs w n).prioFamFaithful
@@ -469,7 +470,7 @@ theorem heuristicRegimeOfTailCompleteFam [Fintype Q] (nba : NA.Buchi Q Symbol)
       rw [show (n0 + 1) + (d + 1) = (n0 + 1) + d + 1 from by omega]
       rw [heuristicRun_succ]
       exact hstep
-  have hper : ∀ n, n0 + 1 ≤ n → heuristicRegimeStep nba dec σs w r n i := by
+  have hper : ∀ n, n0 + 1 ≤ n → heuristicRunStabilizationStep nba dec σs w r n i := by
     intro n hn
     have hidx : (n0 + 1) + (n - (n0 + 1)) = n := by omega
     have hNd := hN n (le_trans hn0N (by omega))

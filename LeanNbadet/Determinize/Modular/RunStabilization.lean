@@ -13,7 +13,7 @@ public import LeanNbadet.Determinize.Modular.RunDag
 public import LeanNbadet.Determinize.Modular.Scc
 
 /-!
-# From `TailComplete` to the good-pieces regime (`mRegime`)
+# From `TailComplete` to good-pieces run stabilization (`mRunStabilization`)
 -/
 
 @[expose] public section
@@ -26,11 +26,11 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- **The good-pieces regime from `TailComplete`.** -/
-theorem mRegime_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+/-- **The good-pieces run-stabilization condition from `TailComplete`.** -/
+theorem mRunStabilization_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (i : Fin σ.m) (j r : ℕ)
     (hT : TailComplete nba σ (ambientDec Q) σs w i j r) :
-    ∃ t0, mRegime nba σ σs w r t0 i := by
+    ∃ t0, mRunStabilization nba σ σs w r t0 i := by
   classical
   have hprio_ge : ∀ᶠ n in atTop,
       2 * r + 2 ≤ mPrio nba (mState nba σ σs w n) (w n) (ambientDec Q) :=
@@ -100,7 +100,7 @@ theorem mRegime_of_TailComplete [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : Modu
         (mState nba σ σs w ((n0 + 1) + d)) (w ((n0 + 1) + d)) i ih hNd.2 hk_le hfrozen
       rw [show (n0 + 1) + (d + 1) = (n0 + 1) + d + 1 from by omega]
       simpa only [mState, mRun_succ, mTransition] using hstep
-  have hper : ∀ n, n0 + 1 ≤ n → mRegimeStep nba σ σs w r n i := by
+  have hper : ∀ n, n0 + 1 ≤ n → mRunStabilizationStep nba σ σs w r n i := by
     intro n hn
     have hidx : (n0 + 1) + (n - (n0 + 1)) = n := by omega
     have hNd := hN n (le_trans hn0N (by omega))

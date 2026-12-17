@@ -27,9 +27,9 @@ variable {Q Symbol : Type*}
 
 
 
-/-- Run-level `stepRegime` ingredient: the tracked standard tuple has a
+/-- Run-level prune-slice ingredient: the tracked standard tuple has a
     nonempty prune slice at every tracked step. -/
-lemma heuristicStepRegimeHlenFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
+lemma heuristicPrunedSliceLengthPosFrom [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {u : ℕ → Q} (i : Fin (extSetup nba).m) (N n : ℕ)

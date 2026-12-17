@@ -208,8 +208,8 @@ lemma heuristicExistsCompRankSucc [Fintype Q] (nba : NA.Buchi Q Symbol)
     rw [hsl_eq]; exact her
   exact heuristicFinalCompExistsRankOfSlice nba s x dec σs i hm hk_le hfrozen slF hsl_r
 
-/-- **Regime from one old-rank witness (rule-generic).** -/
-lemma heuristicRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
+/-- **Run stabilization from one old-rank witness (rule-generic).** -/
+lemma heuristicRunStabilizationFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
     [heuristicData : HeuristicData Q Symbol nba]
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) (i : Fin (extSetup nba).m) (r n0 : ℕ)
@@ -220,7 +220,7 @@ lemma heuristicRegimeFromExists [Fintype Q] (nba : NA.Buchi Q Symbol)
         (heuristicFamily nba) nba (w n) dec i).red)
     (hex : ∃ p : Fin ((heuristicRun nba dec σs w n0).comps i).arity,
       (((heuristicRun nba dec σs w n0).comps i).rank p).val = r) :
-    ∀ n ≥ n0, heuristicRegimeStep nba dec σs w r n i := by
+    ∀ n ≥ n0, heuristicRunStabilizationStep nba dec σs w r n i := by
   classical
   have hexAll : ∀ d, ∃ p : Fin ((heuristicRun nba dec σs w (n0 + d)).comps i).arity,
       (((heuristicRun nba dec σs w (n0 + d)).comps i).rank p).val = r := by
@@ -506,8 +506,8 @@ theorem heuristicDetCompRankSetPred [Fintype Q] (nba : NA.Buchi Q Symbol)
     (dec : ∀ t : Set Q, Decidable t.Nonempty) (σs : MergeStrategy Q)
     (w : ωSequence Symbol) {t r : ℕ} (i : Fin (extSetup nba).m)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hreg : heuristicRegimeStep nba dec σs w r t i)
-    (hreg1 : heuristicRegimeStep nba dec σs w r (t + 1) i)
+    (hreg : heuristicRunStabilizationStep nba dec σs w r t i)
+    (hreg1 : heuristicRunStabilizationStep nba dec σs w r (t + 1) i)
     {q : Q} (hq : q ∈ heuristicCompRankSet nba dec σs w (t + 1) i r) :
     ∃ p ∈ heuristicCompRankSet nba dec σs w t i r, nba.Tr p (w t) q := by
   classical
@@ -596,7 +596,7 @@ theorem heuristicDetFrequentlyAcceptCompRankSet [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (t0 r : ℕ)
     (i : Fin (extSetup nba).m)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hreg : ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i)
+    (hreg : ∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w r n i)
     (hgreen : ∃ᶠ n in atTop,
       r ∈ (((heuristicFamily nba).component.ruleOf i).signals nba
         ((heuristicRun nba dec σs w n).pruneCompFam
@@ -657,7 +657,7 @@ theorem heuristicDetCompRankSetSubsetIterImageSeq [Fintype Q]
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (t0 r : ℕ)
     (i : Fin (extSetup nba).m)
     (hdet : (heuristicFamily nba).component.ruleOf i = deterministicComponentRule)
-    (hreg : ∀ n ≥ t0, heuristicRegimeStep nba dec σs w r n i) :
+    (hreg : ∀ n ≥ t0, heuristicRunStabilizationStep nba dec σs w r n i) :
     ∀ d, heuristicCompRankSet nba dec σs w (t0 + d) i r ⊆
       iterImageSeq nba ((extSetup nba).prt i)
         (heuristicCompRankSet nba dec σs w t0 i r) (fun d => w (t0 + d)) d := by

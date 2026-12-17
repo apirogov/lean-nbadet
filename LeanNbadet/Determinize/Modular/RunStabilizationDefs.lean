@@ -10,10 +10,11 @@ public import LeanNbadet.Determinize.Modular.Ambient
 public import LeanNbadet.Determinize.Modular.Dpa
 
 /-!
-# Shared modular regime conditions
+# Shared modular run-stabilization conditions
 
-The per-step and tail regime facts consumed by the good-set and transfer
-analysis.  Kept below `GoodPred` so the context is not tied to one proof layer.
+The per-step and tail run-stabilization facts consumed by the good-set and
+transfer analysis.  Kept below `GoodPred` so the context is not tied to one
+proof layer.
 -/
 
 @[expose] public section
@@ -25,8 +26,8 @@ open MacroState
 
 variable {Q Symbol : Type*}
 
-/-- The per-step good-regime condition at time `n` (see `mRegime`). -/
-def mRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+/-- The per-step good run-stabilization condition at time `n` (see `mRunStabilization`). -/
+def mRunStabilizationStep [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k : ℕ) (n : ℕ) (i : Fin σ.m) : Prop :=
   k ≤ mK nba (mState nba σ σs w n) (w n) (ambientDec Q)
   ∧ k ≤ (mState nba σ σs w n).poolSize
@@ -37,11 +38,11 @@ def mRegimeStep [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
       (((mState nba σ σs w n).comps i).rank p).val = k)
   ∧ k < (mStep nba (mState nba σ σs w n) (w n)).poolSize + i
 
-/-- **Modular regime** on a tail: all per-step facts needed to iterate
+/-- **Modular run stabilization** on a tail: all per-step facts needed to iterate
 `mGoodPred` from time `t0` in tuple `i`, plus `k` green infinitely often. -/
-def mRegime [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
+def mRunStabilization [Fintype Q] (nba : NA.Buchi Q Symbol) (σ : ModularSetup Q)
     (σs : MergeStrategy Q) (w : ωSequence Symbol) (k t0 : ℕ) (i : Fin σ.m) : Prop :=
-  (∀ n ≥ t0, mRegimeStep nba σ σs w k n i)
+  (∀ n ≥ t0, mRunStabilizationStep nba σ σs w k n i)
   ∧ (∃ᶠ n in atTop,
       k ∈ (mPruneOf nba (mState nba σ σs w n) (w n) (ambientDec Q) i).green)
 
