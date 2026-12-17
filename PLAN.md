@@ -45,6 +45,56 @@ These are useful extensions, not prerequisites for the current concrete driver:
 
 Each item should be a separate work package with its own regression capstones.
 
+## Terminology migration backlog
+
+The remaining naming work is mostly **mechanical**, not mathematical.  Reference
+counts below are approximate footprints in `LeanNbadet` and `LeanNbadetExec`;
+they are triage inputs, not reasons to defer cleanup.  Final target names should
+be checked against the thesis and the declaration's actual role before renaming
+an entire family.
+
+Effort labels: **S** = a few files/one small commit, **M** = several files/one
+focused commit, **L** = multiple mechanical commits split by module or name
+family.  No item requires a new correctness engine.
+
+| Priority | Current names | Proposed direction | Footprint / effort |
+|---|---|---|---|
+| 1 | `Lineage*` | `RunTracking*` | 6 references in 5 files; **S**, direct mechanical rename |
+| 1 | `Engine*` | `ProfileStabilization*` for profile engines, `RunAnalysis*` for general run engines | 23 references in 13 files; **S–M**, small per-directory commits |
+| 1 | `Regime*` | `RunAnalysis*` (or a more precise stabilized-run name where appropriate) | 95 references in 26 files; **M**, mechanical but cross-module |
+| 1 | `mhpsiR`, `mhpsiF`, `mhpsiFOr` | `mergedRightChildSlot`, a role-specific `mergedRightChild…`, and `mergedRightChildSlotOrDefault` (confirm exact roles) | 52, 347, and 108 references respectively; **L**, large but mechanical, split by module |
+| 1 | `mlpsiR`, `mlpsiF` | `mergedLeftChildSlot` and a role-specific `mergedLeftChild…` (confirm exact roles) | 24 and 120 references; **M–L**, split by module |
+| 2 | `TailSound`, `TailComplete`, `TailContracts` | `SoundnessCondition`, `CompletenessCondition`, `RunTransferContracts`; apply corresponding `…Fam`/heuristic suffixes | 48, 63, and 3 references; **M**, one family per commit |
+| 2 | `ProfileFrom` | `ProfileConstruction` | 116 references in 10 files; **M**, mechanical |
+| 2 | `mK` | `dominantRank` | 485 references in 30 files; **L**, large but mechanical, split by module |
+| 2 | `mPruneOf` | `pruneTuple` | 859 references in 24 files; **L**, largest shorthand family, split by module |
+| 3 | `mState` | `runState` or `runMacroState`, selected by definition | 246 references in 13 files; **L**, mechanical |
+| 3 | `mR` | `runMacroState` (avoid collision with the `mState` target) | 21 references in 2 files; **S** |
+| 3 | `mGoodLeft` | `goodLeftBoundary` | 22 references in 4 files; **S–M** |
+| 3 | `mSlot` | `rankSlot` | 6 references in 5 files; **S** |
+| 3 | `macroStateSeqσ` | `macroStateSequence` | 32 references in 4 files; **M** |
+| 3 | `PoolFrom` | `ModularCorrectness` | 4 references in 3 files; **S** |
+| 3 | `EngineFrom` | `RunAnalysisConstruction` | 10 references in 6 files; **S** |
+| 3 | `EventFrom` | `EventAnalysis` | 2 references in 2 files; **S** |
+| 3 | `TailTransfer` | `RunTransfer` | 2 references in 2 files; **S** |
+
+`GoodPieces` is intentionally retained because it is thesis-grounded
+(`lem:goodpieces` and `def:dpanbadefs`).  Already completed module renames are
+not part of this backlog.
+
+Execution rules for this backlog:
+
+- Work one name family or module directory at a time; use separate green commits
+  for independent families so the changes remain reviewable.
+- Update all references, generated aggregators, comments, `README.md`, and
+  `THESIS_MAP.md`.  Do not leave opaque aliases merely to avoid a rename.
+- Preserve theorem statements and behavior.  If a target name is not clearly
+  more accurate, document the declaration and choose a better one rather than
+  doing a cosmetic rename for its own sake.
+- Run the complete quality gate after every family.  Mechanical reference count
+  is not an excuse to skip a family; semantic inappropriateness is the only
+  reason to stop and reconsider it.
+
 ## Design constraints for future changes
 
 ### Correctness ownership
