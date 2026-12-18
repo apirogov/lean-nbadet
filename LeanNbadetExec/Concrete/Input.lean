@@ -70,6 +70,30 @@ def toNBA (nba : ConcreteNBA Q Symbol) : NA.Buchi Q Symbol where
 @[simp] lemma toNBA_accept (nba : ConcreteNBA Q Symbol) :
     nba.toNBA.accept = (↑nba.accept : Set Q) := rfl
 
+/-- Computable totalized successor table: missing transitions move to the
+    fresh rejecting sink `none`, which loops on every letter. -/
+def totalizeSucc [DecidableEq Q] (t : ConcreteNBA Q Symbol) :
+    Option Q → Symbol → Finset (Option Q)
+  | none, _ => {none}
+  | some q, x =>
+      if t.succ q x = ∅ then {none} else (t.succ q x).image some
+
+/-- Computable totalized start set: use the dummy sink start exactly when the
+    original start set is empty. -/
+def totalizeStartSet [DecidableEq Q] (t : ConcreteNBA Q Symbol) : Finset (Option Q) :=
+  if t.start = ∅ then {none} else t.start.image some
+
+/-- Computable totalized accepting set; the fresh sink is rejecting. -/
+def totalizeAccept [DecidableEq Q] (t : ConcreteNBA Q Symbol) : Finset (Option Q) :=
+  t.accept.image some
+
+/-- Computable totalization of a concrete NBA, matching `totalizeStart`. -/
+def totalize [DecidableEq Q] (t : ConcreteNBA Q Symbol) :
+    ConcreteNBA (Option Q) Symbol where
+  start := t.totalizeStartSet
+  accept := t.totalizeAccept
+  succ := t.totalizeSucc
+
 end ConcreteNBA
 
 /-- User-supplied construction parameters: an SCC label map with exact SCC
@@ -118,6 +142,21 @@ def build [Fintype Q] (t : ConcreteNBA Q Symbol)
     DPA (FamStateE Q p.toSetupE) Symbol :=
   familyDPAEFaithfulStrategy p.toSetupE t.start p.kinds t.succ t.accept
     (p.merge.toStrategy Q)
+
+/-- Extend construction parameters to `Option Q` for totalization.  The fresh
+    rejecting sink receives its own SCC label and responsibility tuple with the
+    standard rule; existing tuples keep their indices and rule kinds. -/
+def totalize (p : ConstructionParams Q C m) :
+    ConstructionParams (Option Q) (Option C) (m + 1) where
+  sccOf
+    | none => none
+    | some q => some (p.sccOf q)
+  tupleOfScc
+    | none => Fin.last m
+    | some c => Fin.castLE (Nat.le_succ m) (p.tupleOfScc c)
+  kinds i :=
+    if h : i.val < m then p.kinds ⟨i.val, h⟩ else .standardRule
+  merge := p.merge
 
 end ConstructionParams
 

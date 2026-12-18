@@ -5,6 +5,7 @@ public import LeanNbadetExec.Concrete.Input
 public import LeanNbadetExec.Concrete.Language
 public import LeanNbadetExec.Concrete.Materialize
 public import LeanNbadetExec.Concrete.SCC
+public import LeanNbadetExec.Concrete.Totalize
 public import LeanNbadetExec.Concrete.View
 public import LeanNbadetExec.Exec
 public import LeanNbadetExec.ExecGate

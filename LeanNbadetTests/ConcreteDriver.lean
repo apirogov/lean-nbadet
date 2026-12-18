@@ -500,4 +500,89 @@ theorem concreteCycle_discover_exact :
   concreteTwoCycleMixedNBA.discoverSCCMap_exact concreteCycleLetters
     concreteCycleLetters_complete
 
+/-- A partial two-state NBA: `0` moves to `1`, while `1` has no transition. -/
+def concretePartialNBA : ConcreteNBA (Fin 2) Unit where
+  start := {0}
+  accept := {0}
+  succ q _ := if q = 0 then {1} else ∅
+
+/-- Exact two-SCC parameters for the partial NBA. -/
+def concretePartialParams : ConstructionParams (Fin 2) (Fin 2) 2 where
+  sccOf := fun q => q
+  tupleOfScc := fun c => c
+  kinds := fun _ => .standardRule
+  merge := .identity
+
+/-- The partial NBA's supplied map validates on its two singleton SCCs. -/
+theorem concretePartial_validSCCMap :
+    concretePartialNBA.validateSCCMap concreteCycleLetters
+      concretePartialParams.sccOf = .ok () := by
+  rfl
+
+/-- The partial NBA's validated map is exact for `NbaSCC`. -/
+theorem concretePartial_exactSCCMap :
+    concretePartialParams.ExactSCCMap concretePartialNBA.toNBA :=
+  concretePartialNBA.validateSCCMap_ok_exact concreteCycleLetters
+    concreteCycleLetters_complete _ concretePartial_validSCCMap
+
+/-- The standard rule assignment is admissible for the partial NBA. -/
+theorem concretePartial_admissible :
+    AdmissibleKinds concretePartialNBA.toNBA concretePartialParams.toSetupE
+      concretePartialParams.kinds := by
+  intro i
+  constructor <;> intro hk <;> simp [concretePartialParams] at hk
+
+/-- Totalization gives a certified language theorem for the partial NBA. -/
+theorem concretePartial_totalized_language (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (concretePartialParams.totalize.build concretePartialNBA.totalize) w ↔
+      ωAcceptor.Accepts concretePartialNBA.toNBA w :=
+  concretePartialParams.build_totalize_language concretePartialNBA
+    concretePartial_exactSCCMap concretePartial_admissible w
+
+/-- An NBA with an empty start set and no transitions. -/
+def concreteEmptyStartNBA : ConcreteNBA (Fin 1) Unit where
+  start := ∅
+  accept := {0}
+  succ := fun _ _ => ∅
+
+/-- Exact one-SCC parameters for the empty-start NBA. -/
+def concreteEmptyStartParams : ConstructionParams (Fin 1) Unit 1 where
+  sccOf := fun _ => ()
+  tupleOfScc := fun _ => 0
+  kinds := fun _ => .standardRule
+  merge := .identity
+
+/-- The empty-start map validates. -/
+theorem concreteEmptyStart_validSCCMap :
+    concreteEmptyStartNBA.validateSCCMap concreteCycleLetters
+      concreteEmptyStartParams.sccOf = .ok () := by
+  rfl
+
+/-- The empty-start map is exact for `NbaSCC`. -/
+theorem concreteEmptyStart_exactSCCMap :
+    concreteEmptyStartParams.ExactSCCMap concreteEmptyStartNBA.toNBA :=
+  concreteEmptyStartNBA.validateSCCMap_ok_exact concreteCycleLetters
+    concreteCycleLetters_complete _ concreteEmptyStart_validSCCMap
+
+/-- The standard rule assignment is admissible for the empty-start NBA. -/
+theorem concreteEmptyStart_admissible :
+    AdmissibleKinds concreteEmptyStartNBA.toNBA concreteEmptyStartParams.toSetupE
+      concreteEmptyStartParams.kinds := by
+  intro i
+  constructor <;> intro hk <;> simp [concreteEmptyStartParams] at hk
+
+/-- The totalized empty-start NBA starts at the fresh rejecting sink. -/
+theorem concreteEmptyStart_totalized_start :
+    concreteEmptyStartNBA.totalize.start = {none} := by
+  rfl
+
+/-- Totalization gives a certified language theorem for the empty-start NBA. -/
+theorem concreteEmptyStart_totalized_language (w : ωSequence Unit) :
+    ωAcceptor.Accepts
+        (concreteEmptyStartParams.totalize.build concreteEmptyStartNBA.totalize) w ↔
+      ωAcceptor.Accepts concreteEmptyStartNBA.toNBA w :=
+  concreteEmptyStartParams.build_totalize_language concreteEmptyStartNBA
+    concreteEmptyStart_exactSCCMap concreteEmptyStart_admissible w
+
 end LeanNbadet.Determinize

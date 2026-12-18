@@ -26,9 +26,6 @@ with `--add-public` is not currently desired.
 
 These are useful extensions, not prerequisites for the current concrete driver:
 
-- **Computable partial-NBA packaging.**  Add sink totalization and empty-start
-  handling to `LeanNbadetExec/Concrete`, with explicit responsibility assignment
-  for the fresh rejecting sink and language-preservation proofs.
 - **Exploration bounds.**  For any DPA with `[Fintype S]`, prove that
   `materialize` succeeds with `O(Fintype.card S)` fuel: exploration processes
   each state at most once.  The remaining work is to provide a finite/bounded

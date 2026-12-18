@@ -8,6 +8,7 @@ module
 
 public import LeanNbadetExec.Concrete.Language
 public import LeanNbadetExec.Concrete.Materialize
+public import LeanNbadetExec.Concrete.Totalize
 
 /-!
 # Certified finite presentation of materialized DPA tables
