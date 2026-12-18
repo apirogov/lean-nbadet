@@ -517,4 +517,170 @@ theorem ConstructionParams.materialize_build_language
     simpa only [ωAcceptor.mem_language] using hmem
   exact htab.trans (p.build_language t hstart hδ hF hSCC hAdm hne htotal w)
 
+/-- Adding one letter row preserves membership in a transition-closed
+    predicate. -/
+lemma addLetterRow_subset_of_closed [DecidableEq S] (A : DPA S X) (P : S → Prop)
+    (hclosed : ∀ s x, P s → P (A.tr s x)) (src : ℕ) (s : S) (x : X)
+    (states : List S) (rows : List (DpaRow X))
+    (hsub : ∀ u ∈ states, P u) (hs : P s) :
+    ∀ u ∈ (addLetterRow A src s x states rows).1, P u := by
+  unfold addLetterRow
+  dsimp only
+  by_cases hmem : A.tr s x ∈ states
+  · simp only [hmem, ↓reduceIte]
+    exact hsub
+  · simp only [hmem, ↓reduceIte]
+    intro u hu
+    rw [List.mem_append, List.mem_singleton] at hu
+    rcases hu with hu | rfl
+    · exact hsub u hu
+    · exact hclosed s x hs
+
+/-- Adding rows for a list of letters preserves membership in a
+    transition-closed predicate. -/
+lemma addLetterRows_subset_of_closed [DecidableEq S] (A : DPA S X) (P : S → Prop)
+    (hclosed : ∀ s x, P s → P (A.tr s x)) (src : ℕ) (s : S) (letters : List X)
+    (states : List S) (rows : List (DpaRow X))
+    (hsub : ∀ u ∈ states, P u) (hs : P s) :
+    ∀ u ∈ (addLetterRows A src s letters states rows).1, P u := by
+  induction letters generalizing states rows hsub hs with
+  | nil => simpa [addLetterRows] using hsub
+  | cons x xs ih =>
+      simp only [addLetterRows]
+      exact ih (states := (addLetterRow A src s x states rows).1)
+        (rows := (addLetterRow A src s x states rows).2)
+        (addLetterRow_subset_of_closed A P hclosed src s x states rows hsub hs) hs
+
+/-- A list of states satisfying a predicate is bounded by the cardinality of
+    any finite code injective on that predicate. -/
+lemma list_length_le_card_of_code [Fintype C] {P : S → Prop} {code : S → C}
+    {states : List S} (hnodup : states.Nodup) (hsub : ∀ s ∈ states, P s)
+    (hcode : ∀ s t, P s → P t → code s = code t → s = t) :
+    states.length ≤ Fintype.card C := by
+  have hndMap : (states.map code).Nodup :=
+    List.Nodup.map_on (fun s hs t ht h => hcode s t (hsub s hs) (hsub t ht) h) hnodup
+  have hle := hndMap.length_le_card
+  simpa using hle
+
+/-- Exploration succeeds with fuel `Fintype.card C` when the state space is
+    bounded by an injective code on a transition-closed predicate. -/
+theorem explore_succeeds_of_code [DecidableEq S] [FiniteAlphabet X]
+    (A : DPA S X) {C : Type*} [Fintype C] (P : S → Prop) (code : S → C)
+    (hclosed : ∀ s x, P s → P (A.tr s x))
+    (hcode : ∀ s t, P s → P t → code s = code t → s = t) :
+    ∀ (fuel processed : ℕ) (states : List S) (rows : List (DpaRow X)),
+      ExploreInv A processed states rows →
+      (∀ s ∈ states, P s) →
+      Fintype.card C ≤ fuel + processed →
+      ∃ table, explore A fuel processed states rows = some table := by
+  intro fuel
+  induction fuel with
+  | zero =>
+      intro processed states rows hinv hsub hcard
+      have hlen : states.length ≤ Fintype.card C :=
+        list_length_le_card_of_code hinv.nodup hsub hcode
+      have hle := hinv.processed_le
+      have hcard' : Fintype.card C ≤ processed := by simpa using hcard
+      have hge : states.length ≤ processed := by omega
+      have heq : processed = states.length := le_antisymm hle hge
+      have hnotlt : ¬ processed < states.length := by omega
+      refine ⟨{ states := states, startIndex := 0, rows := rows }, ?_⟩
+      simp [explore, hnotlt]
+  | succ fuel ih =>
+      intro processed states rows hinv hsub hcard
+      simp only [explore]
+      by_cases hlt : processed < states.length
+      · simp only [hlt]
+        let s := states[processed]'hlt
+        have hsource : states[processed]? = some s := by
+          rw [List.getElem?_eq_getElem hlt]
+        have hspec := addLetterRows_spec A processed s (allLetters X) states rows
+          hsource hinv.nodup hinv.head_eq hinv.sound
+        dsimp only at hspec
+        obtain ⟨hsource', hhead', hnodup', hsound', hsubset', hnew'⟩ := hspec
+        have hsource_lt : processed <
+            (addLetterRows A processed s (allLetters X) states rows).1.length :=
+          lt_length_of_getElem?_eq_some hsource'
+        have hcomplete' : ∀ i, i < processed + 1 → ∀ x : X,
+            ∃ r ∈ (addLetterRows A processed s (allLetters X) states rows).2,
+              r.source = i ∧ r.letter = x := by
+          intro i hi x
+          by_cases hi' : i < processed
+          · obtain ⟨r, hr, hs, hl⟩ := hinv.complete i hi' x
+            exact ⟨r, hsubset' r hr, hs, hl⟩
+          · have hieq : i = processed := by omega
+            subst hieq
+            exact hnew' x (mem_allLetters x)
+        have hinv' : ExploreInv A (processed + 1)
+            (addLetterRows A processed s (allLetters X) states rows).1
+            (addLetterRows A processed s (allLetters X) states rows).2 :=
+          ⟨hhead', hnodup', by omega, hsound', hcomplete'⟩
+        have hsub' : ∀ u ∈ (addLetterRows A processed s (allLetters X) states rows).1,
+            P u :=
+          addLetterRows_subset_of_closed A P hclosed processed s (allLetters X) states rows
+            hsub (hsub s (List.getElem_mem hlt))
+        have hcard' : Fintype.card C ≤ fuel + (processed + 1) := by omega
+        exact ih (processed + 1) _ _ hinv' hsub' hcard'
+      · simp only [hlt]
+        exact ⟨_, rfl⟩
+
+/-- Materialization succeeds once the fuel is at least the cardinality of a
+    finite code bounding the transition-closed state space. -/
+theorem materialize_succeeds_of_code [DecidableEq S] [FiniteAlphabet X]
+    (A : DPA S X) {C : Type*} [Fintype C] (P : S → Prop) (code : S → C)
+    (hstart : P A.start)
+    (hclosed : ∀ s x, P s → P (A.tr s x))
+    (hcode : ∀ s t, P s → P t → code s = code t → s = t)
+    (fuel : ℕ) (hfuel : Fintype.card C ≤ fuel) :
+    ∃ table, materialize A fuel = .ok table := by
+  have hinv : ExploreInv A 0 [A.start] [] := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · simp
+    · simp
+    · simp
+    · intro r hr
+      simp at hr
+    · intro i hi
+      omega
+  have hsub : ∀ s ∈ [A.start], P s := by
+    intro s hs
+    rw [List.mem_singleton] at hs
+    subst s
+    exact hstart
+  obtain ⟨table, hres⟩ :=
+    explore_succeeds_of_code A P code hclosed hcode fuel 0 [A.start] [] hinv hsub
+      (by simpa using hfuel)
+  refine ⟨table, ?_⟩
+  unfold materialize
+  rw [hres]
+
+/-- A finite-state DPA materializes successfully with fuel `|S|`. -/
+theorem materialize_fintype_succeeds [Fintype S] [DecidableEq S] [FiniteAlphabet X]
+    (A : DPA S X) :
+    ∃ table, materialize A (Fintype.card S) = .ok table :=
+  materialize_succeeds_of_code A (fun _ => True) id (by trivial)
+    (by intro _ _ _; trivial)
+    (by intro s t _ _ h; exact h)
+    (Fintype.card S) le_rfl
+
+/-- A finite-state DPA materializes successfully with any fuel at least `|S|`. -/
+theorem materialize_fintype_succeeds_of_card_le [Fintype S] [DecidableEq S]
+    [FiniteAlphabet X] (A : DPA S X) (fuel : ℕ) (hfuel : Fintype.card S ≤ fuel) :
+    ∃ table, materialize A fuel = .ok table :=
+  materialize_succeeds_of_code A (fun _ => True) id (by trivial)
+    (by intro _ _ _; trivial)
+    (by intro s t _ _ h; exact h)
+    fuel hfuel
+
+/-- No-manual-fuel materialization for finite-state DPAs. -/
+def materializeAutoFinite [Fintype S] [DecidableEq S] [FiniteAlphabet X]
+    (A : DPA S X) : MaterializeResult S X :=
+  materialize A (Fintype.card S)
+
+/-- The no-manual-fuel finite-state materializer always returns a table. -/
+theorem materializeAutoFinite_ok [Fintype S] [DecidableEq S] [FiniteAlphabet X]
+    (A : DPA S X) :
+    ∃ table, materializeAutoFinite A = .ok table :=
+  materialize_fintype_succeeds A
+
 end LeanNbadet.Determinize

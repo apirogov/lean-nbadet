@@ -22,20 +22,6 @@ The public-API-preserving import minimization mode is intentional.  The root
 aggregators are part of the supported surface; flattening every public import
 with `--add-public` is not currently desired.
 
-## Possible executable follow-ups
-
-These are useful extensions, not prerequisites for the current concrete driver:
-
-- **Exploration bounds.**  For any DPA with `[Fintype S]`, prove that
-  `materialize` succeeds with `O(Fintype.card S)` fuel: exploration processes
-  each state at most once.  The remaining work is to provide a finite/bounded
-  view of `FamStateE` or a base-specific bounded view using
-  `determinizeE_run_length_le` and `card_validState_le`; the existing
-  `exists_finite_dpa_card` bound does not directly apply to the family-state
-  representation used by `ConstructionParams.build`.
-
-Each item should be a separate work package with its own regression theorems.
-
 ## Design constraints for future changes
 
 ### Correctness ownership

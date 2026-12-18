@@ -6,6 +6,7 @@ Authors: Anton Pirogov
 
 module
 
+public import LeanNbadetExec.Concrete.Auto
 public import LeanNbadetExec.Concrete.Certified
 public import LeanNbadetExec.Concrete.View
 
@@ -584,5 +585,41 @@ theorem concreteEmptyStart_totalized_language (w : ωSequence Unit) :
       ωAcceptor.Accepts concreteEmptyStartNBA.toNBA w :=
   concreteEmptyStartParams.build_totalize_language concreteEmptyStartNBA
     concreteEmptyStart_exactSCCMap concreteEmptyStart_admissible w
+
+/-- A finite-state alternating cycle DPA for the generic termination wrapper. -/
+def finiteCycleDPA : DPA (Fin 2) Unit where
+  tr q _ := if q = 0 then 1 else 0
+  start := 0
+  prio _ _ := 2
+
+/-- The generic no-manual-fuel wrapper succeeds on a finite-state DPA. -/
+theorem finiteCycleDPA_materializeAutoFinite_ok :
+    ∃ table : DpaTable (Fin 2) Unit,
+      materializeAutoFinite finiteCycleDPA = .ok table :=
+  materializeAutoFinite_ok finiteCycleDPA
+
+/-- Automatic exploration succeeds on the concrete mixed cycle. -/
+theorem concreteCycle_materializeAuto_ok :
+    ∃ table,
+      (concreteCycleParams .standardRule .identity).materializeAuto
+        concreteTwoCycleMixedNBA = .ok table :=
+  ConstructionParams.materializeAuto_ok concreteTwoCycleMixedNBA
+    (concreteCycleParams .standardRule .identity)
+
+/-- Automatic exploration succeeds on the totalized partial NBA. -/
+theorem concretePartial_materializeAuto_ok :
+    ∃ table,
+      concretePartialParams.totalize.materializeAuto
+        concretePartialNBA.totalize = .ok table :=
+  ConstructionParams.materializeAuto_ok concretePartialNBA.totalize
+    concretePartialParams.totalize
+
+/-- Automatic exploration succeeds on the totalized empty-start NBA. -/
+theorem concreteEmptyStart_materializeAuto_ok :
+    ∃ table,
+      concreteEmptyStartParams.totalize.materializeAuto
+        concreteEmptyStartNBA.totalize = .ok table :=
+  ConstructionParams.materializeAuto_ok concreteEmptyStartNBA.totalize
+    concreteEmptyStartParams.totalize
 
 end LeanNbadet.Determinize
