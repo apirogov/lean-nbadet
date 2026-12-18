@@ -140,8 +140,8 @@ Keep each document focused on its purpose:
 - `README.md`: current capabilities, interface selection, a small usage example,
   and build/test instructions.
 - `THESIS_MAP.md`: the current thesis-to-module/theorem correspondence and the
-  register of deviations and implementation choices.  Do not narrate retired
-  proofs, migrations, or how the architecture evolved.
+  register of deviations and implementation choices.  Keep it descriptive rather
+  than historical.
 - `PLAN.md`: remaining work and standing constraints on future changes.  Remove
   completed work packages instead of accumulating implementation history.
 - `AGENTS.md`: contributor workflow, quality gates, architecture guardrails,

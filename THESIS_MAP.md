@@ -263,8 +263,7 @@ and set-level language theorems,
 `nbaToDpaWithOptionsAndMerge_language`/`nbaToDpaWithOptionsAndMerge_language_eq`,
 apply to arbitrary finite NBAs, including partial transitions and empty starts.
 The three standard choices `.identity`, `.safra`, and `.maxCollapse` are
-predefined certified objects, not theorem-name families; legacy named
-corollaries remain for compatibility.  The generic `nbaToDpa`/`nbaToDpa_language`
+predefined certified objects passed directly to the canonical entry points.  The generic `nbaToDpa`/`nbaToDpa_language`
 and `nbaToDpaWithOptions`/`nbaToDpaWithOptions_language` interfaces remain
 available for custom `EMergeStrategy`/`MergeStrategy` pairs with an explicit
 `StrategyCorr` proof.
@@ -385,16 +384,13 @@ proved finite-state bounds rather than an arbitrary constant.
 | `ConstructionParams.checkAndMaterialize_language` | `LeanNbadetExec/Concrete/HighLevel.lean` | Checked end-to-end concrete output preserves the input-NBA language |
 
 The canonical executable strategy interface is object-based: pass a
-`MergeChoice` value to `nbaToDpaWithMerge` or
-`nbaToDpaWithOptionsAndMerge`.  The values `.identity`, `.safra`, and
-`.maxCollapse` are predefined certified objects, not theorem-name families; the
-generic `nbaToDpa`/`nbaToDpa_language` and
-`nbaToDpaWithOptions`/`nbaToDpaWithOptions_language` theorems remain the route
-for custom `EMergeStrategy`/`MergeStrategy` pairs with `StrategyCorr`.  Legacy
-named specializations (`*_identity`, `*_safra`, `*_maxCollapse`) remain for
-compatibility.  Public abstract and executable family entry points use
-`ambientDec`; explicit decision-procedure refinement forms remain under
-`*_withDec` names and `pluginDPAFamFaithfulWithDec`.
+`MergeChoice` value to `nbaToDpaWithMerge` or `nbaToDpaWithOptionsAndMerge`.
+The generic `nbaToDpa`/`nbaToDpa_language` and
+`nbaToDpaWithOptions`/`nbaToDpaWithOptions_language` theorems support custom
+`EMergeStrategy`/`MergeStrategy` pairs with `StrategyCorr`.  Public abstract and
+executable family entry points use `ambientDec`; explicit decision-procedure
+refinement forms remain under `*_withDec` names and
+`pluginDPAFamFaithfulWithDec`.
 
 ## 6. Formalization deviations and implementation choices
 
@@ -446,8 +442,8 @@ line in `preliminaries.tex`.
   `exists_finite_dpa_all` need no totality or nonempty-start hypothesis.  The
   computable concrete driver packages the same totalization for arbitrary
   finite tables (assigning the fresh rejecting sink to a standard-rule
-  responsibility) and exposes the high-level checked entry points; the original
-  total/nonempty proof-carrying wrappers remain available.
+  responsibility) and exposes the high-level checked entry points.  Raw
+  total/nonempty proof-carrying wrappers are also available.
 
 - **State bound.**  `StateCount.lean` proves `(|Q|²+1)^{|Q|}`, packaged by
   `exists_finite_dpa_card`.  This belongs to the same `2^{O(n log n)}` class as
@@ -493,29 +489,10 @@ line in `preliminaries.tex`.
   certified finite-table output.  Public family theorems hide the
   set-nonemptiness decision procedure with `ambientDec`; canonical executable
   entry points take the shared `MergeChoice` object whose predefined
-  `.identity`, `.safra`, and `.maxCollapse` values are certified strategies,
-  while legacy named corollaries remain for compatibility.  Explicit-`dec`
+  `.identity`, `.safra`, and `.maxCollapse` values are certified strategies;
+  custom strategy pairs use the generic `StrategyCorr` interface.  Explicit-`dec`
   refinement forms use `*_withDec` and `pluginDPAFamFaithfulWithDec`.
 
-- **Thesis figure caption.**  For the running example, the formal green set also
-  contains fresh rank `7`, although the informal caption says `G = {2,6}`.
-  This follows the formal definition at `det:421–422`; the dominating rank is
-  unaffected.  `Examples.lean` documents the computation.
-
-- **Module and declaration names.**  `Correctness/MacroStateSequence.lean`
-  describes the ranked-slice macro-state
-  sequence at `det:1428–1448`.  `Completeness/EventualLowerBound.lean`,
-  `Completeness/SliceSources.lean`, `Soundness/BoundedMinimum.lean`, and
-  `Modular/DirectProof.lean` contain the direct modular analysis for
-  `opt:273–276`.  `GoodPieces` is thesis-grounded, matching the good set of
-  `def:dpanbadefs` and `lem:goodpieces` (`det:1691–1874`).  The child-slot
-  declarations `mergedRightChildSlot`, `mergedRightChildFinalCompSlot`,
-  `mergedRightChildSlotOrDefault`, `mergedLeftChildSlot`, and
-  `mergedLeftChildFinalCompSlot` (and their `heuristic*` versions) name the
-  merge-spec groups containing the surviving weakened right- and left-child
-  entries.  `SoundnessCondition`/`CompletenessCondition` (and their family
-  versions) name the eventual soundness and completeness transfer conditions
-  after a fixed start time.
 
 ## 7. Module ownership map
 
