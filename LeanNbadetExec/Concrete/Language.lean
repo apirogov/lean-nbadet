@@ -7,6 +7,7 @@ Authors: Anton Pirogov
 module
 
 public import LeanNbadetExec.Concrete.Input
+public import LeanNbadetExec.Concrete.SCC
 public import LeanNbadetExec.MergeChoice
 public import LeanNbadetExec.HeuristicComposition.Executable
 
@@ -35,13 +36,6 @@ open LeanNbadet.Determinize.Exec
 namespace ConstructionParams
 
 variable {Q Symbol : Type*} [DecidableEq Q] {C : Type*} [DecidableEq C] {m : ℕ}
-
-/-- The supplied SCC map is exact: two states have the same supplied SCC label
-    exactly when they are in the same strongly connected component of `nba`. -/
-def ExactSCCMap (nba : NA.Buchi Q Symbol)
-    (p : ConstructionParams Q C m) : Prop :=
-  ∀ q q' : Q, p.sccOf q = p.sccOf q' ↔
-    (q : NbaSCC nba) = (q' : NbaSCC nba)
 
 /-- An exact supplied SCC map induces an `SCCPreserving` setup. -/
 theorem exactSCCMap_sccPreserving [Fintype Q] (nba : NA.Buchi Q Symbol)

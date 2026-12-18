@@ -29,10 +29,6 @@ These are useful extensions, not prerequisites for the current concrete driver:
 - **Computable partial-NBA packaging.**  Add sink totalization and empty-start
   handling to `LeanNbadetExec/Concrete`, with explicit responsibility assignment
   for the fresh rejecting sink and language-preservation proofs.
-- **SCC-map validation or discovery.**  Validate a supplied exact SCC map by
-  finite reachability, or add a computable SCC algorithm with a correspondence
-  proof.  This would remove a proof burden from concrete users; it is separate
-  from determinization correctness.
 - **Exploration bounds.**  For any DPA with `[Fintype S]`, prove that
   `materialize` succeeds with `O(Fintype.card S)` fuel: exploration processes
   each state at most once.  The remaining work is to provide a finite/bounded

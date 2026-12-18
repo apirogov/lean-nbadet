@@ -438,4 +438,66 @@ theorem concreteAllWordsOne_materialize :
             [(0, (), 0, 2)])
       (by decide)
 
+/-- Explicit letter enumeration for the one-letter cycle fixtures. -/
+def concreteCycleLetters : List Unit := [()]
+
+/-- The one-letter enumeration contains every letter. -/
+lemma concreteCycleLetters_complete : ∀ x : Unit, x ∈ concreteCycleLetters := by
+  intro x
+  cases x
+  simp [concreteCycleLetters]
+
+/-- A degenerate map that splits the single two-state cycle SCC. -/
+def concreteSplitSCCMap : Fin 2 → Fin 2 := fun q => q
+
+/-- A two-state NBA with no transitions, so its two states are distinct SCCs. -/
+def concreteTwoIsolatedNBA : ConcreteNBA (Fin 2) Unit where
+  start := {0}
+  accept := {0}
+  succ := fun _ _ => ∅
+
+/-- A degenerate map that merges the two isolated SCCs. -/
+def concreteMergedSCCMap : Fin 2 → Unit := fun _ => ()
+
+/-- The supplied one-SCC map validates on the alternating cycle. -/
+theorem concreteCycle_validSCCMap :
+    concreteTwoCycleMixedNBA.validateSCCMap concreteCycleLetters
+      (concreteCycleParams .standardRule .identity).sccOf = .ok () := by
+  rfl
+
+/-- The supplied one-SCC map is certified exact through the validation bridge. -/
+theorem concreteCycle_validSCCMap_exact :
+    (concreteCycleParams .standardRule .identity).ExactSCCMap
+      concreteTwoCycleMixedNBA.toNBA :=
+  concreteTwoCycleMixedNBA.validateSCCMap_ok_exact concreteCycleLetters
+    concreteCycleLetters_complete _ concreteCycle_validSCCMap
+
+/-- A map that splits one SCC is rejected with an `Except` error. -/
+theorem concreteCycle_splitSCCMap_rejected :
+    concreteTwoCycleMixedNBA.validateSCCMap concreteCycleLetters
+      concreteSplitSCCMap = .error .notExact := by
+  rfl
+
+/-- A map that merges distinct SCCs is rejected with an `Except` error. -/
+theorem concreteTwoIsolated_mergedSCCMap_rejected :
+    concreteTwoIsolatedNBA.validateSCCMap concreteCycleLetters
+      concreteMergedSCCMap = .error .notExact := by
+  rfl
+
+/-- Computable discovery produces a validated exact SCC map. -/
+theorem concreteCycle_discover_valid :
+    concreteTwoCycleMixedNBA.validateSCCMap concreteCycleLetters
+      (concreteTwoCycleMixedNBA.discoverSCCMap concreteCycleLetters) = .ok () :=
+  concreteTwoCycleMixedNBA.validateSCCMap_discover concreteCycleLetters
+    concreteCycleLetters_complete
+
+/-- The discovered map is exact for the abstract `NbaSCC` quotient. -/
+theorem concreteCycle_discover_exact :
+    ∀ q q', concreteTwoCycleMixedNBA.discoverSCCMap concreteCycleLetters q =
+        concreteTwoCycleMixedNBA.discoverSCCMap concreteCycleLetters q' ↔
+      (q : NbaSCC concreteTwoCycleMixedNBA.toNBA) =
+        (q' : NbaSCC concreteTwoCycleMixedNBA.toNBA) :=
+  concreteTwoCycleMixedNBA.discoverSCCMap_exact concreteCycleLetters
+    concreteCycleLetters_complete
+
 end LeanNbadet.Determinize
