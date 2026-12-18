@@ -8,6 +8,7 @@ module
 
 public import LeanNbadetExec.Concrete.Auto
 public import LeanNbadetExec.Concrete.Certified
+public import LeanNbadetExec.Concrete.HighLevel
 public import LeanNbadetExec.Concrete.View
 
 /-!
@@ -621,5 +622,125 @@ theorem concreteEmptyStart_materializeAuto_ok :
         concreteEmptyStartNBA.totalize = .ok table :=
   ConstructionParams.materializeAuto_ok concreteEmptyStartNBA.totalize
     concreteEmptyStartParams.totalize
+
+/-- Propositional check of a high-level result: success witnesses `P`, and an
+    error is rejected. -/
+def ExceptMatCheck (S X : Type*) (P : DpaTable S X → Prop)
+    [∀ t, Decidable (P t)] :
+    Except ConcreteConfigError (DpaTable S X) → Prop
+  | .ok t => P t
+  | .error _ => False
+
+/-- Convert a kernel-decided Boolean check on an `Except` result. -/
+lemma exceptMatCheck_of_bool {S X : Type*}
+    {res : Except ConcreteConfigError (DpaTable S X)}
+    {P : DpaTable S X → Prop} [∀ t, Decidable (P t)]
+    (h : (match res with
+      | .ok t => decide (P t)
+      | .error _ => false) = true) :
+    ExceptMatCheck S X P res := by
+  cases res with
+  | ok table =>
+      change P table
+      simpa using h
+  | error _ =>
+      change False
+      simp at h
+
+/-- Boolean check that a high-level result reports a particular error. -/
+def HighLevelErrorCheck {S X : Type*} (err : ConcreteConfigError)
+    (res : Except ConcreteConfigError (DpaTable S X)) : Bool :=
+  match res with
+  | .ok _ => false
+  | .error e => decide (e = err)
+
+/-- End-to-end checked output for the total two-state cycle fixture. -/
+theorem concreteCycle_highLevel_output :
+    ExceptMatCheck
+      (FamStateE (Option (Fin 2))
+        (concreteCycleParams .standardRule .identity).totalizeReuse.toSetupE) Unit
+      (fun table =>
+        table.states.length = 2 ∧ table.startIndex = 0 ∧
+          table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+            [(0, (), 1, 3), (1, (), 0, 2)])
+      ((concreteCycleParams .standardRule .identity).checkAndMaterialize
+        concreteTwoCycleMixedNBA) := by
+  apply exceptMatCheck_of_bool
+  decide
+
+/-- End-to-end discovered-parameter output for the same cycle fixture. -/
+theorem concreteCycle_discovered_highLevel_output :
+    ExceptMatCheck
+      (FamStateE (Option (Fin 2))
+        (concreteTwoCycleMixedNBA.discoverParams .standardRule .identity).totalizeReuse.toSetupE)
+      Unit
+      (fun table =>
+        table.states.length = 2 ∧ table.startIndex = 0 ∧
+          table.rows.map (fun r => (r.source, r.letter, r.target, r.priority)) =
+            [(0, (), 1, 3), (1, (), 0, 2)])
+      (concreteTwoCycleMixedNBA.checkAndMaterialize .standardRule .identity) := by
+  apply exceptMatCheck_of_bool
+  decide
+
+/-- High-level parameters carrying a split-SCC map. -/
+def concreteBadSplitParams : ConstructionParams (Fin 2) (Fin 2) 2 where
+  sccOf := concreteSplitSCCMap
+  tupleOfScc := fun c => c
+  kinds := fun _ => .standardRule
+  merge := .identity
+
+/-- The high-level API reports an invalid SCC map through `Except`. -/
+theorem concreteSplitSCCMap_highLevel_error :
+    HighLevelErrorCheck .invalidSCCMap
+      (concreteBadSplitParams.checkAndMaterialize concreteTwoCycleMixedNBA) = true := by
+  decide
+
+/-- The high-level API reports an inadmissible rule assignment through
+    `Except`. -/
+theorem concreteCycle_breakpoint_highLevel_error :
+    HighLevelErrorCheck .inadmissibleRule
+      ((concreteCycleParams .acceptingBreakpointRule .identity).checkAndMaterialize
+        concreteTwoCycleMixedNBA) = true := by
+  decide
+
+/-- The edge-case NBA configurations pass high-level configuration validation. -/
+theorem concreteEdgeConfigs_checkConfig :
+    concretePartialParams.checkConfig concretePartialNBA = .ok () ∧
+      concreteEmptyStartParams.checkConfig concreteEmptyStartNBA = .ok () := by
+  constructor <;> rfl
+
+/-- High-level checked materialization succeeds for the partial NBA. -/
+theorem concretePartial_highLevel_ok :
+    ∃ table, concretePartialParams.checkAndMaterialize concretePartialNBA = .ok table :=
+  concretePartialParams.checkAndMaterialize_exists_of_checkConfig concretePartialNBA
+    concreteEdgeConfigs_checkConfig.1
+
+/-- High-level checked materialization succeeds for the empty-start NBA. -/
+theorem concreteEmptyStart_highLevel_ok :
+    ∃ table, concreteEmptyStartParams.checkAndMaterialize concreteEmptyStartNBA = .ok table :=
+  concreteEmptyStartParams.checkAndMaterialize_exists_of_checkConfig concreteEmptyStartNBA
+    concreteEdgeConfigs_checkConfig.2
+
+/-- Certified high-level language theorem for the partial NBA output. -/
+theorem concretePartial_highLevel_certified :
+    ∃ table : DpaTable
+        (FamStateE (Option (Fin 2)) concretePartialParams.totalizeReuse.toSetupE) Unit,
+      ∃ hres : concretePartialParams.checkAndMaterialize concretePartialNBA = .ok table,
+        ∀ w : ωSequence Unit,
+          ωAcceptor.Accepts
+              (table.toDPA
+                (concretePartialParams.totalizeReuse.build concretePartialNBA.totalize)
+                (materialize_ok_valid
+                  (concretePartialParams.totalizeReuse.build concretePartialNBA.totalize)
+                  (FamStateE.autoFuel concretePartialParams.totalizeReuse.toSetupE)
+                  table (by
+                    have hmat := (concretePartialParams.checkAndMaterialize_ok_spec
+                      concretePartialNBA hres).2
+                    simpa [ConstructionParams.materializeAuto] using hmat))) w ↔
+            ωAcceptor.Accepts concretePartialNBA.toNBA w := by
+  obtain ⟨table, hres⟩ := concretePartial_highLevel_ok
+  exact ⟨table, hres, fun w =>
+    concretePartialParams.checkAndMaterialize_language
+      concretePartialNBA table hres w⟩
 
 end LeanNbadet.Determinize

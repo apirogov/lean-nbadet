@@ -158,6 +158,21 @@ def totalize (p : ConstructionParams Q C m) :
     if h : i.val < m then p.kinds ⟨i.val, h⟩ else .standardRule
   merge := p.merge
 
+/-- Reuse an existing tuple (index `0`) for the fresh rejecting sink, making
+    that tuple standard-rule and keeping the tuple count fixed.  This requires
+    at least one responsibility. -/
+def totalizeReuse [NeZero m] (p : ConstructionParams Q C m) :
+    ConstructionParams (Option Q) (Option C) m where
+  sccOf
+    | none => none
+    | some q => some (p.sccOf q)
+  tupleOfScc
+    | none => ⟨0, Nat.pos_of_ne_zero (NeZero.ne m)⟩
+    | some c => p.tupleOfScc c
+  kinds i :=
+    if i.val = 0 then .standardRule else p.kinds i
+  merge := p.merge
+
 end ConstructionParams
 
 end LeanNbadet.Determinize

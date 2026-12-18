@@ -243,9 +243,12 @@ use finite tables and prove correspondence with the abstract construction.
 | Totalization | `Modular/TotalizeStart.lean` | `totalizeStart`, rejecting sink, arbitrary-start packaging |
 | Shared merge choice | `LeanNbadetExec/MergeChoice.lean` | `MergeChoice`, predefined certified objects, executable/abstract selection and `strategyCorr` |
 | Canonical consumer API | `LeanNbadetExec/NbaToDpa.lean` | `nbaToDpaWithMerge`, `nbaToDpaWithOptionsAndMerge`, generic `nbaToDpa`/`nbaToDpaWithOptions`, language theorems |
-| Concrete input/configuration | `LeanNbadetExec/Concrete/Input.lean` | `ConcreteNBA`, `ConstructionParams`, computable `build` |
-| Concrete certification | `LeanNbadetExec/Concrete/Language.lean` | exact-SCC certification, concrete language theorems |
+| Concrete input/configuration | `LeanNbadetExec/Concrete/Input.lean` | `ConcreteNBA`, `ConstructionParams`, computable `build` and totalization parameter extensions |
+| SCC validation and discovery | `LeanNbadetExec/Concrete/SCC.lean` | finite reachability, `Except`-based SCC-map validation, naive SCC discovery |
+| Concrete certification | `LeanNbadetExec/Concrete/Language.lean`, `LeanNbadetExec/Concrete/Totalize.lean`, `LeanNbadetExec/Concrete/TotalizeReuse.lean` | exact-SCC certification, totalized concrete language theorems |
 | Reachable-table generation | `LeanNbadetExec/Concrete/Materialize.lean`, `LeanNbadetExec/Concrete/View.lean` | fueled `materialize`, readable family-state views |
+| Automatic exploration bounds | `LeanNbadetExec/Concrete/Auto.lean`, `LeanNbadetExec/Concrete/Certified.lean` | bounded finite `FamStateE` code, `materializeAuto`, finite-state fuel bound |
+| Checked end-to-end API | `LeanNbadetExec/Concrete/HighLevel.lean` | configuration validation, automatic SCC discovery, checked build/materialization |
 | Certified finite output | `LeanNbadetExec/Concrete/Certified.lean` | table validity, indexed DPA, output-language theorems |
 
 ### 4.1 Canonical proof-level interface
@@ -283,23 +286,32 @@ designed for computation.
 - one `RuleKind` per responsibility;
 - a `MergeChoice` object (`.identity`, `.safra`, or `.maxCollapse`).
 
-The map stored in `ConstructionParams` is not checked by `build`.
 `Concrete/Input.lean` uses the shared `LeanNbadetExec/MergeChoice.lean` object
 and depends only on the computable executable-family definitions; concrete
-language certification lives in `Concrete/Language.lean`.  Certification uses
-the following distinct hypotheses and wrappers:
+language certification lives in `Concrete/Language.lean`,
+`Concrete/Totalize.lean`, and `Concrete/TotalizeReuse.lean`.  The advanced
+certification wrappers retain their explicit hypotheses:
 
 - `build_language` takes table correspondence proofs (`hstart`, `hδ`, `hF`),
   `SCCPreserving`, `AdmissibleKinds`, a nonempty start, and total transitions;
 - `build_language_of_exact` uses `ExactSCCMap` and
   `exactSCCMap_sccPreserving` to obtain the SCC-preservation hypothesis;
 - `build_toNBA_language` certifies directly against the table's own `toNBA`
-  view, avoiding separate table-correspondence arguments.
+  view, avoiding separate table-correspondence arguments;
+- `build_totalize_language` and `build_totalizeReuse_language` lift exact maps
+  and admissible rules to totalized state spaces using `totalizeStart`
+  correctness; the latter reuses a standard-rule responsibility for the fresh
+  rejecting sink.
 
-The concrete driver does not discover SCCs, validate SCC exactness or
-admissibility, totalize partial NBAs, or handle empty starts automatically.
-Those are proof-side obligations or canonical-wrapper features, not computations
-performed by `build`.
+Computable SCC validation and naive discovery live in `Concrete/SCC.lean`:
+`validateSCCMap` checks the exact mutual-reachability fibers and returns
+`Except`, while `discoverSCCMap` groups mutual-reachability classes; their
+bridge theorems target `NbaSCC` via `Quiver.Path`.  The checked end-to-end API
+in `Concrete/HighLevel.lean` validates SCC exactness and rule admissibility via
+`Except ConcreteConfigError`, applies totalization, constructs the DPA, and
+materializes it automatically.  `ConcreteNBA.checkAndMaterialize` uses
+`discoverSCCMap` when no explicit map is supplied; explicit `SCCPreserving` and
+`AdmissibleKinds` interfaces remain available for advanced use.
 
 `materialize A fuel` requires `[DecidableEq S]` and `[FiniteAlphabet X]`, not
 `Fintype S`.  `FiniteAlphabet` supplies an explicit list and completeness proof;
@@ -311,6 +323,12 @@ under every enumerated letter, and returns `.fuelExhausted` otherwise.  The
 root-namespace theorem `materialize_ok_valid` proves `DpaTable.Valid` for a
 successful result.  `DpaTable.toDPA` additionally requires `[DecidableEq X]`
 and a validity proof, and assembles `DPA (Fin table.states.length) X`.
+For an arbitrary DPA with `[Fintype S]`, `materialize_fintype_succeeds` proves
+that fuel `Fintype.card S` suffices; `materializeAutoFinite` is the
+no-manual-fuel wrapper.  For concrete family states,
+`FamStateE.boundedCode` injects the reachable bounded code into a finite type,
+yielding the explicit automatic fuel used by `ConstructionParams.materializeAuto`
+and the success theorem `ConstructionParams.materializeAuto_ok`.
 
 The output certifications are:
 
@@ -318,11 +336,13 @@ The output certifications are:
 - `DpaTable.toDPA_language`: indexed-DPA language equals source-DPA language;
 - `DpaTable.materialize_language`: the same result for successful exploration;
 - `ConstructionParams.materialize_build_language`: the returned finite table
-  recognizes the input NBA language.
+  recognizes the input NBA language;
+- `ConstructionParams.checkAndMaterialize_language`: the checked high-level
+  output table recognizes the input NBA language.
 
-All output-language theorems are conditional on successful fuel-bounded
-exploration.  No sufficient-fuel bound or unconditional termination theorem is
-formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
+Explicitly fueled `materialize` remains safe under any fuel: insufficient fuel
+produces `.fuelExhausted`, never a truncated DPA.  The automatic wrappers use
+proved finite-state bounds rather than an arbitrary constant.
 
 ## 5. Main theorem index
 
@@ -352,10 +372,17 @@ formalized; insufficient fuel produces `.fuelExhausted`, never a truncated DPA.
 | `ConstructionParams.build_language` | `LeanNbadetExec/Concrete/Language.lean` | Certified explicit-setup concrete construction |
 | `ConstructionParams.build_language_of_exact` | same | Concrete correctness from an exact SCC map |
 | `ConstructionParams.build_toNBA_language` | same | Concrete correctness against `ConcreteNBA.toNBA` |
+| `ConstructionParams.build_totalize_language` | `LeanNbadetExec/Concrete/Totalize.lean` | Totalized concrete correctness for partial/empty inputs |
+| `ConstructionParams.build_totalizeReuse_language` | `LeanNbadetExec/Concrete/TotalizeReuse.lean` | Fixed-tuple totalized concrete correctness |
+| `ConcreteNBA.validateSCCMap_ok_exact` | `LeanNbadetExec/Concrete/SCC.lean` | Validated SCC labels are exact for `NbaSCC` |
+| `ConcreteNBA.discoverSCCMap_exact` | same | Discovered SCC labels are exact for `NbaSCC` |
+| `materialize_fintype_succeeds` | `LeanNbadetExec/Concrete/Certified.lean` | Fuel `\|S\|` suffices for finite-state DPAs |
+| `ConstructionParams.materializeAuto_ok` | `LeanNbadetExec/Concrete/Auto.lean` | Automatic concrete materialization always succeeds |
 | `materialize_ok_valid` | `LeanNbadetExec/Concrete/Certified.lean` | Successful exploration yields a complete, sound, closed table |
 | `DpaTable.toDPA_language` | same | Indexed table DPA preserves the source-DPA language |
 | `DpaTable.materialize_language` | same | Successful materialization preserves the source-DPA language |
 | `ConstructionParams.materialize_build_language` | same | Materialized concrete output preserves the input-NBA language |
+| `ConstructionParams.checkAndMaterialize_language` | `LeanNbadetExec/Concrete/HighLevel.lean` | Checked end-to-end concrete output preserves the input-NBA language |
 
 The canonical executable strategy interface is object-based: pass a
 `MergeChoice` value to `nbaToDpaWithMerge` or
@@ -417,8 +444,10 @@ line in `preliminaries.tex`.
   `totalize` and `totalizeStart` add a rejecting sink, and the empty-start case
   has a one-state odd-priority DPA.  Consequently `nbaToDpa` and
   `exists_finite_dpa_all` need no totality or nonempty-start hypothesis.  The
-  computable concrete driver is separate: its certified wrappers currently
-  require total transitions and a nonempty start.
+  computable concrete driver packages the same totalization for arbitrary
+  finite tables (assigning the fresh rejecting sink to a standard-rule
+  responsibility) and exposes the high-level checked entry points; the original
+  total/nonempty proof-carrying wrappers remain available.
 
 - **State bound.**  `StateCount.lean` proves `(|Q|²+1)^{|Q|}`, packaged by
   `exists_finite_dpa_card`.  This belongs to the same `2^{O(n log n)}` class as
@@ -458,8 +487,10 @@ line in `preliminaries.tex`.
 - **Packaging additions.**  `totalize`/`totalizeStart`, the empty-start DPA,
   `exists_finite_dpa_all`, and `determinizeE_run_length_le` (run-slice length at
   most `|Q|`) are corollaries not stated explicitly in the thesis.
-  `LeanNbadetExec/Concrete` adds explicit-setup computation and certified
-  finite-table materialization.  Public family theorems hide the
+  `LeanNbadetExec/Concrete` adds explicit-setup computation, computable SCC
+  validation/discovery, totalization for arbitrary finite inputs, bounded
+  automatic materialization, checked end-to-end configuration errors, and
+  certified finite-table output.  Public family theorems hide the
   set-nonemptiness decision procedure with `ambientDec`; canonical executable
   entry points take the shared `MergeChoice` object whose predefined
   `.identity`, `.safra`, and `.maxCollapse` values are certified strategies,
@@ -495,5 +526,5 @@ line in `preliminaries.tex`.
 | Abstract modular | `Modular/Setup` through `ModularCorrectness`, excluding the heuristic subtrees | modular states, relocation, direct correctness |
 | Plugin and heuristic layer | `Modular/Plugin*`, `Modular/RuleDefs`, `Modular/Admissibility`, `Modular/AdmissibleLanguage`, `Modular/Deterministic*`, `Modular/BreakpointCorrectness*`, `Modular/HeuristicComposition/*` | rules, stores, admissibility, heuristic analysis |
 | Executable companion | `LeanNbadetExec/*` | shared `MergeChoice` object, executable modular/family mirrors, and canonical consumer theorems |
-| Concrete driver | `LeanNbadetExec/Concrete/*` | computable input, construction, exploration, certified finite output |
+| Concrete driver | `LeanNbadetExec/Concrete/*` | computable input, SCC validation/discovery, totalization, bounded exploration, checked end-to-end construction, certified finite output |
 | Regressions and demos | `LeanNbadetTests/*` | worked examples, fixture checks, API/strategy regressions, and canonical dispatch and materialization regressions |

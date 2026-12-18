@@ -52,11 +52,11 @@ with `--add-public` is not currently desired.
 - Keep the computable explicit-setup driver independent of the noncomputable
   canonical SCC wrappers and abstract heuristic proof layers.
 - `materialize` must remain structurally fueled and must never return a partial
-  table as a successful result.  A priori termination is optional; the success
-  specification is not.
-- Exact SCC preservation and rule admissibility are proof obligations for
-  certified concrete constructions, even though computation does not use those
-  proofs.
+  table as a successful result; finite-state and concrete automatic wrappers
+  use proved bounds rather than silent truncation.
+- Exact SCC preservation and rule admissibility remain proof obligations for
+  the advanced explicit construction interfaces; the checked high-level API
+  validates supplied SCC maps and rule assignments computably through `Except`.
 - Exact finite-table checks belong on small examples.  Larger fixtures should
   use language theorems and targeted transition checks rather than expensive
   whole-table kernel evaluation.
