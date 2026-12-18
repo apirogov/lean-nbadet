@@ -33,9 +33,13 @@ These are useful extensions, not prerequisites for the current concrete driver:
   finite reachability, or add a computable SCC algorithm with a correspondence
   proof.  This would remove a proof burden from concrete users; it is separate
   from determinization correctness.
-- **Exploration bounds.**  Prove a finite bound suitable for the family-state
-  representation if automatic fuel selection becomes desirable.  Successful
-  materialization is already certified without such a bound.
+- **Exploration bounds.**  For any DPA with `[Fintype S]`, prove that
+  `materialize` succeeds with `O(Fintype.card S)` fuel: exploration processes
+  each state at most once.  The remaining work is to provide a finite/bounded
+  view of `FamStateE` or a base-specific bounded view using
+  `determinizeE_run_length_le` and `card_validState_le`; the existing
+  `exists_finite_dpa_card` bound does not directly apply to the family-state
+  representation used by `ConstructionParams.build`.
 
 Each item should be a separate work package with its own regression theorems.
 
